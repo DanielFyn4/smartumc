@@ -31,10 +31,17 @@ class StudentPageScaffold extends StatelessWidget {
           ? AppBar(
               backgroundColor: AppColors.white,
               surfaceTintColor: AppColors.white,
-              elevation: 1,
-              shadowColor: AppColors.ink.withValues(alpha: 0.08),
+              elevation: 0,
+              scrolledUnderElevation: 0,
               centerTitle: true,
-              title: Text(title),
+              title: Text(
+                title,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               leading:
                   leading ??
                   (backAction == null
@@ -43,9 +50,20 @@ class StudentPageScaffold extends StatelessWidget {
                           key: const ValueKey('student-back'),
                           tooltip: 'Back',
                           onPressed: backAction,
-                          icon: const Icon(Icons.arrow_back),
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: AppColors.ink,
+                          ),
                         )),
               actions: actions,
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: AppColors.progressTrack,
+                ),
+              ),
             )
           : null,
       body: SafeArea(
@@ -84,19 +102,34 @@ class StudentNavigationScope extends InheritedWidget {
 }
 
 class StudentCard extends StatelessWidget {
-  const StudentCard({required this.child, this.padding, super.key});
+  const StudentCard({
+    required this.child,
+    this.padding,
+    this.color = AppColors.white,
+    this.borderColor,
+    super.key,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
+  final Color color;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: AppColors.white,
-      elevation: 2,
-      shadowColor: AppColors.ink.withValues(alpha: 0.08),
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    return Container(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(24),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Padding(
         padding: padding ?? const EdgeInsets.all(AppSpacing.lg),
         child: child,

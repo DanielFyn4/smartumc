@@ -130,7 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final topInset = MediaQuery.paddingOf(context).top;
-              final headerTop = (67 - topInset).clamp(24.0, 67.0);
+              final headerTop = (48 - topInset).clamp(20.0, 48.0);
               final contentWidth = math.min(constraints.maxWidth, 440.0);
 
               return SingleChildScrollView(
@@ -145,12 +145,33 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           SizedBox(height: headerTop),
                           Center(
-                            child: Image.asset(
-                              'assets/design/login/crest.png',
-                              width: 105,
-                              height: 105,
-                              fit: BoxFit.cover,
-                              semanticLabel: 'SmartUMC crest',
+                            child: Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.brandCyan.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: Image.asset(
+                                    'assets/design/login/crest.png',
+                                    width: 105,
+                                    height: 105,
+                                    fit: BoxFit.cover,
+                                    semanticLabel: 'SmartUMC crest',
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
@@ -159,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.displaySmall
                                 ?.copyWith(
-                                  color: const Color(0xFF163653),
+                                  color: AppColors.brandNavy,
                                   fontSize: 34,
                                   fontWeight: FontWeight.w700,
                                   height: 1.18,
@@ -176,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   fontWeight: FontWeight.w600,
                                 ),
                           ),
-                          const SizedBox(height: AppSpacing.xxl),
+                          const SizedBox(height: AppSpacing.lg),
                           _loginCard(context),
                           const SizedBox(height: AppSpacing.xl),
                         ],
@@ -195,9 +216,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _loginCard(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-      color: AppColors.white.withValues(alpha: 0.48),
+      color: AppColors.white.withValues(alpha: 0.24),
+      borderColor: AppColors.white.withValues(alpha: 0.45),
       borderRadius: AppRadii.card,
-      blurSigma: 12,
+      blurSigma: 16,
       child: AutofillGroup(
         child: Form(
           key: _formKey,
@@ -266,9 +288,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? 'Enter your password.'
                     : null,
               ),
+              const SizedBox(height: AppSpacing.xs),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xxs,
+                      vertical: AppSpacing.xxs,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   onPressed: _showRecoveryUnavailable,
                   child: const Text('Forgot Password?'),
                 ),

@@ -1,0 +1,979 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/academics/academic_models.dart';
+import '../../../core/academics/academic_repository.dart';
+import '../../../core/design_system/app_colors.dart';
+import '../../../core/design_system/app_spacing.dart';
+import '../widgets/student_page_scaffold.dart';
+
+class TimetableScreen extends StatefulWidget {
+  const TimetableScreen({required this.repository, super.key});
+
+  final AcademicRepository repository;
+
+  @override
+  State<TimetableScreen> createState() => _TimetableScreenState();
+}
+
+class _TimetableScreenState extends State<TimetableScreen> {
+  static const _weekdays = <String>[
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  static const _shortDays = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  int _weekOffset = 0;
+  int? _selectedDayIndex;
+
+  DateTime get _weekStart {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return today.subtract(Duration(days: today.weekday - 1 - (_weekOffset * 7)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final weekStart = _weekStart;
+    final weekEnd = weekStart.add(const Duration(days: 6));
+
+    return StudentPageScaffold(
+      title: 'My Class Schedule',
+      body: FutureBuilder<AcademicLoadState<List<TimetableEntry>>>(
+        future: widget.repository.getStudentTimetable(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) return const StudentLoadingState();
+          final state = snapshot.data!;
+          if (state.status == AcademicLoadStatus.error || state.value == null) {
+            return const StudentErrorState();
+          }
+
+          final templates = state.value!
+              .where((entry) => entry.scheduleType == 'recurring_weekly')
+              .toList();
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, 104),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _WeekStrip(
+                  weekStart: weekStart,
+                  weekEnd: weekEnd,
+                  shortDays: _shortDays,
+                  selectedDayIndex: _selectedDayIndex,
+                  onPreviousWeek: () => setState(() => _weekOffset -= 1),
+                  onNextWeek: () => setState(() => _weekOffset += 1),
+                  onSelectDay: (index) => setState(() {
+                    _selectedDayIndex =
+                        _selectedDayIndex == index ? null : index;
+                  }),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (templates.isEmpty)
+                  const StudentEmptyState(
+                    title: 'No classes available',
+                    message:
+                        'No recurring timetable templates were found in your enrolled offerings.',
+                    icon: Icons.event_busy_outlined,
+                  )
+                else
+                  ..._buildGroupedSchedule(templates),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  List<Widget> _buildGroupedSchedule(List<TimetableEntry> templates) {
+    final activeDays = _selectedDayIndex == null
+        ? _weekdays
+        : [_weekdays[_selectedDayIndex!]];
+
+    final widgets = <Widget>[];
+    for (final day in activeDays) {
+      final dayEntries = templates
+          .where((entry) => entry.scheduleDay.toLowerCase() == day.toLowerCase())
+          .toList()
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
+
+      if (dayEntries.isEmpty && _selectedDayIndex == null) {
+        continue;
+      }
+
+      if (widgets.isNotEmpty) {
+        widgets.add(const SizedBox(height: AppSpacing.lg));
+      }
+
+      widgets.add(
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                day,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Flexible(
+              child: Text(
+                '${dayEntries.length} ${dayEntries.length == 1 ? 'class' : 'classes'} · Recurring weekly',
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.slate,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      widgets.add(
+        const Divider(height: AppSpacing.md, color: AppColors.divider),
+      );
+
+      if (dayEntries.isEmpty) {
+        widgets.add(
+          const StudentCard(
+            child: Text(
+              'No classes scheduled',
+              style: TextStyle(color: AppColors.slate, fontSize: 14),
+            ),
+          ),
+        );
+      } else {
+        for (var i = 0; i < dayEntries.length; i++) {
+          if (i > 0) widgets.add(const SizedBox(height: AppSpacing.sm));
+          widgets.add(_TimetableCard(entry: dayEntries[i]));
+        }
+      }
+    }
+
+    if (widgets.isEmpty) {
+      return const [
+        StudentEmptyState(
+          title: 'No classes available',
+          message:
+              'No recurring timetable templates were found in your enrolled offerings.',
+          icon: Icons.event_busy_outlined,
+        ),
+      ];
+    }
+
+    return widgets;
+  }
+}
+
+class _WeekStrip extends StatelessWidget {
+  const _WeekStrip({
+    required this.weekStart,
+    required this.weekEnd,
+    required this.shortDays,
+    required this.selectedDayIndex,
+    required this.onPreviousWeek,
+    required this.onNextWeek,
+    required this.onSelectDay,
+  });
+
+  final DateTime weekStart;
+  final DateTime weekEnd;
+  final List<String> shortDays;
+  final int? selectedDayIndex;
+  final VoidCallback onPreviousWeek;
+  final VoidCallback onNextWeek;
+  final ValueChanged<int> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            IconButton(
+              key: const ValueKey('timetable-prev-week'),
+              tooltip: 'Previous week',
+              onPressed: onPreviousWeek,
+              icon: const Icon(
+                Icons.chevron_left,
+                color: AppColors.brandCyan,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                _formatWeekRange(weekStart, weekEnd),
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('timetable-next-week'),
+              tooltip: 'Next week',
+              onPressed: onNextWeek,
+              icon: const Icon(
+                Icons.chevron_right,
+                color: AppColors.brandCyan,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Row(
+          children: List.generate(7, (index) {
+            final dayDate = weekStart.add(Duration(days: index));
+            final selected = selectedDayIndex == index;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: index < 6 ? 6 : 0),
+                child: InkWell(
+                  key: ValueKey('timetable-day-${shortDays[index].toLowerCase()}'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onSelectDay(index),
+                  child: Container(
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.brandCyan : AppColors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.ink.withValues(alpha: 0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          shortDays[index],
+                          style: TextStyle(
+                            color: selected ? AppColors.white : AppColors.slate,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${dayDate.day}',
+                          style: TextStyle(
+                            color: selected ? AppColors.white : AppColors.ink,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
+
+class _TimetableCard extends StatelessWidget {
+  const _TimetableCard({required this.entry});
+
+  final TimetableEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    return StudentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${entry.startTime}–${entry.endTime}',
+            style: const TextStyle(
+              color: AppColors.brandCyan,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            entry.courseName,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${entry.courseCode ?? 'Course code unavailable'} · Group ${entry.groupId}',
+            style: const TextStyle(color: AppColors.slate, fontSize: 13),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Flexible(
+                child: Text(
+                  'Lecturer details unavailable',
+                  style: TextStyle(color: AppColors.slate, fontSize: 13),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  entry.venue,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(color: AppColors.slate, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AcademicProgressScreen extends StatelessWidget {
+  const AcademicProgressScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StudentPageScaffold(
+      title: 'Academic Progress',
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, 104),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _DropdownPill(label: 'Current semester · 2026/2027'),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: StudentCard(
+                    color: AppColors.paleBlue,
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Current semester GPA',
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          '—',
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Unavailable',
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: StudentCard(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Cumulative CGPA',
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          '—',
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Unavailable',
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            StudentCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Semester overview',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: AppSpacing.xs),
+                      Text(
+                        'Unavailable',
+                        style: TextStyle(
+                          color: AppColors.slate,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppColors.progressTrack,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const StudentCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Results preview',
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Results unavailable',
+                    style: TextStyle(
+                      color: AppColors.navy,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Grades, GPA and CGPA are not provided by the current SmartUMC backend.',
+                    style: TextStyle(
+                      color: AppColors.slate,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AcademicCalendarScreen extends StatefulWidget {
+  const AcademicCalendarScreen({super.key});
+
+  @override
+  State<AcademicCalendarScreen> createState() => _AcademicCalendarScreenState();
+}
+
+class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
+  static const _weekdays = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  late DateTime _focusedMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _focusedMonth = DateTime(now.year, now.month);
+  }
+
+  void _shiftMonth(int delta) {
+    setState(() {
+      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + delta);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final daysInMonth = DateUtils.getDaysInMonth(
+      _focusedMonth.year,
+      _focusedMonth.month,
+    );
+    final firstWeekdayOffset =
+        DateTime(_focusedMonth.year, _focusedMonth.month, 1).weekday - 1;
+    final totalCells = ((firstWeekdayOffset + daysInMonth + 6) ~/ 7) * 7;
+
+    return StudentPageScaffold(
+      title: 'Academic Calendar',
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, 104),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StudentCard(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        key: const ValueKey('calendar-prev-month'),
+                        tooltip: 'Previous month',
+                        onPressed: () => _shiftMonth(-1),
+                        icon: const Icon(
+                          Icons.chevron_left,
+                          color: AppColors.brandCyan,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${_monthNames[_focusedMonth.month - 1]} ${_focusedMonth.year}',
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        key: const ValueKey('calendar-next-month'),
+                        tooltip: 'Next month',
+                        onPressed: () => _shiftMonth(1),
+                        icon: const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.brandCyan,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: _weekdays
+                        .map(
+                          (day) => Expanded(
+                            child: Center(
+                              child: Text(
+                                day,
+                                style: const TextStyle(
+                                  color: AppColors.slate,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  for (var weekStart = 0; weekStart < totalCells; weekStart += 7)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: List.generate(7, (col) {
+                          final dayNumber =
+                              weekStart + col - firstWeekdayOffset + 1;
+                          if (dayNumber < 1 || dayNumber > daysInMonth) {
+                            return const Expanded(child: SizedBox(height: 36));
+                          }
+                          final isToday =
+                              now.year == _focusedMonth.year &&
+                              now.month == _focusedMonth.month &&
+                              now.day == dayNumber;
+                          return Expanded(
+                            child: Container(
+                              height: 36,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                color: isToday
+                                    ? AppColors.paleBlue
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '$dayNumber',
+                                style: TextStyle(
+                                  color: isToday
+                                      ? AppColors.brandCyan
+                                      : AppColors.ink,
+                                  fontSize: 13,
+                                  fontWeight: isToday
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: AppColors.brandCyan,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Academic date / deadline',
+                        style: TextStyle(color: AppColors.slate, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const StudentCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Upcoming academic dates',
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'No academic dates available',
+                    style: TextStyle(
+                      color: AppColors.navy,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Official semester dates and academic events have not been provided.',
+                    style: TextStyle(
+                      color: AppColors.slate,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AttendanceHistoryScreen extends StatelessWidget {
+  const AttendanceHistoryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StudentPageScaffold(
+      title: 'Attendance History',
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, 104),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                Expanded(
+                  child: _IndicatorSummaryCard(
+                    label: 'Verified attendance',
+                    count: '—',
+                    background: Color(0xFFF0FDF4),
+                    border: Color(0xFFBBF7D0),
+                    foreground: Color(0xFF166534),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: _IndicatorSummaryCard(
+                    label: 'Unverified attendance',
+                    count: '—',
+                    background: Color(0xFFFEFCE8),
+                    border: Color(0xFFFDE68A),
+                    foreground: Color(0xFF854D0E),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: _IndicatorSummaryCard(
+                    label: 'No recorded scan',
+                    count: '—',
+                    background: Color(0xFFFEF2F2),
+                    border: Color(0xFFFECACA),
+                    foreground: Color(0xFF991B1B),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const Row(
+              children: [
+                Expanded(child: _DropdownPill(label: 'All subjects')),
+                SizedBox(width: 12),
+                Expanded(child: _DropdownPill(label: 'All weeks')),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const StudentCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Attendance records',
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Attendance history unavailable',
+                    style: TextStyle(
+                      color: AppColors.navy,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'A student attendance-history endpoint is not available yet. Attendance records are not read directly from Firestore.',
+                    style: TextStyle(
+                      color: AppColors.slate,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              'A missing scan is not proof of absence. Attendance is subject to university rules. No personal location is shown.',
+              style: TextStyle(
+                color: AppColors.slate,
+                fontSize: 12,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IndicatorSummaryCard extends StatelessWidget {
+  const _IndicatorSummaryCard({
+    required this.label,
+    required this.count,
+    required this.background,
+    required this.border,
+    required this.foreground,
+  });
+
+  final String label;
+  final String count;
+  final Color background;
+  final Color border;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            count,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DropdownPill extends StatelessWidget {
+  const _DropdownPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.progressTrack),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const Icon(
+            Icons.keyboard_arrow_down,
+            size: 18,
+            color: AppColors.brandCyan,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _monthNames = <String>[
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const _shortMonthNames = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+String _formatWeekRange(DateTime start, DateTime end) {
+  if (start.month == end.month && start.year == end.year) {
+    return '${start.day}–${end.day} ${_monthNames[end.month - 1]} ${end.year}';
+  }
+  return '${start.day} ${_shortMonthNames[start.month - 1]}–${end.day} ${_shortMonthNames[end.month - 1]} ${end.year}';
+}

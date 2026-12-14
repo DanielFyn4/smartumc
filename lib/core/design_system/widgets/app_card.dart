@@ -11,6 +11,7 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(24),
     this.color = AppColors.white,
+    this.borderColor,
     this.borderRadius = AppRadii.card,
     this.blurSigma = 0,
     super.key,
@@ -19,6 +20,7 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color color;
+  final Color? borderColor;
   final double borderRadius;
   final double blurSigma;
 
@@ -55,7 +57,7 @@ class AppCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: color,
                 border: Border.all(
-                  color: AppColors.white.withValues(alpha: 0.55),
+                  color: borderColor ?? AppColors.white.withValues(alpha: 0.55),
                 ),
               ),
               child: child,

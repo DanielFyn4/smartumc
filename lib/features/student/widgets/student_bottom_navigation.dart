@@ -26,27 +26,27 @@ class StudentBottomNavigation extends StatelessWidget {
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        AppSpacing.md,
         0,
-        AppSpacing.lg,
-        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.xs,
       ),
       child: SizedBox(
-        height: 80,
+        height: 78,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 700),
             child: Container(
-              height: 76,
+              height: 66,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
               decoration: BoxDecoration(
                 color: AppColors.white,
-                borderRadius: BorderRadius.circular(40),
+                borderRadius: BorderRadius.circular(32),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.ink.withValues(alpha: 0.14),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
+                    color: AppColors.ink.withValues(alpha: 0.10),
+                    blurRadius: 20,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
@@ -66,9 +66,7 @@ class StudentBottomNavigation extends StatelessWidget {
   Widget _tab(int index) {
     final item = _items[index];
     final selected = selectedIndex == index;
-    final color = selected
-        ? AppColors.brandCyan
-        : AppColors.slate.withValues(alpha: 0.62);
+    final color = selected ? AppColors.brandCyan : const Color(0xFF9C9C9C);
     return Semantics(
       button: true,
       selected: selected,
@@ -81,14 +79,14 @@ class StudentBottomNavigation extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(item.icon, size: 27, color: color),
+              Icon(item.icon, size: 24, color: color),
               const SizedBox(height: 2),
               Text(
                 item.label,
                 style: TextStyle(
                   color: color,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -99,7 +97,7 @@ class StudentBottomNavigation extends StatelessWidget {
   }
 
   Widget _qrButton() => SizedBox(
-    width: 68,
+    width: 66,
     child: Align(
       alignment: Alignment.topCenter,
       child: Transform.translate(
@@ -113,8 +111,8 @@ class StudentBottomNavigation extends StatelessWidget {
             onTap: () => onSelected(2),
             customBorder: const CircleBorder(),
             child: Container(
-              width: 64,
-              height: 64,
+              width: 60,
+              height: 60,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.brandCyan,
@@ -129,12 +127,12 @@ class StudentBottomNavigation extends StatelessWidget {
               child: const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.qr_code_scanner, color: AppColors.white, size: 30),
+                  Icon(Icons.qr_code_scanner, color: AppColors.white, size: 26),
                   Text(
                     'QR',
                     style: TextStyle(
                       color: AppColors.white,
-                      fontSize: 11,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

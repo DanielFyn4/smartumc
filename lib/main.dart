@@ -49,6 +49,7 @@ Future<void> main() async {
     SmartUMCApp(
       authService: authService,
       academicRepository: academicRepository,
+      authStatusTransitionDuration: const Duration(milliseconds: 900),
     ),
   );
 }
@@ -57,11 +58,13 @@ class SmartUMCApp extends StatelessWidget {
   const SmartUMCApp({
     required this.authService,
     required this.academicRepository,
+    this.authStatusTransitionDuration = Duration.zero,
     super.key,
   });
 
   final AuthService authService;
   final AcademicRepository academicRepository;
+  final Duration authStatusTransitionDuration;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +74,7 @@ class SmartUMCApp extends StatelessWidget {
       home: AuthenticationGate(
         authService: authService,
         academicRepository: academicRepository,
+        statusTransitionDuration: authStatusTransitionDuration,
       ),
     );
   }

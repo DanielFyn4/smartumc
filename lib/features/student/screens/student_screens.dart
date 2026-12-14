@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/academics/academic_models.dart';
-import '../../../core/academics/academic_repository.dart';
 import '../../../core/authentication/auth_user.dart';
 import '../../../core/design_system/app_colors.dart';
 import '../../../core/design_system/app_spacing.dart';
@@ -11,6 +9,7 @@ import '../widgets/student_page_scaffold.dart';
 export '../attendance/qr_scanner_screen.dart';
 export '../home/student_home_screen.dart';
 export '../settings/student_settings_screens.dart';
+export 'student_academic_screens.dart';
 
 class ActivitiesScreen extends StatelessWidget {
   const ActivitiesScreen({required this.onOpen, super.key});
@@ -20,76 +19,36 @@ class ActivitiesScreen extends StatelessWidget {
   Widget build(BuildContext context) => StudentPageScaffold(
     title: 'Activities',
     body: _scroll([
-      Text(
+      const Text(
         'Your academic life, organised in one place.',
-        style: Theme.of(
-          context,
-        ).textTheme.bodyLarge?.copyWith(color: AppColors.slate),
+        textAlign: TextAlign.center,
+        style: TextStyle(color: AppColors.slate, fontSize: 14),
       ),
-      const SizedBox(height: AppSpacing.md),
       _LinkCard(
-        icon: Icons.calendar_month_outlined,
+        icon: Icons.calendar_today_outlined,
         title: 'My Class Schedule',
-        subtitle: 'View enrolled recurring timetable templates',
+        subtitle: 'View your daily and weekly timetable',
         onTap: () => onOpen(StudentRoutes.timetable),
       ),
       _LinkCard(
-        icon: Icons.format_list_numbered,
+        icon: Icons.bar_chart_rounded,
         title: 'Academic Progress',
-        subtitle: 'Grades and GPA are not available',
+        subtitle: 'Review GPA, CGPA and academic results',
         onTap: () => onOpen(StudentRoutes.academicProgress),
       ),
       _LinkCard(
         icon: Icons.event_note_outlined,
         title: 'Academic Calendar',
-        subtitle: 'Academic dates are not available',
+        subtitle: 'Important academic dates and deadlines',
         onTap: () => onOpen(StudentRoutes.academicCalendar),
       ),
       _LinkCard(
-        icon: Icons.fact_check_outlined,
+        icon: Icons.assignment_turned_in_outlined,
         title: 'Attendance History',
-        subtitle: 'Student attendance history is not connected',
+        subtitle: 'Review your personal attendance records',
         onTap: () => onOpen(StudentRoutes.attendanceHistory),
       ),
     ]),
-  );
-}
-
-class TimetableScreen extends StatelessWidget {
-  const TimetableScreen({required this.repository, super.key});
-  final AcademicRepository repository;
-
-  @override
-  Widget build(BuildContext context) => StudentPageScaffold(
-    title: 'My Class Schedule',
-    body: FutureBuilder<AcademicLoadState<List<TimetableEntry>>>(
-      future: repository.getStudentTimetable(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const StudentLoadingState();
-        return _academicState<List<TimetableEntry>>(snapshot.data!, (entries) {
-          final templates = entries
-              .where((entry) => entry.scheduleType == 'recurring_weekly')
-              .toList();
-          if (templates.isEmpty) {
-            return const StudentEmptyState(
-              title: 'No classes available',
-              message:
-                  'No recurring timetable templates were found in your enrolled offerings.',
-              icon: Icons.event_busy_outlined,
-            );
-          }
-          return _scroll([
-            const StudentCard(
-              child: Text(
-                'These are recurring weekly templates. They do not confirm that a class is scheduled on a particular date.',
-              ),
-            ),
-            const StudentSectionHeading('Enrolled group timetable'),
-            ...templates.map((entry) => _TimetableCard(entry: entry)),
-          ]);
-        });
-      },
-    ),
   );
 }
 
@@ -162,54 +121,6 @@ class StudentProfileScreen extends StatelessWidget {
   );
 }
 
-class AcademicProgressScreen extends StatelessWidget {
-  const AcademicProgressScreen({super.key});
-  @override
-  Widget build(BuildContext context) => const StudentPageScaffold(
-    title: 'Academic Progress',
-    body: Center(
-      child: StudentEmptyState(
-        title: 'Results unavailable',
-        message:
-            'Grades, GPA and CGPA are not provided by the current SmartUMC backend.',
-        icon: Icons.query_stats_outlined,
-      ),
-    ),
-  );
-}
-
-class AcademicCalendarScreen extends StatelessWidget {
-  const AcademicCalendarScreen({super.key});
-  @override
-  Widget build(BuildContext context) => const StudentPageScaffold(
-    title: 'Academic Calendar',
-    body: Center(
-      child: StudentEmptyState(
-        title: 'No academic dates available',
-        message:
-            'Official semester dates and academic events have not been provided.',
-        icon: Icons.calendar_month_outlined,
-      ),
-    ),
-  );
-}
-
-class AttendanceHistoryScreen extends StatelessWidget {
-  const AttendanceHistoryScreen({super.key});
-  @override
-  Widget build(BuildContext context) => const StudentPageScaffold(
-    title: 'Attendance History',
-    body: Center(
-      child: StudentEmptyState(
-        title: 'Attendance history unavailable',
-        message:
-            'A student attendance-history endpoint is not available yet. Attendance records are not read directly from Firestore.',
-        icon: Icons.fact_check_outlined,
-      ),
-    ),
-  );
-}
-
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
   @override
@@ -218,36 +129,92 @@ class EventsScreen extends StatefulWidget {
 
 class _EventsScreenState extends State<EventsScreen> {
   int _selected = 0;
+
   @override
   Widget build(BuildContext context) => StudentPageScaffold(
     title: 'Events',
-    body: Column(
-      children: [
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: Text('University Bulletin')),
-            ButtonSegment(value: 1, label: Text('Club Bulletins')),
-          ],
-          selected: {_selected},
-          onSelectionChanged: (value) =>
-              setState(() => _selected = value.first),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Expanded(
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, 104),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _BulletinTabButton(
+                  label: 'University Bulletin',
+                  selected: _selected == 0,
+                  onTap: () => setState(() => _selected = 0),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _BulletinTabButton(
+                  label: 'Club Bulletins',
+                  selected: _selected == 1,
+                  onTap: () => setState(() => _selected = 1),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          StudentEmptyState(
+            title: _selected == 0
+                ? 'No university bulletins'
+                : 'No club bulletins',
+            message:
+                'Bulletin content is not available yet. No announcements are being shown.',
+            icon: Icons.campaign_outlined,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BulletinTabButton extends StatelessWidget {
+  const _BulletinTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.brandCyan : AppColors.white,
+      borderRadius: BorderRadius.circular(20),
+      elevation: 2,
+      shadowColor: AppColors.ink.withValues(alpha: 0.08),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: SizedBox(
+          height: 54,
           child: Center(
-            child: StudentEmptyState(
-              title: _selected == 0
-                  ? 'No university bulletins'
-                  : 'No club bulletins',
-              message:
-                  'Bulletin content is not available yet. No announcements are being shown.',
-              icon: Icons.campaign_outlined,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? AppColors.white : AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class SecurityPasswordScreen extends StatelessWidget {
@@ -337,18 +304,8 @@ class UnknownStudentScreen extends StatelessWidget {
   );
 }
 
-Widget _academicState<T>(
-  AcademicLoadState<T> state,
-  Widget Function(T value) builder,
-) {
-  if (state.status == AcademicLoadStatus.error || state.value == null) {
-    return const StudentErrorState();
-  }
-  return builder(state.value as T);
-}
-
 Widget _scroll(List<Widget> children) => SingleChildScrollView(
-  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+  padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, 104),
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -372,91 +329,56 @@ class _LinkCard extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: AppColors.paleBlue,
-                child: Icon(icon, color: AppColors.brandCyan),
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: StudentCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.paleBlue,
+                borderRadius: BorderRadius.circular(14),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: Theme.of(context).textTheme.titleLarge),
-                    Text(
-                      subtitle,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyLarge?.copyWith(color: AppColors.slate),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.arrow_forward_ios,
-                size: 18,
-                color: AppColors.slate,
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _TimetableCard extends StatelessWidget {
-  const _TimetableCard({required this.entry});
-  final TimetableEntry entry;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: StudentCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${entry.scheduleDay} · ${entry.startTime}–${entry.endTime}',
-            style: const TextStyle(
-              color: AppColors.brandCyan,
-              fontWeight: FontWeight.w700,
+              child: Icon(icon, color: AppColors.brandCyan, size: 24),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(entry.courseName, style: Theme.of(context).textTheme.titleLarge),
-          Text(
-            '${entry.courseCode ?? 'Course code unavailable'} · Group ${entry.groupId}',
-            style: const TextStyle(color: AppColors.slate),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Lecturer details unavailable',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: AppColors.slate),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppColors.slate,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
               ),
-              Flexible(
-                child: Text(
-                  entry.venue,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(color: AppColors.slate),
-                ),
-              ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            const Icon(
+              Icons.arrow_forward,
+              size: 20,
+              color: AppColors.slate,
+            ),
+          ],
+        ),
       ),
     ),
   );
