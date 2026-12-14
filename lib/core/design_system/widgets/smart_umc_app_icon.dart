@@ -13,7 +13,7 @@ class SmartUmcAppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = size * 0.14;
+    final padding = size * 0.04;
     return Container(
       width: size,
       height: size,
