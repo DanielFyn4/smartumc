@@ -22,20 +22,27 @@ class SettingsScaffold extends StatelessWidget {
     final backAction = StudentNavigationScope.maybeOf(context);
     return Scaffold(
       key: screenKey,
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.backgroundOf(context),
       body: Column(
         children: [
           Container(
             width: double.infinity,
-            decoration: const BoxDecoration(
-              color: AppColors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x1A000000),
-                  blurRadius: 4,
-                  offset: Offset.zero,
-                ),
-              ],
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              boxShadow: AppColors.isDark(context)
+                  ? null
+                  : const [
+                      BoxShadow(
+                        color: Color(0x1A000000),
+                        blurRadius: 4,
+                        offset: Offset.zero,
+                      ),
+                    ],
+              border: AppColors.isDark(context)
+                  ? const Border(
+                      bottom: BorderSide(color: AppColors.darkBorder),
+                    )
+                  : null,
             ),
             child: SafeArea(
               bottom: false,
@@ -66,6 +73,10 @@ class SettingsScaffold extends StatelessWidget {
                                       width: 20,
                                       height: 20,
                                       fit: BoxFit.contain,
+                                      colorFilter: ColorFilter.mode(
+                                        AppColors.inkOf(context),
+                                        BlendMode.srcIn,
+                                      ),
                                       excludeFromSemantics: true,
                                     ),
                                   ),
@@ -79,10 +90,10 @@ class SettingsScaffold extends StatelessWidget {
                           child: Text(
                             title,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.ink,
+                              color: AppColors.inkOf(context),
                             ),
                           ),
                         ),
@@ -142,18 +153,25 @@ class SettingsSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.divider.withValues(alpha: 0.55)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 4,
-            offset: Offset(4, 4),
-          ),
-        ],
+        border: Border.all(
+          color: isDark
+              ? AppColors.darkBorder
+              : AppColors.divider.withValues(alpha: 0.55),
+        ),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x1A000000),
+                  blurRadius: 4,
+                  offset: Offset(4, 4),
+                ),
+              ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),

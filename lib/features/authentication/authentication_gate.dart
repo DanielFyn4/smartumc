@@ -8,8 +8,10 @@ import '../../core/authentication/auth_service.dart';
 import '../../core/authentication/auth_state.dart';
 import '../../core/routing/role_application_shell.dart';
 import '../student/demo/debug_student_demo.dart';
+import '../student/settings/student_settings_controller.dart';
 import '../student/student_application.dart';
 import 'auth_status_screen.dart';
+import 'debug_demo_persistence.dart';
 import 'login_screen.dart';
 import 'splash_screen.dart';
 
@@ -19,12 +21,14 @@ class AuthenticationGate extends StatefulWidget {
   const AuthenticationGate({
     required this.authService,
     required this.academicRepository,
+    this.settingsController,
     this.statusTransitionDuration = const Duration(milliseconds: 900),
     super.key,
   });
 
   final AuthService authService;
   final AcademicRepository academicRepository;
+  final StudentSettingsController? settingsController;
   final Duration statusTransitionDuration;
 
   @override
@@ -43,6 +47,15 @@ class _AuthenticationGateState extends State<AuthenticationGate> {
   void initState() {
     super.initState();
     _subscribeToAuth();
+    if (kDebugMode) {
+      unawaited(_restoreDebugDemo());
+    }
+  }
+
+  Future<void> _restoreDebugDemo() async {
+    final active = await loadDebugDemoActive();
+    if (!mounted || !active) return;
+    setState(() => _debugDemoActive = true);
   }
 
   @override
@@ -102,11 +115,13 @@ class _AuthenticationGateState extends State<AuthenticationGate> {
 
   void _enterDebugDemo() {
     if (!kDebugMode) return;
+    unawaited(saveDebugDemoActive(true));
     setState(() => _debugDemoActive = true);
   }
 
   void _exitDebugDemo() {
     if (!mounted) return;
+    unawaited(saveDebugDemoActive(false));
     setState(() => _debugDemoActive = false);
   }
 
@@ -125,6 +140,7 @@ class _AuthenticationGateState extends State<AuthenticationGate> {
         authService: DebugDemoAuthService(onExitDemo: _exitDebugDemo),
         academicRepository: DebugDemoAcademicRepository(),
         attendanceRepository: DebugDemoAttendanceRepository(),
+        settingsController: widget.settingsController,
       );
     }
 
@@ -138,6 +154,7 @@ class _AuthenticationGateState extends State<AuthenticationGate> {
         user: state.user,
         authService: widget.authService,
         academicRepository: widget.academicRepository,
+        settingsController: widget.settingsController,
       );
     }
     if (state is Unauthenticated) {

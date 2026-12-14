@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/design_system/app_colors.dart';
 import '../../core/design_system/app_spacing.dart';
 import '../../core/design_system/widgets/login_background.dart';
+import '../../core/design_system/widgets/smart_umc_app_icon.dart';
 
 /// Initial loading screen matching the SmartUMC Figma Splash Screen (237:182).
 class SplashScreen extends StatefulWidget {
@@ -78,16 +79,10 @@ class _SplashScreenState extends State<SplashScreen>
                                     ),
                                   ],
                                 ),
-                                child: Center(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: Image.asset(
-                                      'assets/design/login/crest.png',
-                                      width: 105,
-                                      height: 105,
-                                      fit: BoxFit.cover,
-                                      semanticLabel: 'SmartUMC crest',
-                                    ),
+                                child: const Center(
+                                  child: SmartUmcAppIcon(
+                                    size: 108,
+                                    borderRadius: 24,
                                   ),
                                 ),
                               ),

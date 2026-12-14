@@ -7,6 +7,7 @@ import '../constants/user_role.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_spacing.dart';
 import '../design_system/widgets/app_card.dart';
+import '../../features/student/settings/student_settings_controller.dart';
 import '../../features/student/student_application.dart';
 
 /// Role destinations mounted only after trusted authentication resolves.
@@ -16,12 +17,14 @@ class RoleApplicationShell extends StatelessWidget {
     required this.user,
     required this.authService,
     required this.academicRepository,
+    this.settingsController,
     super.key,
   });
 
   final AuthUser user;
   final AuthService authService;
   final AcademicRepository academicRepository;
+  final StudentSettingsController? settingsController;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +36,7 @@ class RoleApplicationShell extends StatelessWidget {
         user: user,
         authService: authService,
         academicRepository: academicRepository,
+        settingsController: settingsController,
       ),
       UserRole.lecturer => _ExperienceShell(
         title: 'Lecturer experience',
@@ -55,6 +59,7 @@ class _ExperienceShell extends StatelessWidget {
     required this.user,
     required this.authService,
     required this.academicRepository,
+    this.settingsController,
   });
 
   final String title;
@@ -63,6 +68,7 @@ class _ExperienceShell extends StatelessWidget {
   final AuthUser user;
   final AuthService authService;
   final AcademicRepository academicRepository;
+  final StudentSettingsController? settingsController;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +77,7 @@ class _ExperienceShell extends StatelessWidget {
         user: user,
         authService: authService,
         academicRepository: academicRepository,
+        settingsController: settingsController,
       );
     }
     return Scaffold(

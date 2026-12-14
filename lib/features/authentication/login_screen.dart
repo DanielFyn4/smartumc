@@ -12,6 +12,7 @@ import '../../core/design_system/app_spacing.dart';
 import '../../core/design_system/widgets/app_card.dart';
 import '../../core/design_system/widgets/app_text_field.dart';
 import '../../core/design_system/widgets/login_background.dart';
+import '../../core/design_system/widgets/smart_umc_app_icon.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -115,16 +116,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ],
                               ),
-                              child: Center(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(5),
-                                  child: Image.asset(
-                                    'assets/design/login/crest.png',
-                                    width: 105,
-                                    height: 105,
-                                    fit: BoxFit.cover,
-                                    semanticLabel: 'SmartUMC crest',
-                                  ),
+                              child: const Center(
+                                child: SmartUmcAppIcon(
+                                  size: 108,
+                                  borderRadius: 24,
                                 ),
                               ),
                             ),

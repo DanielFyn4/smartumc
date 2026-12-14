@@ -45,7 +45,7 @@ class StudentHomeScreen extends StatelessWidget {
 
     return Scaffold(
       key: const ValueKey('student-screen-home'),
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.backgroundOf(context),
       body: Column(
         children: [
           _HomeHeader(
@@ -71,12 +71,12 @@ class StudentHomeScreen extends StatelessWidget {
                             onOpenTimetable: onOpenTimetable,
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             'Quick Links',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.ink,
+                              color: AppColors.inkOf(context),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -182,17 +182,23 @@ class _HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x40000000),
-            blurRadius: 2,
-            offset: Offset.zero,
-          ),
-        ],
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOf(context),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 2,
+                  offset: Offset.zero,
+                ),
+              ],
+        border: isDark
+            ? const Border(bottom: BorderSide(color: AppColors.darkBorder))
+            : null,
       ),
       child: SafeArea(
         bottom: false,
@@ -201,44 +207,26 @@ class _HomeHeader extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 760),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 16, 16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
-                    child: Image.asset(
-                      'assets/design/home/crest_header.png',
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                      semanticLabel: 'SmartUMC crest',
+                  Text(
+                    greeting,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          greeting,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.slate,
-                          ),
-                        ),
-                        Text(
-                          studentName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    studentName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(context),
                     ),
                   ),
                 ],
@@ -266,41 +254,48 @@ class _ClassOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.divider.withValues(alpha: 0.5)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 6,
-            offset: Offset(4, 4),
-          ),
-        ],
+        border: Border.all(
+          color: isDark
+              ? AppColors.darkBorder
+              : AppColors.divider.withValues(alpha: 0.5),
+        ),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x1A000000),
+                  blurRadius: 6,
+                  offset: Offset(4, 4),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             timestampText,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w400,
-              color: AppColors.slate,
+              color: AppColors.mutedOf(context),
             ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'My Class Schedule',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
               ),
@@ -443,15 +438,17 @@ class _ClassStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final accent = AppColors.accentOf(context);
     final background = item.isPrimary
-        ? const Color(0xFFEFF6FF)
-        : AppColors.white;
+        ? AppColors.paleSurfaceOf(context)
+        : AppColors.surfaceOf(context);
     final chipBackground = item.isPrimary
-        ? const Color(0xFFE0F2FE)
-        : const Color(0xFFF1F5F9);
+        ? (isDark ? const Color(0xFF164E63) : const Color(0xFFE0F2FE))
+        : (isDark ? AppColors.darkBackground : const Color(0xFFF1F5F9));
     final chipTextColor = item.isPrimary
-        ? AppColors.brandCyan
-        : AppColors.slate;
+        ? accent
+        : AppColors.mutedOf(context);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -459,9 +456,11 @@ class _ClassStatusCard extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: item.isPrimary
-              ? Colors.black.withValues(alpha: 0.06)
-              : AppColors.divider.withValues(alpha: 0.6),
+          color: isDark
+              ? AppColors.darkBorder
+              : (item.isPrimary
+                    ? Colors.black.withValues(alpha: 0.06)
+                    : AppColors.divider.withValues(alpha: 0.6)),
         ),
       ),
       child: Column(
@@ -480,10 +479,10 @@ class _ClassStatusCard extends StatelessWidget {
                 child: Text(
                   item.trailingStatus,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandCyan,
+                    color: accent,
                   ),
                 ),
               ),
@@ -492,19 +491,19 @@ class _ClassStatusCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             item.entry.courseName,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: AppColors.ink,
+              color: AppColors.inkOf(context),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             '${item.entry.courseCode ?? 'Course code unavailable'} · Group ${item.entry.groupId}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: AppColors.slate,
+              color: AppColors.mutedOf(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -514,10 +513,10 @@ class _ClassStatusCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   item.entry.venue,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: AppColors.slate,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ),
@@ -526,10 +525,10 @@ class _ClassStatusCard extends StatelessWidget {
                 child: Text(
                   format12HourRange(item.entry.startTime, item.entry.endTime),
                   textAlign: TextAlign.end,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: AppColors.slate,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ),
@@ -588,18 +587,25 @@ class _QuickLinkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.divider.withValues(alpha: 0.5)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 6,
-            offset: Offset(4, 4),
-          ),
-        ],
+        border: Border.all(
+          color: isDark
+              ? AppColors.darkBorder
+              : AppColors.divider.withValues(alpha: 0.5),
+        ),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x1A000000),
+                  blurRadius: 6,
+                  offset: Offset(4, 4),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -617,7 +623,7 @@ class _QuickLinkCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: AppColors.paleSurfaceOf(context),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(child: icon),
@@ -630,19 +636,19 @@ class _QuickLinkCard extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.ink,
+                            color: AppColors.inkOf(context),
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
-                            color: AppColors.slate,
+                            color: AppColors.mutedOf(context),
                           ),
                         ),
                       ],

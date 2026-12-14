@@ -240,7 +240,7 @@ void main() {
     );
     expect(
       find.text(
-        'Grades, GPA and CGPA are not provided by the current SmartUMC backend.',
+        'Grades, GPA, and CGPA are not available yet.',
       ),
       findsOneWidget,
     );
@@ -353,7 +353,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Synthetic Student'), findsOneWidget);
       expect(find.text('dit2026003'), findsOneWidget);
-      expect(find.text('Not provided in the current profile'), findsOneWidget);
+      expect(find.text('Not provided'), findsWidgets);
       expect(find.text('0000000000'), findsNothing);
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();
@@ -374,7 +374,7 @@ void main() {
       await tester.ensureVisible(find.text('Sign Out'));
       await tester.tap(find.text('Sign Out'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      await tester.tap(find.widgetWithText(FilledButton, 'YES'));
       await tester.pumpAndSettle();
       expect(authRepository.user, isNull);
       await authRepository.controller.close();
@@ -466,7 +466,7 @@ void main() {
     await tester.ensureVisible(find.text('Sign Out'));
     await tester.tap(find.text('Sign Out'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.tap(find.widgetWithText(FilledButton, 'YES'));
     await tester.pumpAndSettle();
 
     expect(

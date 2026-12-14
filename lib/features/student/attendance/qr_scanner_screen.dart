@@ -128,16 +128,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   String _successSummary(AttendanceSubmissionResult result) {
     return switch (result.locationEvidenceStatus) {
-      'captured' => 'Your attendance and location evidence were recorded.',
+      'captured' => 'Attendance recorded with location verified.',
       'not_required' =>
-        'Your attendance was recorded for this online session.',
+        'Attendance recorded for this online session.',
       'permission_denied' =>
-        'Your attendance was recorded without location because location permission was denied.',
+        'Attendance recorded without location because permission was denied.',
       'unavailable' || 'unreliable' =>
-        'Your attendance was recorded without verified GPS coordinates.',
+        'Attendance recorded without GPS coordinates.',
       'not_opened' =>
-        'Your attendance was recorded without opening location services.',
-      _ => 'Your attendance submission has been recorded.',
+        'Attendance recorded with location services turned off.',
+      _ => 'Attendance recorded.',
     };
   }
 

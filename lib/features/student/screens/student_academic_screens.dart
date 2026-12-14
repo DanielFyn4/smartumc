@@ -85,8 +85,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                 if (templates.isEmpty)
                   const StudentEmptyState(
                     title: 'No classes available',
-                    message:
-                        'No recurring timetable templates were found in your enrolled offerings.',
+                    message: 'No classes found in your timetable yet.',
                     icon: Icons.event_busy_outlined,
                   )
                 else
@@ -127,8 +126,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
               child: Text(
                 day,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: AppColors.inkOf(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -140,8 +139,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
                 '${dayEntries.length} ${dayEntries.length == 1 ? 'class' : 'classes'} · Recurring weekly',
                 textAlign: TextAlign.end,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.slate,
+                style: TextStyle(
+                  color: AppColors.mutedOf(context),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -151,15 +150,15 @@ class _TimetableScreenState extends State<TimetableScreen> {
         ),
       );
       widgets.add(
-        const Divider(height: AppSpacing.md, color: AppColors.divider),
+        Divider(height: AppSpacing.md, color: AppColors.borderOf(context)),
       );
 
       if (dayEntries.isEmpty) {
         widgets.add(
-          const StudentCard(
+          StudentCard(
             child: Text(
               'No classes scheduled',
-              style: TextStyle(color: AppColors.slate, fontSize: 14),
+              style: TextStyle(color: AppColors.mutedOf(context), fontSize: 14),
             ),
           ),
         );
@@ -175,8 +174,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
       return const [
         StudentEmptyState(
           title: 'No classes available',
-          message:
-              'No recurring timetable templates were found in your enrolled offerings.',
+          message: 'No classes found in your timetable yet.',
           icon: Icons.event_busy_outlined,
         ),
       ];
@@ -226,8 +224,8 @@ class _WeekStrip extends StatelessWidget {
                 _formatWeekRange(weekStart, weekEnd),
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: AppColors.inkOf(context),
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
@@ -259,15 +257,22 @@ class _WeekStrip extends StatelessWidget {
                   child: Container(
                     height: 64,
                     decoration: BoxDecoration(
-                      color: selected ? AppColors.brandCyan : AppColors.white,
+                      color: selected
+                          ? AppColors.brandCyan
+                          : AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.ink.withValues(alpha: 0.05),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      border: !selected && AppColors.isDark(context)
+                          ? Border.all(color: AppColors.darkBorder)
+                          : null,
+                      boxShadow: AppColors.isDark(context)
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: AppColors.ink.withValues(alpha: 0.05),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -275,7 +280,9 @@ class _WeekStrip extends StatelessWidget {
                         Text(
                           shortDays[index],
                           style: TextStyle(
-                            color: selected ? AppColors.white : AppColors.slate,
+                            color: selected
+                                ? AppColors.white
+                                : AppColors.mutedOf(context),
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
@@ -284,7 +291,9 @@ class _WeekStrip extends StatelessWidget {
                         Text(
                           '${dayDate.day}',
                           style: TextStyle(
-                            color: selected ? AppColors.white : AppColors.ink,
+                            color: selected
+                                ? AppColors.white
+                                : AppColors.inkOf(context),
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
@@ -309,14 +318,16 @@ class _TimetableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedOf(context);
     return StudentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '${entry.startTime}–${entry.endTime}',
-            style: const TextStyle(
-              color: AppColors.brandCyan,
+            style: TextStyle(
+              color: AppColors.accentOf(context),
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -324,8 +335,8 @@ class _TimetableCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             entry.courseName,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: ink,
               fontSize: 16,
               fontWeight: FontWeight.w700,
             ),
@@ -333,16 +344,16 @@ class _TimetableCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${entry.courseCode ?? 'Course code unavailable'} · Group ${entry.groupId}',
-            style: const TextStyle(color: AppColors.slate, fontSize: 13),
+            style: TextStyle(color: muted, fontSize: 13),
           ),
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Flexible(
+              Flexible(
                 child: Text(
                   'Lecturer details unavailable',
-                  style: TextStyle(color: AppColors.slate, fontSize: 13),
+                  style: TextStyle(color: muted, fontSize: 13),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -350,7 +361,7 @@ class _TimetableCard extends StatelessWidget {
                 child: Text(
                   entry.venue,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(color: AppColors.slate, fontSize: 13),
+                  style: TextStyle(color: muted, fontSize: 13),
                 ),
               ),
             ],
@@ -366,6 +377,8 @@ class AcademicProgressScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedOf(context);
     return StudentPageScaffold(
       title: 'Academic Progress',
       body: SingleChildScrollView(
@@ -373,41 +386,38 @@ class AcademicProgressScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _DropdownPill(label: 'Current semester · 2026/2027'),
+            const _DropdownPill(label: 'Current semester · 2026/2027'),
             const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Expanded(
                   child: StudentCard(
-                    color: AppColors.paleBlue,
+                    color: AppColors.paleSurfaceOf(context),
                     padding: const EdgeInsets.all(AppSpacing.md),
-                    child: const Column(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Current semester GPA',
                           style: TextStyle(
-                            color: AppColors.slate,
+                            color: muted,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        SizedBox(height: 6),
+                        const SizedBox(height: 6),
                         Text(
                           '—',
                           style: TextStyle(
-                            color: AppColors.slate,
+                            color: muted,
                             fontSize: 30,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           'Unavailable',
-                          style: TextStyle(
-                            color: AppColors.slate,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: muted, fontSize: 12),
                         ),
                       ],
                     ),
@@ -417,33 +427,30 @@ class AcademicProgressScreen extends StatelessWidget {
                 Expanded(
                   child: StudentCard(
                     padding: const EdgeInsets.all(AppSpacing.md),
-                    child: const Column(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Cumulative CGPA',
                           style: TextStyle(
-                            color: AppColors.slate,
+                            color: muted,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        SizedBox(height: 6),
+                        const SizedBox(height: 6),
                         Text(
                           '—',
                           style: TextStyle(
-                            color: AppColors.slate,
+                            color: muted,
                             fontSize: 30,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           'Unavailable',
-                          style: TextStyle(
-                            color: AppColors.slate,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: muted, fontSize: 12),
                         ),
                       ],
                     ),
@@ -456,7 +463,7 @@ class AcademicProgressScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
@@ -464,17 +471,17 @@ class AcademicProgressScreen extends StatelessWidget {
                           'Semester overview',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: AppColors.ink,
+                            color: ink,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      SizedBox(width: AppSpacing.xs),
+                      const SizedBox(width: AppSpacing.xs),
                       Text(
                         'Unavailable',
                         style: TextStyle(
-                          color: AppColors.slate,
+                          color: muted,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -485,7 +492,7 @@ class AcademicProgressScreen extends StatelessWidget {
                   Container(
                     height: 8,
                     decoration: BoxDecoration(
-                      color: AppColors.progressTrack,
+                      color: AppColors.borderOf(context),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -493,32 +500,32 @@ class AcademicProgressScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            const StudentCard(
+            StudentCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Results preview',
                     style: TextStyle(
-                      color: AppColors.ink,
+                      color: ink,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Results unavailable',
                     style: TextStyle(
-                      color: AppColors.navy,
+                      color: ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'Grades, GPA and CGPA are not provided by the current SmartUMC backend.',
+                    'Grades, GPA, and CGPA are not available yet.',
                     style: TextStyle(
-                      color: AppColors.slate,
+                      color: muted,
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -605,8 +612,8 @@ class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
                           '${_monthNames[_focusedMonth.month - 1]} ${_focusedMonth.year}',
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.ink,
+                          style: TextStyle(
+                            color: AppColors.inkOf(context),
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -663,7 +670,7 @@ class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
                               margin: const EdgeInsets.symmetric(horizontal: 2),
                               decoration: BoxDecoration(
                                 color: isToday
-                                    ? AppColors.paleBlue
+                                    ? AppColors.paleSurfaceOf(context)
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -672,8 +679,8 @@ class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
                                 '$dayNumber',
                                 style: TextStyle(
                                   color: isToday
-                                      ? AppColors.brandCyan
-                                      : AppColors.ink,
+                                      ? AppColors.accentOf(context)
+                                      : AppColors.inkOf(context),
                                   fontSize: 13,
                                   fontWeight: isToday
                                       ? FontWeight.w700
@@ -707,32 +714,32 @@ class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            const StudentCard(
+            StudentCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Upcoming academic dates',
                     style: TextStyle(
-                      color: AppColors.ink,
+                      color: AppColors.inkOf(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'No academic dates available',
                     style: TextStyle(
-                      color: AppColors.navy,
+                      color: AppColors.inkOf(context),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'Official semester dates and academic events have not been provided.',
+                    'Official semester dates and academic events will appear here once published.',
                     style: TextStyle(
-                      color: AppColors.slate,
+                      color: AppColors.mutedOf(context),
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -801,32 +808,32 @@ class AttendanceHistoryScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            const StudentCard(
+            StudentCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Attendance records',
                     style: TextStyle(
-                      color: AppColors.ink,
+                      color: AppColors.inkOf(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Attendance history unavailable',
                     style: TextStyle(
-                      color: AppColors.navy,
+                      color: AppColors.inkOf(context),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'A student attendance-history endpoint is not available yet. Attendance records are not read directly from Firestore.',
+                    'Your past attendance records are not available here yet.',
                     style: TextStyle(
-                      color: AppColors.slate,
+                      color: AppColors.mutedOf(context),
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -835,10 +842,10 @@ class AttendanceHistoryScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'A missing scan is not proof of absence. Attendance is subject to university rules. No personal location is shown.',
+            Text(
+              'A missing scan does not automatically mark you absent. Final attendance follows university rules.',
               style: TextStyle(
-                color: AppColors.slate,
+                color: AppColors.mutedOf(context),
                 fontSize: 12,
                 height: 1.45,
               ),
@@ -912,9 +919,9 @@ class _DropdownPill extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.progressTrack),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -923,17 +930,17 @@ class _DropdownPill extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.ink,
+              style: TextStyle(
+                color: AppColors.inkOf(context),
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
-          const Icon(
+          Icon(
             Icons.keyboard_arrow_down,
             size: 18,
-            color: AppColors.brandCyan,
+            color: AppColors.accentOf(context),
           ),
         ],
       ),

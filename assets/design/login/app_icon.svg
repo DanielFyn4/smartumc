@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <clipPath id="shieldClip">
+      <path d="M168 72 H344 L402 126 V294 C402 380 338 442 256 442 C174 442 110 380 110 294 V126 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Flat blue-to-purple gradient background (no shine/gloss) -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+
+  <!-- Outer navy shield -->
+  <path d="M168 72 H344 L402 126 V294 C402 380 338 442 256 442 C174 442 110 380 110 294 V126 Z"
+        fill="#132968" stroke="#3B5BBE" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Inner flat yellow shield -->
+  <path d="M168 74 H344 V288 C344 334 304 366 256 366 C208 366 168 334 168 288 Z"
+        fill="#FACC15" clip-path="url(#shieldClip)"/>
+
+  <!-- 10-point geometric star emblem (flat navy & blue) -->
+  <g transform="translate(256 146)">
+    <!-- Outer navy star -->
+    <polygon points="0,-54 11,-24 38,-43 27,-13 56,-8 30,8 48,34 18,26 16,56 0,30 -16,56 -18,26 -48,34 -30,8 -56,-8 -27,-13 -38,-43 -11,-24"
+             fill="#132968"/>
+    <!-- Inner sky-blue star -->
+    <polygon points="0,-42 8,-19 29,-33 21,-10 43,-6 23,6 37,26 14,20 12,43 0,23 -12,43 -14,20 -37,26 -23,6 -43,-6 -21,-10 -29,-33 -8,-19"
+             fill="#0284C7"/>
+    <!-- Center yellow ring & navy orb -->
+    <circle cx="0" cy="0" r="19" fill="#FACC15"/>
+    <circle cx="0" cy="0" r="10" fill="#132968"/>
+    <ellipse cx="0" cy="0" rx="16" ry="5" transform="rotate(-24)" fill="none" stroke="#132968" stroke-width="3"/>
+  </g>
+
+  <!-- Flat crossed double-bar X motif -->
+  <g stroke="#132968" stroke-width="7" stroke-linecap="butt" stroke-linejoin="miter" fill="none">
+    <line x1="202" y1="206" x2="310" y2="306"/>
+    <line x1="216" y1="206" x2="324" y2="306"/>
+    <line x1="310" y1="206" x2="202" y2="306"/>
+    <line x1="296" y1="206" x2="188" y2="306"/>
+  </g>
+
+  <!-- Stylized curved motto arc at base of yellow shield -->
+  <path d="M186 308 C206 346 306 346 326 308" fill="none" stroke="#132968" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M210 322 C232 336 280 336 302 322" fill="none" stroke="#132968" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="10 8"/>
+
+  <!-- Left golden laurel leaves -->
+  <g fill="#FACC15">
+    <ellipse cx="141" cy="238" rx="4.5" ry="12" transform="rotate(-12 141 238)"/>
+    <ellipse cx="137" cy="260" rx="4.8" ry="12" transform="rotate(-18 137 260)"/>
+    <ellipse cx="136" cy="283" rx="5" ry="12.5" transform="rotate(-22 136 283)"/>
+    <ellipse cx="138" cy="306" rx="5" ry="12.5" transform="rotate(-28 138 306)"/>
+    <ellipse cx="145" cy="328" rx="5" ry="12.5" transform="rotate(-35 145 328)"/>
+    <ellipse cx="156" cy="349" rx="5" ry="12.5" transform="rotate(-44 156 349)"/>
+    <ellipse cx="171" cy="368" rx="5" ry="12.5" transform="rotate(-54 171 368)"/>
+    <ellipse cx="190" cy="384" rx="5" ry="12.5" transform="rotate(-64 190 384)"/>
+    <ellipse cx="212" cy="396" rx="5" ry="12.5" transform="rotate(-74 212 396)"/>
+  </g>
+
+  <!-- Right golden laurel leaves -->
+  <g fill="#FACC15">
+    <ellipse cx="371" cy="238" rx="4.5" ry="12" transform="rotate(12 371 238)"/>
+    <ellipse cx="375" cy="260" rx="4.8" ry="12" transform="rotate(18 375 260)"/>
+    <ellipse cx="376" cy="283" rx="5" ry="12.5" transform="rotate(22 376 283)"/>
+    <ellipse cx="374" cy="306" rx="5" ry="12.5" transform="rotate(28 374 306)"/>
+    <ellipse cx="367" cy="328" rx="5" ry="12.5" transform="rotate(35 367 328)"/>
+    <ellipse cx="356" cy="349" rx="5" ry="12.5" transform="rotate(44 356 349)"/>
+    <ellipse cx="341" cy="368" rx="5" ry="12.5" transform="rotate(54 341 368)"/>
+    <ellipse cx="322" cy="384" rx="5" ry="12.5" transform="rotate(64 322 384)"/>
+    <ellipse cx="300" cy="396" rx="5" ry="12.5" transform="rotate(74 300 396)"/>
+  </g>
+
+  <!-- Bottom laurel center knot -->
+  <path d="M234 402 L256 392 L278 402 L256 414 Z" fill="#FACC15"/>
+</svg>

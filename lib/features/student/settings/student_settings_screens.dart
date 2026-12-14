@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/design_system/app_colors.dart';
+import '../attendance/attendance_location_service.dart';
 import '../student_routes.dart';
 import 'student_settings_controller.dart';
 import 'student_settings_widgets.dart';
@@ -64,10 +67,10 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'Theme and display preferences',
                   onTap: () => onOpen(StudentRoutes.appearance),
                 ),
-                const Divider(
+                Divider(
                   height: 1,
                   indent: 72,
-                  color: Color(0xFFF1F5F9),
+                  color: AppColors.dividerOf(context),
                 ),
                 _SettingsMenuRow(
                   key: const ValueKey('settings-row-notifications'),
@@ -95,7 +98,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'Location access and attendance privacy',
                   onTap: () => onOpen(StudentRoutes.locationPrivacy),
                 ),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                Divider(height: 1, color: AppColors.dividerOf(context)),
                 _SettingsMenuRow(
                   key: const ValueKey('settings-row-security-password'),
                   iconAsset: 'assets/design/settings/settings_shield.svg',
@@ -122,7 +125,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'FAQs and technical assistance',
                   onTap: () => onOpen(StudentRoutes.helpSupport),
                 ),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                Divider(height: 1, color: AppColors.dividerOf(context)),
                 _SettingsMenuRow(
                   key: const ValueKey('settings-row-about'),
                   iconAsset: 'assets/design/settings/settings_info.svg',
@@ -242,19 +245,19 @@ class _SettingsMenuRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
+                        color: AppColors.inkOf(context),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: AppColors.slate,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                   ],
@@ -308,36 +311,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Keep up with your academic life.',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slate,
+                  color: AppColors.mutedOf(context),
                   height: 1.4,
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Expanded(
-                    child: SettingsSectionLabel('Notification preferences'),
-                  ),
-                  TextButton(
-                    key: const ValueKey('notifications-reset-defaults'),
-                    onPressed: () {
-                      _controller.resetNotificationDefaults();
-                      _showSnack(
-                        context,
-                        'Notification preferences reset to defaults.',
-                      );
-                    },
-                    child: const Text('Reset defaults'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
+              const SettingsSectionLabel('Notification preferences'),
+              const SizedBox(height: 10),
               SettingsSurfaceCard(
                 child: Column(
                   children: [
@@ -348,7 +333,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       value: _controller.academicAnnouncements,
                       onChanged: _controller.setAcademicAnnouncements,
                     ),
-                    const Divider(height: 24, color: Color(0xFFF1F5F9)),
+                    Divider(height: 24, color: AppColors.dividerOf(context)),
                     _NotificationToggleRow(
                       key: const ValueKey('notif-toggle-schedule'),
                       title: 'Class schedule changes',
@@ -356,33 +341,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       value: _controller.classScheduleChanges,
                       onChanged: _controller.setClassScheduleChanges,
                     ),
-                    const Divider(height: 24, color: Color(0xFFF1F5F9)),
+                    Divider(height: 24, color: AppColors.dividerOf(context)),
                     _NotificationToggleRow(
-                      key: const ValueKey('notif-toggle-attendance'),
-                      title: 'Attendance reminders',
-                      subtitle: 'Reminders for upcoming QR attendance.',
-                      value: _controller.attendanceReminders,
-                      onChanged: _controller.setAttendanceReminders,
+                      key: const ValueKey('notif-toggle-university-bulletins'),
+                      title: 'University bulletins',
+                      subtitle: 'New university-wide news and memos.',
+                      value: _controller.universityBulletins,
+                      onChanged: _controller.setUniversityBulletins,
                     ),
-                    const Divider(height: 24, color: Color(0xFFF1F5F9)),
+                    Divider(height: 24, color: AppColors.dividerOf(context)),
                     _NotificationToggleRow(
-                      key: const ValueKey('notif-toggle-deadlines'),
-                      title: 'Academic deadlines',
-                      subtitle: 'Assignments and key academic dates.',
-                      value: _controller.academicDeadlines,
-                      onChanged: _controller.setAcademicDeadlines,
+                      key: const ValueKey('notif-toggle-club-bulletins'),
+                      title: 'Club bulletins',
+                      subtitle: 'Updates and news from student clubs.',
+                      value: _controller.clubBulletins,
+                      onChanged: _controller.setClubBulletins,
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Preferences are saved for this session. Push notification delivery is not connected yet.',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.slate,
-                  height: 1.4,
                 ),
               ),
             ],
@@ -422,20 +397,20 @@ class _NotificationToggleRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
+                      color: AppColors.inkOf(context),
                       height: 1.4,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
-                      color: AppColors.slate,
+                      color: AppColors.mutedOf(context),
                       height: 1.4,
                     ),
                   ),
@@ -497,18 +472,6 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       animation: _controller,
       builder: (context, _) {
         final selected = _controller.themePreference;
-        final platformDark =
-            MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-        final previewDark = switch (selected) {
-          StudentThemePreference.light => false,
-          StudentThemePreference.dark => true,
-          StudentThemePreference.system => platformDark,
-        };
-        final previewLabel = switch (selected) {
-          StudentThemePreference.light => 'LIGHT · SAMPLE',
-          StudentThemePreference.dark => 'DARK · SAMPLE',
-          StudentThemePreference.system => 'SYSTEM · SAMPLE',
-        };
 
         return SettingsScaffold(
           screenKey: const ValueKey('student-screen-appearance'),
@@ -516,12 +479,12 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Choose how SmartUMC looks on your device.',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slate,
+                  color: AppColors.mutedOf(context),
                   height: 1.4,
                 ),
               ),
@@ -558,154 +521,13 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                   StudentThemePreference.system,
                 ),
               ),
-              const SizedBox(height: 16),
-              const SettingsSectionLabel('Appearance preview'),
-              const SizedBox(height: 10),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: previewDark ? AppColors.ink : AppColors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: previewDark
-                        ? const Color(0xFF334155)
-                        : AppColors.divider.withValues(alpha: 0.55),
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1A000000),
-                      blurRadius: 4,
-                      offset: Offset(4, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'SmartUMC',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: previewDark
-                                ? AppColors.white
-                                : AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            previewLabel,
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: previewDark
-                                  ? const Color(0xFF38BDF8)
-                                  : AppColors.brandCyan,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: previewDark
-                            ? const Color(0xFF1E293B)
-                            : const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'MY CLASS SCHEDULE',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: previewDark
-                                  ? const Color(0xFF38BDF8)
-                                  : AppColors.brandCyan,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Database Systems',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: previewDark
-                                  ? AppColors.white
-                                  : AppColors.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'DIT 2033 · Lab B2 · 9:00–11:00 AM',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: previewDark
-                                  ? const Color(0xFF94A3B8)
-                                  : AppColors.slate,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    InkWell(
-                      key: const ValueKey('appearance-preview-calendar'),
-                      onTap: widget.onOpenCalendar ??
-                          () => _showSnack(
-                                context,
-                                'Academic Calendar opens from Activities.',
-                              ),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            SvgPicture.asset(
-                              'assets/design/settings/appearance_calendar_days.svg',
-                              width: 18,
-                              height: 18,
-                              fit: BoxFit.contain,
-                              excludeFromSemantics: true,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'View your academic calendar',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w400,
-                                  color: previewDark
-                                      ? AppColors.white
-                                      : AppColors.ink,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 14),
-              const Text(
-                'Sample preferences only. Preview updates for this session; full-app dark theme persistence is not enabled yet.',
+              Text(
+                'Changes apply immediately across the app.',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slate,
+                  color: AppColors.mutedOf(context),
                   height: 1.4,
                 ),
               ),
@@ -735,12 +557,16 @@ class _ThemeOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final accent = AppColors.accentOf(context);
     return Material(
-      color: selected ? const Color(0xFFEFF6FF) : AppColors.white,
+      color: selected
+          ? AppColors.paleSurfaceOf(context)
+          : AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: selected ? AppColors.brandCyan : const Color(0xFFE2E8F0),
+          color: selected ? accent : AppColors.borderOf(context),
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -755,7 +581,9 @@ class _ThemeOptionCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.white : AppColors.background,
+                  color: selected
+                      ? AppColors.surfaceOf(context)
+                      : AppColors.backgroundOf(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
@@ -764,6 +592,9 @@ class _ThemeOptionCard extends StatelessWidget {
                     width: 20,
                     height: 20,
                     fit: BoxFit.contain,
+                    colorFilter: isDark
+                        ? ColorFilter.mode(accent, BlendMode.srcIn)
+                        : null,
                     excludeFromSemantics: true,
                   ),
                 ),
@@ -775,20 +606,20 @@ class _ThemeOptionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
+                        color: AppColors.inkOf(context),
                         height: 1.4,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: AppColors.slate,
+                        color: AppColors.mutedOf(context),
                         height: 1.4,
                       ),
                     ),
@@ -808,11 +639,13 @@ class _ThemeOptionCard extends StatelessWidget {
 class LocationPrivacyScreen extends StatefulWidget {
   const LocationPrivacyScreen({
     this.controller,
+    this.locationService,
     this.openDeviceSettings = _defaultDeviceSettingsOpener,
     super.key,
   });
 
   final StudentSettingsController? controller;
+  final AttendanceLocationService? locationService;
   final DeviceSettingsOpener openDeviceSettings;
 
   @override
@@ -820,15 +653,34 @@ class LocationPrivacyScreen extends StatefulWidget {
 }
 
 class _LocationPrivacyScreenState extends State<LocationPrivacyScreen> {
-  StudentSettingsController? _ownedController;
-
-  StudentSettingsController get _controller =>
-      widget.controller ?? (_ownedController ??= StudentSettingsController());
+  late final AttendanceLocationService _locationService =
+      widget.locationService ?? const GeolocatorAttendanceLocationService();
+  LocationAccessState _locationState = LocationAccessState.unknown;
+  bool _checking = true;
 
   @override
-  void dispose() {
-    _ownedController?.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    unawaited(_refreshStatus());
+  }
+
+  Future<void> _refreshStatus() async {
+    final status = await _locationService.checkAccessState();
+    if (!mounted) return;
+    setState(() {
+      _locationState = status;
+      _checking = false;
+    });
+  }
+
+  Future<void> _handleRequestPermission() async {
+    setState(() => _checking = true);
+    final status = await _locationService.requestAccess();
+    if (!mounted) return;
+    setState(() {
+      _locationState = status;
+      _checking = false;
+    });
   }
 
   Future<void> _handleOpenDeviceSettings() async {
@@ -843,241 +695,257 @@ class _LocationPrivacyScreenState extends State<LocationPrivacyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final selected = _controller.sampleLocationState;
-        final (
-          selectedLabel,
-          selectedBg,
-          selectedFg,
-          guidance,
-        ) = switch (selected) {
-          SampleLocationPermissionState.granted => (
-            'Granted',
-            const Color(0xFFECFDF5),
-            const Color(0xFF15803D),
-            'Physical-class QR scans can attach a location reading when available.',
-          ),
-          SampleLocationPermissionState.notGranted => (
-            'Not Granted',
-            const Color(0xFFFFFBEB),
-            const Color(0xFFB45309),
-            'SmartUMC prompts or submits without location; missing GPS alone does not auto-reject.',
-          ),
-          SampleLocationPermissionState.denied => (
-            'Permission Denied',
-            const Color(0xFFFEF2F2),
-            const Color(0xFFB91C1C),
-            'Submissions are recorded without location and remain open for lecturer review.',
-          ),
-        };
+    final isDark = AppColors.isDark(context);
+    final (
+      statusLabel,
+      statusBg,
+      statusFg,
+      statusGuidance,
+    ) = switch (_locationState) {
+      LocationAccessState.ready => (
+        'Location Granted',
+        isDark ? const Color(0xFF123328) : const Color(0xFFECFDF5),
+        isDark ? const Color(0xFF34D399) : const Color(0xFF15803D),
+        'Location is ready for physical-class QR scans.',
+      ),
+      LocationAccessState.denied => (
+        'Permission Needed',
+        isDark ? const Color(0xFF3A2416) : const Color(0xFFFFFBEB),
+        isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+        'Allow location access so physical-class QR scans can verify your location.',
+      ),
+      LocationAccessState.serviceDisabled => (
+        'Location Services Off',
+        isDark ? const Color(0xFF3A2416) : const Color(0xFFFFFBEB),
+        isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+        'Turn on GPS / location services on your device for physical-class QR scans.',
+      ),
+      LocationAccessState.deniedForever => (
+        'Permission Denied',
+        isDark ? const Color(0xFF3B1818) : const Color(0xFFFEF2F2),
+        isDark ? const Color(0xFFF87171) : const Color(0xFFB91C1C),
+        'Location access is blocked. Open device settings to allow it, or scan without location for your lecturer to review.',
+      ),
+      LocationAccessState.unknown => (
+        _checking ? 'Checking Status...' : 'Status Unavailable',
+        isDark ? AppColors.darkSurfaceElevated : const Color(0xFFF1F5F9),
+        AppColors.mutedOf(context),
+        'Unable to verify device location status right now.',
+      ),
+    };
 
-        final unselected = SampleLocationPermissionState.values
-            .where((state) => state != selected)
-            .toList(growable: false);
-
-        return SettingsScaffold(
-          screenKey: const ValueKey('student-screen-location-privacy'),
-          title: 'Location & Privacy',
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Location access supports location verification during QR attendance.',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.slate,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SettingsSurfaceCard(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SettingsScaffold(
+      screenKey: const ValueKey('student-screen-location-privacy'),
+      title: 'Location & Privacy',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Location access supports location verification during QR attendance.',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              color: AppColors.mutedOf(context),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SettingsSurfaceCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          'assets/design/settings/location_map_pin.svg',
-                          width: 20,
-                          height: 20,
-                          fit: BoxFit.contain,
-                          excludeFromSemantics: true,
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'Location permission',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
+                    SvgPicture.asset(
+                      'assets/design/settings/location_map_pin.svg',
+                      width: 20,
+                      height: 20,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
                     ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'SAMPLE STATES · NOT DEVICE STATUS',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.slate,
-                        height: 1.4,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Device Location Permission',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.inkOf(context),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Container(
-                      key: const ValueKey('location-selected-state'),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: selectedBg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              _RadioDot(
-                                selected: true,
-                                color: selectedFg,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  selectedLabel,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: selectedFg,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                'Selected sample',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w400,
-                                  color: selectedFg,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            guidance,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: selectedFg,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (var i = 0; i < unselected.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: _UnselectedLocationChip(
-                              state: unselected[i],
-                              onTap: () => _controller.setSampleLocationState(
-                                unselected[i],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 40,
-                      child: FilledButton(
-                        key: const ValueKey('open-device-settings-button'),
-                        onPressed: _handleOpenDeviceSettings,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.brandCyan,
-                          minimumSize: const Size.fromHeight(40),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        child: const Text('Open Device Settings'),
+                    IconButton(
+                      key: const ValueKey('location-refresh-button'),
+                      tooltip: 'Refresh status',
+                      onPressed: _checking ? null : _refreshStatus,
+                      icon: Icon(
+                        Icons.refresh,
+                        size: 20,
+                        color: AppColors.accentOf(context),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Container(
+                  key: const ValueKey('location-selected-state'),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: statusBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        statusLabel,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: statusFg,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        statusGuidance,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: statusFg,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (_locationState == LocationAccessState.denied) ...[
+                  FilledButton(
+                    key: const ValueKey('request-location-access-button'),
+                    onPressed: _checking ? null : _handleRequestPermission,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.brandCyan,
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('Allow Location Access'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    key: const ValueKey('open-device-settings-button'),
+                    onPressed: _handleOpenDeviceSettings,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(42),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('Open Device Settings'),
+                  ),
+                ] else
+                  FilledButton(
+                    key: const ValueKey('open-device-settings-button'),
+                    onPressed: _handleOpenDeviceSettings,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.brandCyan,
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('Open Device Settings'),
+                  ),
+              ],
+            ),
           ),
-        );
-      },
+          const SizedBox(height: 16),
+          const SettingsSectionLabel('Why location access matters'),
+          const SizedBox(height: 8),
+          SettingsSurfaceCard(
+            child: Column(
+              children: [
+                _LocationInfoRow(
+                  icon: Icons.qr_code_scanner,
+                  title: 'Supports physical-class check-in',
+                  subtitle:
+                      'When you scan a QR code in a physical class, SmartUMC checks your location if available to help your lecturer verify attendance.',
+                ),
+                Divider(height: 24, color: AppColors.dividerOf(context)),
+                _LocationInfoRow(
+                  icon: Icons.verified_user_outlined,
+                  title: 'No automatic rejection',
+                  subtitle:
+                      'If GPS is off or unavailable, your scan still goes through for your lecturer to review.',
+                ),
+                Divider(height: 24, color: AppColors.dividerOf(context)),
+                _LocationInfoRow(
+                  icon: Icons.lock_clock_outlined,
+                  title: 'Checked only when scanning',
+                  subtitle:
+                      'SmartUMC only checks your location when you scan a QR code, never in the background.',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _UnselectedLocationChip extends StatelessWidget {
-  const _UnselectedLocationChip({required this.state, required this.onTap});
+class _LocationInfoRow extends StatelessWidget {
+  const _LocationInfoRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
 
-  final SampleLocationPermissionState state;
-  final VoidCallback onTap;
+  final IconData icon;
+  final String title;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
-    final label = switch (state) {
-      SampleLocationPermissionState.granted => 'Granted',
-      SampleLocationPermissionState.notGranted => 'Not Granted',
-      SampleLocationPermissionState.denied => 'Permission Denied',
-    };
-    return Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      child: InkWell(
-        key: ValueKey('location-sample-${state.name}'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.all(9),
-          child: Row(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.paleSurfaceOf(context),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: AppColors.accentOf(context)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _RadioDot(
-                selected: false,
-                color: Color(0xFF94A3B8),
-                size: 12,
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.inkOf(context),
+                ),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.slate,
-                  ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.mutedOf(context),
+                  height: 1.4,
                 ),
               ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -1113,7 +981,7 @@ class HelpSupportScreen extends StatelessWidget {
       if (context.mounted) {
         _showSnack(
           context,
-          'Report saved for this session. Backend issue submission is not connected yet.',
+          'Report saved locally. Online issue submission is not connected yet.',
         );
       }
     }
@@ -1128,7 +996,7 @@ class HelpSupportScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Quick answers for your campus app.',
+            'Find quick answers or get help from campus support.',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
@@ -1147,29 +1015,42 @@ class HelpSupportScreen extends StatelessWidget {
                 const _FaqBlock(
                   question: "Why can't I scan the attendance QR code?",
                   answer:
-                      'Allow camera access, use a valid active QR code and scan in good lighting.',
+                      'Make sure camera permission is allowed, the QR code is still active, and you are scanning in clear lighting.',
                 ),
-                const Divider(height: 20, color: Color(0xFFF1F5F9)),
+                Divider(height: 20, color: AppColors.dividerOf(context)),
                 const _FaqBlock(
                   question: 'Why is my location not verified?',
                   answer:
-                      'Check location permission. Device/OS accuracy varies and verification is not guaranteed.',
+                      'Check that location permission is allowed and GPS is turned on. Signal indoors can affect accuracy, so your lecturer can still review your scan.',
                 ),
-                const Divider(height: 20, color: Color(0xFFF1F5F9)),
+                Divider(height: 20, color: AppColors.dividerOf(context)),
                 const _FaqBlock(
                   question: 'What should I do if I cannot log in?',
                   answer:
-                      'Verify your student credentials, then use an approved university support channel.',
+                      'Double-check your matric number and password. If you still cannot sign in or forgot your password, contact UMC Support.',
                 ),
-                const Divider(height: 20, color: Color(0xFFF1F5F9)),
+                Divider(height: 20, color: AppColors.dividerOf(context)),
                 InkWell(
                   key: const ValueKey('faq-password-link'),
                   onTap: onOpenSecurityPassword,
                   borderRadius: BorderRadius.circular(8),
                   child: const _FaqBlock(
-                    question: 'How can I update my password?',
-                    answer: 'Go to Settings > Security & Password.',
+                    question: 'How can I reset or change my password?',
+                    answer:
+                        'Students cannot change passwords directly in SmartUMC. Open Settings > Security & Password to contact the university administrator.',
                   ),
+                ),
+                Divider(height: 20, color: AppColors.dividerOf(context)),
+                const _FaqBlock(
+                  question: 'What do the attendance status colours mean?',
+                  answer:
+                      'Green means your location was traced during the scan, yellow means you scanned without location access, and red means no scan was recorded.',
+                ),
+                Divider(height: 20, color: AppColors.dividerOf(context)),
+                const _FaqBlock(
+                  question: 'Where can I view my timetable and attendance records?',
+                  answer:
+                      'Open the Activities tab at the bottom to see your class schedule, academic progress, academic calendar, and attendance history.',
                 ),
               ],
             ),
@@ -1192,7 +1073,7 @@ class HelpSupportScreen extends StatelessWidget {
                         'UMC Support: 05-7732 311 | 05-7732 601',
                       ),
                 ),
-                const Divider(height: 20, color: Color(0xFFF1F5F9)),
+                Divider(height: 20, color: AppColors.dividerOf(context)),
                 _HelpActionRow(
                   key: const ValueKey('help-report-technical-problem'),
                   iconAsset: 'assets/design/settings/help_wrench.svg',
@@ -1221,20 +1102,20 @@ class _FaqBlock extends StatelessWidget {
       children: [
         Text(
           question,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: AppColors.ink,
+            color: AppColors.inkOf(context),
             height: 1.4,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           answer,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
-            color: AppColors.slate,
+            color: AppColors.mutedOf(context),
             height: 1.4,
           ),
         ),
@@ -1285,10 +1166,10 @@ class _HelpActionRow extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.ink,
+                  color: AppColors.inkOf(context),
                   height: 1.4,
                 ),
               ),
@@ -1363,14 +1244,14 @@ class ContactAdministratorScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                color: AppColors.surfaceOf(context),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.borderOf(context)),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'Official administrator phone number',
                     style: TextStyle(
                       fontSize: 12,
@@ -1378,13 +1259,13 @@ class ContactAdministratorScreen extends StatelessWidget {
                       color: Color(0xFF94A3B8),
                     ),
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
                     '$primarySupportNumber | $secondarySupportNumber',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
+                      color: AppColors.inkOf(context),
                     ),
                   ),
                 ],
@@ -1467,18 +1348,21 @@ class _ReportProblemSheetState extends State<_ReportProblemSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Report a Technical Problem',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
+                  color: AppColors.inkOf(context),
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Describe the issue you encountered in the student app.',
-                style: TextStyle(fontSize: 13, color: AppColors.slate),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.mutedOf(context),
+                ),
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -1560,21 +1444,16 @@ class _ReportProblemSheetState extends State<_ReportProblemSheet> {
 }
 
 class _RadioDot extends StatelessWidget {
-  const _RadioDot({
-    required this.selected,
-    required this.color,
-    this.size = 20,
-  });
+  const _RadioDot({required this.selected, required this.color});
 
   final bool selected;
   final Color color;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: size,
-      height: size,
+      width: 20,
+      height: 20,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
@@ -1585,8 +1464,8 @@ class _RadioDot extends StatelessWidget {
       child: selected
           ? Center(
               child: Container(
-                width: size * 0.5,
-                height: size * 0.5,
+                width: 10,
+                height: 10,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: color,

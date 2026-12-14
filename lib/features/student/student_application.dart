@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/academics/academic_repository.dart';
 import '../../core/authentication/auth_service.dart';
 import '../../core/authentication/auth_user.dart';
+import '../../core/design_system/app_colors.dart';
 import 'attendance/attendance_location_service.dart';
 import 'attendance/attendance_repository.dart';
 import 'screens/student_screens.dart';
@@ -21,6 +22,7 @@ class StudentApplication extends StatefulWidget {
     this.attendanceRepository,
     this.locationService,
     this.qrCameraBuilder,
+    this.settingsController,
     super.key,
   });
 
@@ -30,6 +32,7 @@ class StudentApplication extends StatefulWidget {
   final AttendanceRepository? attendanceRepository;
   final AttendanceLocationService? locationService;
   final QrCameraViewBuilder? qrCameraBuilder;
+  final StudentSettingsController? settingsController;
 
   @override
   State<StudentApplication> createState() => _StudentApplicationState();
@@ -38,25 +41,40 @@ class StudentApplication extends StatefulWidget {
 class _StudentApplicationState extends State<StudentApplication> {
   int _selectedIndex = 0;
   final List<String> _routeStack = [StudentRoutes.home];
-  final StudentSettingsController _settingsController =
-      StudentSettingsController();
+  StudentSettingsController? _ownedSettingsController;
+
+  StudentSettingsController get _settingsController =>
+      widget.settingsController ??
+      (_ownedSettingsController ??= StudentSettingsController());
 
   @override
   void dispose() {
-    _settingsController.dispose();
+    _ownedSettingsController?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: StudentNavigationScope(
-        onBack: _routeStack.length > 1 ? _pop : null,
-        child: _pageFor(_routeStack.last),
-      ),
-      bottomNavigationBar: StudentBottomNavigation(
-        selectedIndex: _selectedIndex,
-        onSelected: _selectTab,
+    final canPopApp = _routeStack.length <= 1 && _selectedIndex == 0;
+    return PopScope(
+      canPop: canPopApp,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_routeStack.length > 1) {
+          _pop();
+        } else if (_selectedIndex != 0) {
+          _selectTab(0);
+        }
+      },
+      child: Scaffold(
+        body: StudentNavigationScope(
+          onBack: _routeStack.length > 1 ? _pop : null,
+          child: _pageFor(_routeStack.last),
+        ),
+        bottomNavigationBar: StudentBottomNavigation(
+          selectedIndex: _selectedIndex,
+          onSelected: _selectTab,
+        ),
       ),
     );
   }
@@ -125,7 +143,6 @@ class _StudentApplicationState extends State<StudentApplication> {
       ),
       StudentRoutes.securityPassword => SecurityPasswordScreen(
         onContactAdministrator: () => _push(StudentRoutes.contactAdministrator),
-        onLogout: _confirmLogout,
       ),
       StudentRoutes.helpSupport => HelpSupportScreen(
         controller: _settingsController,
@@ -144,20 +161,83 @@ class _StudentApplicationState extends State<StudentApplication> {
   Future<void> _confirmLogout() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign out'),
-        content: const Text('Sign out of SmartUMC?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final surface = AppColors.surfaceOf(dialogContext);
+        final ink = AppColors.inkOf(dialogContext);
+        final border = AppColors.borderOf(dialogContext);
+        return Dialog(
+          backgroundColor: surface,
+          surfaceTintColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: AppColors.isDark(dialogContext)
+                ? BorderSide(color: border)
+                : BorderSide.none,
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sign out'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.logout, color: Color(0xFFDC2626), size: 22),
+                    SizedBox(width: 10),
+                    Text(
+                      'Sign Out',
+                      style: TextStyle(
+                        color: Color(0xFFDC2626),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                Divider(height: 24, color: border),
+                Text(
+                  'Are you sure you want to sign out?',
+                  style: TextStyle(color: ink, fontSize: 15, height: 1.4),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ink,
+                        side: BorderSide(color: border),
+                        minimumSize: const Size(0, 46),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: const Text('YES'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+        );
+      },
     );
     if (confirmed == true) await widget.authService.logout();
   }

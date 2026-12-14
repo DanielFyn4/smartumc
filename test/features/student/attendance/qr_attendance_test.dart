@@ -247,7 +247,7 @@ void main() {
       expect(repo.calls, hasLength(1));
       expect(find.text('Attendance Recorded'), findsOneWidget);
       expect(
-        find.text('Your attendance and location evidence were recorded.'),
+        find.text('Attendance recorded with location verified.'),
         findsOneWidget,
       );
 

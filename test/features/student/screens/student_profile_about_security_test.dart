@@ -69,29 +69,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('SecurityPasswordScreen triggers Contact Administrator and Sign out', (
+  testWidgets('SecurityPasswordScreen triggers Contact Administrator without Sign out', (
     tester,
   ) async {
     var contacted = false;
-    var loggedOut = false;
     await pumpScreen(
       tester,
       SecurityPasswordScreen(
         onContactAdministrator: () => contacted = true,
-        onLogout: () => loggedOut = true,
       ),
     );
 
     expect(find.text('Keep your account secure'), findsOneWidget);
     expect(find.text('Password Reset Assistance'), findsOneWidget);
     expect(find.text('Protect your account'), findsOneWidget);
+    expect(find.text('Sign out'), findsNothing);
 
     await tester.tap(find.text('Contact Administrator'));
     expect(contacted, isTrue);
-
-    await tester.ensureVisible(find.text('Sign out'));
-    await tester.tap(find.text('Sign out'));
-    expect(loggedOut, isTrue);
     expect(tester.takeException(), isNull);
   });
 

@@ -12,4 +12,12 @@ void main() {
     expect(theme.scaffoldBackgroundColor, AppColors.background);
     expect(theme.inputDecorationTheme.fillColor, AppColors.paleBlue);
   });
+
+  test('dark theme uses the low-glare SmartUMC slate-navy palette', () {
+    final theme = AppTheme.dark;
+
+    expect(theme.colorScheme.brightness.name, 'dark');
+    expect(theme.scaffoldBackgroundColor, AppColors.darkBackground);
+    expect(theme.colorScheme.surface, AppColors.darkSurface);
+  });
 }

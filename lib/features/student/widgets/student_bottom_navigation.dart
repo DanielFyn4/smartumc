@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/design_system/app_colors.dart';
 import '../../../core/design_system/app_spacing.dart';
@@ -13,16 +14,17 @@ class StudentBottomNavigation extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  static const _items = <({String label, IconData icon})>[
-    (label: 'Home', icon: Icons.home_outlined),
-    (label: 'Activities', icon: Icons.menu_book_outlined),
-    (label: 'QR', icon: Icons.qr_code_scanner),
-    (label: 'Events', icon: Icons.campaign_outlined),
-    (label: 'Profile', icon: Icons.account_circle_outlined),
+  static const _items = <({String label, String asset})>[
+    (label: 'Home', asset: 'assets/design/home/nav_home.svg'),
+    (label: 'Activities', asset: 'assets/design/home/nav_activities.svg'),
+    (label: 'QR', asset: 'assets/design/home/nav_qr.svg'),
+    (label: 'Events', asset: 'assets/design/home/nav_events.svg'),
+    (label: 'Profile', asset: 'assets/design/home/nav_profile.svg'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(
@@ -40,15 +42,18 @@ class StudentBottomNavigation extends StatelessWidget {
               height: 66,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.ink.withValues(alpha: 0.10),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+                border: isDark ? Border.all(color: AppColors.darkBorder) : null,
+                boxShadow: isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: AppColors.ink.withValues(alpha: 0.10),
+                          blurRadius: 20,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
               ),
               child: Row(
                 children: List.generate(_items.length, (index) {
@@ -66,33 +71,48 @@ class StudentBottomNavigation extends StatelessWidget {
   Widget _tab(int index) {
     final item = _items[index];
     final selected = selectedIndex == index;
-    final color = selected ? AppColors.brandCyan : const Color(0xFF9C9C9C);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: item.label,
-      child: InkWell(
-        key: ValueKey('student-tab-${item.label.toLowerCase()}'),
-        borderRadius: BorderRadius.circular(32),
-        onTap: () => onSelected(index),
-        child: SizedBox.expand(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(item.icon, size: 24, color: color),
-              const SizedBox(height: 2),
-              Text(
-                item.label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
+    return Builder(
+      builder: (context) {
+        final color = selected
+            ? AppColors.accentOf(context)
+            : (AppColors.isDark(context)
+                  ? AppColors.darkMuted
+                  : const Color(0xFF9C9C9C));
+        return Semantics(
+          button: true,
+          selected: selected,
+          label: item.label,
+          child: InkWell(
+            key: ValueKey('student-tab-${item.label.toLowerCase()}'),
+            borderRadius: BorderRadius.circular(32),
+            onTap: () => onSelected(index),
+            child: SizedBox.expand(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SvgPicture.asset(
+                    item.asset,
+                    width: 22,
+                    height: 22,
+                    fit: BoxFit.contain,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.label,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -124,11 +144,22 @@ class StudentBottomNavigation extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Column(
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.qr_code_scanner, color: AppColors.white, size: 26),
-                  Text(
+                  SvgPicture.asset(
+                    'assets/design/home/nav_qr.svg',
+                    width: 22,
+                    height: 22,
+                    fit: BoxFit.contain,
+                    colorFilter: const ColorFilter.mode(
+                      AppColors.white,
+                      BlendMode.srcIn,
+                    ),
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
                     'QR',
                     style: TextStyle(
                       color: AppColors.white,

@@ -2,10 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartumc/core/design_system/app_theme.dart';
+import 'package:smartumc/features/student/attendance/attendance_location_service.dart';
+import 'package:smartumc/features/student/attendance/qr_attendance_models.dart';
 import 'package:smartumc/features/student/settings/student_settings_controller.dart';
 import 'package:smartumc/features/student/settings/student_settings_screens.dart';
 import 'package:smartumc/features/student/student_routes.dart';
 import 'package:smartumc/features/student/widgets/student_page_scaffold.dart';
+
+class _FakeLocationService implements AttendanceLocationService {
+  LocationAccessState checkedState = LocationAccessState.ready;
+  LocationAccessState requestedState = LocationAccessState.ready;
+
+  @override
+  Future<LocationAccessState> checkAccessState() async => checkedState;
+
+  @override
+  Future<LocationAccessState> requestAccess() async => requestedState;
+
+  @override
+  Future<PhysicalLocationEvidence> collectPhysicalEvidence() async =>
+      const PhysicalLocationEvidence.notOpened();
+}
 
 void main() {
   Future<void> pumpSubPage(
@@ -87,76 +104,61 @@ void main() {
 
     expect(controller.academicAnnouncements, isTrue);
     expect(controller.classScheduleChanges, isTrue);
-    expect(controller.attendanceReminders, isFalse);
-    expect(controller.academicDeadlines, isTrue);
+    expect(controller.universityBulletins, isTrue);
+    expect(controller.clubBulletins, isTrue);
+    expect(
+      find.byKey(const ValueKey('notifications-reset-defaults')),
+      findsNothing,
+    );
 
     await tester.tap(find.byKey(const ValueKey('notif-toggle-announcements')));
     await tester.tap(find.byKey(const ValueKey('notif-toggle-schedule')));
-    await tester.tap(find.byKey(const ValueKey('notif-toggle-attendance')));
-    await tester.tap(find.byKey(const ValueKey('notif-toggle-deadlines')));
+    await tester.tap(
+      find.byKey(const ValueKey('notif-toggle-university-bulletins')),
+    );
+    await tester.tap(find.byKey(const ValueKey('notif-toggle-club-bulletins')));
     await tester.pumpAndSettle();
 
     expect(controller.academicAnnouncements, isFalse);
     expect(controller.classScheduleChanges, isFalse);
-    expect(controller.attendanceReminders, isTrue);
-    expect(controller.academicDeadlines, isFalse);
-
-    await tester.tap(
-      find.byKey(const ValueKey('notifications-reset-defaults')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(controller.academicAnnouncements, isTrue);
-    expect(controller.classScheduleChanges, isTrue);
-    expect(controller.attendanceReminders, isFalse);
-    expect(controller.academicDeadlines, isTrue);
-    expect(
-      find.text('Notification preferences reset to defaults.'),
-      findsOneWidget,
-    );
+    expect(controller.universityBulletins, isFalse);
+    expect(controller.clubBulletins, isFalse);
   });
 
-  testWidgets('AppearanceScreen switches theme options, updates preview, and opens calendar', (
+  testWidgets('AppearanceScreen switches theme options without preview card', (
     tester,
   ) async {
     final controller = StudentSettingsController();
     addTearDown(controller.dispose);
-    var calendarOpened = false;
 
     await pumpSubPage(
       tester,
-      child: AppearanceScreen(
-        controller: controller,
-        onOpenCalendar: () => calendarOpened = true,
-      ),
+      child: AppearanceScreen(controller: controller),
     );
 
-    expect(find.text('LIGHT · SAMPLE'), findsOneWidget);
+    expect(controller.themeMode, ThemeMode.light);
+    expect(find.text('Appearance preview'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('appearance-option-dark')));
     await tester.pumpAndSettle();
     expect(controller.themePreference, StudentThemePreference.dark);
-    expect(find.text('DARK · SAMPLE'), findsOneWidget);
+    expect(controller.themeMode, ThemeMode.dark);
 
     await tester.tap(find.byKey(const ValueKey('appearance-option-system')));
     await tester.pumpAndSettle();
     expect(controller.themePreference, StudentThemePreference.system);
-    expect(find.text('SYSTEM · SAMPLE'), findsOneWidget);
-
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('appearance-preview-calendar')),
-    );
-    await tester.tap(find.byKey(const ValueKey('appearance-preview-calendar')));
-    await tester.pump();
-    expect(calendarOpened, isTrue);
+    expect(controller.themeMode, ThemeMode.system);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('LocationPrivacyScreen switches sample states and calls Open Device Settings', (
+  testWidgets('LocationPrivacyScreen shows real device status and info card', (
     tester,
   ) async {
     final controller = StudentSettingsController();
     addTearDown(controller.dispose);
+    final locationService = _FakeLocationService()
+      ..checkedState = LocationAccessState.denied
+      ..requestedState = LocationAccessState.ready;
     var openedSettingsCount = 0;
     var returnOpened = true;
 
@@ -164,6 +166,7 @@ void main() {
       tester,
       child: LocationPrivacyScreen(
         controller: controller,
+        locationService: locationService,
         openDeviceSettings: () async {
           openedSettingsCount += 1;
           return returnOpened;
@@ -174,30 +177,26 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('location-selected-state')),
-        matching: find.text('Granted'),
+        matching: find.text('Permission Needed'),
       ),
       findsOneWidget,
     );
-
-    await tester.tap(find.byKey(const ValueKey('location-sample-notGranted')));
-    await tester.pumpAndSettle();
+    expect(find.text('WHY LOCATION ACCESS MATTERS'), findsOneWidget);
     expect(
-      controller.sampleLocationState,
-      SampleLocationPermissionState.notGranted,
+      find.text('Supports physical-class check-in'),
+      findsOneWidget,
     );
+
+    await tester.tap(
+      find.byKey(const ValueKey('request-location-access-button')),
+    );
+    await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('location-selected-state')),
-        matching: find.text('Not Granted'),
+        matching: find.text('Location Granted'),
       ),
       findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const ValueKey('location-sample-denied')));
-    await tester.pumpAndSettle();
-    expect(
-      controller.sampleLocationState,
-      SampleLocationPermissionState.denied,
     );
 
     await tester.tap(
@@ -275,7 +274,7 @@ void main() {
     );
     expect(
       find.text(
-        'Report saved for this session. Backend issue submission is not connected yet.',
+        'Report saved locally. Online issue submission is not connected yet.',
       ),
       findsOneWidget,
     );

@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smartumc/core/academics/academic_models.dart';
 import 'package:smartumc/core/academics/academic_repository.dart';
 import 'package:smartumc/core/design_system/app_theme.dart';
+import 'package:smartumc/features/student/demo/debug_student_demo.dart';
 import 'package:smartumc/features/student/screens/student_screens.dart';
+import 'package:smartumc/features/student/student_application.dart';
 
 class _FakeAcademicRepository implements AcademicRepository {
   _FakeAcademicRepository(this.entries);
@@ -154,7 +156,7 @@ void main() {
     expect(find.text('All weeks'), findsOneWidget);
     expect(find.text('Attendance history unavailable'), findsOneWidget);
     expect(
-      find.textContaining('A missing scan is not proof of absence.'),
+      find.textContaining('A missing scan does not automatically mark you absent.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -178,4 +180,66 @@ void main() {
     expect(find.text('No club bulletins'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('EventsScreen renders cleanly in dark mode without assertion', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.dark, home: const EventsScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('University Bulletin'), findsOneWidget);
+    expect(find.text('Club Bulletins'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'StudentApplication handles system back from sub-page and non-Home tab',
+    (tester) async {
+      await pumpScreen(
+        tester,
+        StudentApplication(
+          user: debugDemoStudentUser,
+          authService: DebugDemoAuthService(onExitDemo: () {}),
+          academicRepository: DebugDemoAcademicRepository(),
+          attendanceRepository: DebugDemoAttendanceRepository(),
+        ),
+      );
+
+      expect(
+        find.byKey(const ValueKey('student-screen-home')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('student-tab-activities')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('My Class Schedule'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('student-screen-my-class-schedule')),
+        findsOneWidget,
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('student-screen-activities')),
+        findsOneWidget,
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('student-screen-home')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

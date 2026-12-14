@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/authentication/auth_user.dart';
 import '../../../core/design_system/app_colors.dart';
 import '../../../core/design_system/app_spacing.dart';
+import '../../../core/design_system/widgets/smart_umc_app_icon.dart';
 import '../student_routes.dart';
 import '../widgets/student_page_scaffold.dart';
 
@@ -16,40 +17,65 @@ class ActivitiesScreen extends StatelessWidget {
   final ValueChanged<String> onOpen;
 
   @override
-  Widget build(BuildContext context) => StudentPageScaffold(
-    title: 'Activities',
-    body: _scroll([
-      const Text(
-        'Your academic life, organised in one place.',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.slate, fontSize: 14),
-      ),
-      _LinkCard(
-        icon: Icons.calendar_today_outlined,
-        title: 'My Class Schedule',
-        subtitle: 'View your daily and weekly timetable',
-        onTap: () => onOpen(StudentRoutes.timetable),
-      ),
-      _LinkCard(
-        icon: Icons.bar_chart_rounded,
-        title: 'Academic Progress',
-        subtitle: 'Review GPA, CGPA and academic results',
-        onTap: () => onOpen(StudentRoutes.academicProgress),
-      ),
-      _LinkCard(
-        icon: Icons.event_note_outlined,
-        title: 'Academic Calendar',
-        subtitle: 'Important academic dates and deadlines',
-        onTap: () => onOpen(StudentRoutes.academicCalendar),
-      ),
-      _LinkCard(
-        icon: Icons.assignment_turned_in_outlined,
-        title: 'Attendance History',
-        subtitle: 'Review your personal attendance records',
-        onTap: () => onOpen(StudentRoutes.attendanceHistory),
-      ),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    return StudentPageScaffold(
+      title: 'Activities',
+      body: _scroll([
+        Text(
+          'Your academic life, organised in one place.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.mutedOf(context), fontSize: 14),
+        ),
+        _LinkCard(
+          icon: Icons.calendar_today_outlined,
+          iconBackground: isDark
+              ? const Color(0xFF172B44)
+              : const Color(0xFFEFF6FF),
+          iconColor: isDark ? AppColors.darkCyan : AppColors.brandCyan,
+          title: 'My Class Schedule',
+          subtitle: 'View your daily and weekly timetable',
+          onTap: () => onOpen(StudentRoutes.timetable),
+        ),
+        _LinkCard(
+          icon: Icons.bar_chart_rounded,
+          iconBackground: isDark
+              ? const Color(0xFF23254A)
+              : const Color(0xFFEEF2FF),
+          iconColor: isDark
+              ? const Color(0xFF818CF8)
+              : const Color(0xFF4F46E5),
+          title: 'Academic Progress',
+          subtitle: 'Review GPA, CGPA and academic results',
+          onTap: () => onOpen(StudentRoutes.academicProgress),
+        ),
+        _LinkCard(
+          icon: Icons.event_note_outlined,
+          iconBackground: isDark
+              ? const Color(0xFF2B2224)
+              : const Color(0xFFFFF7ED),
+          iconColor: isDark
+              ? const Color(0xFFFB923C)
+              : const Color(0xFFEA580C),
+          title: 'Academic Calendar',
+          subtitle: 'Important academic dates and deadlines',
+          onTap: () => onOpen(StudentRoutes.academicCalendar),
+        ),
+        _LinkCard(
+          icon: Icons.assignment_turned_in_outlined,
+          iconBackground: isDark
+              ? const Color(0xFF123328)
+              : const Color(0xFFECFDF5),
+          iconColor: isDark
+              ? const Color(0xFF34D399)
+              : const Color(0xFF059669),
+          title: 'Attendance History',
+          subtitle: 'Review your personal attendance records',
+          onTap: () => onOpen(StudentRoutes.attendanceHistory),
+        ),
+      ]),
+    );
+  }
 }
 
 class StudentProfileScreen extends StatelessWidget {
@@ -72,17 +98,17 @@ class StudentProfileScreen extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: AppColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.progressTrack),
+              border: Border.all(color: AppColors.borderOf(context)),
             ),
             child: IconButton(
               padding: EdgeInsets.zero,
               onPressed: onOpenSettings,
               tooltip: 'Settings',
-              icon: const Icon(
+              icon: Icon(
                 Icons.settings_outlined,
-                color: AppColors.ink,
+                color: AppColors.inkOf(context),
                 size: 20,
               ),
             ),
@@ -99,13 +125,16 @@ class StudentProfileScreen extends StatelessWidget {
               height: 104,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.paleBlue,
-                border: Border.all(color: AppColors.progressTrack, width: 3),
+                color: AppColors.paleSurfaceOf(context),
+                border: Border.all(
+                  color: AppColors.borderOf(context),
+                  width: 3,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.person_outline,
                 size: 48,
-                color: AppColors.brandCyan,
+                color: AppColors.accentOf(context),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -114,16 +143,16 @@ class StudentProfileScreen extends StatelessWidget {
                   ? user.displayName!
                   : 'Name unavailable',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.ink,
+              style: TextStyle(
+                color: AppColors.inkOf(context),
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            const Text(
+            Text(
               'Student',
-              style: TextStyle(color: AppColors.slate, fontSize: 14),
+              style: TextStyle(color: AppColors.mutedOf(context), fontSize: 14),
             ),
           ],
         ),
@@ -133,18 +162,23 @@ class StudentProfileScreen extends StatelessWidget {
         title: 'Student Information',
         rows: [
           ('Matric No', user.matricNumber ?? 'Unavailable'),
+          ('Phone No', 'Not provided'),
+          ('IC No', 'Not provided'),
           ('Email', user.email ?? 'Unavailable'),
         ],
       ),
       const _ProfileSection(
         icon: Icons.school_outlined,
         title: 'Academic Information',
-        rows: [('Programme', 'Not available in the current profile')],
+        rows: [
+          ('Programme', 'Not available'),
+          ('Sponsor', 'Not provided'),
+        ],
       ),
       const _ProfileSection(
         icon: Icons.people_outline,
         title: 'Parents & Guardians',
-        rows: [('Information', 'Not provided in the current profile')],
+        rows: [('Information', 'Not provided')],
       ),
     ]),
   );
@@ -191,8 +225,7 @@ class _EventsScreenState extends State<EventsScreen> {
             title: _selected == 0
                 ? 'No university bulletins'
                 : 'No club bulletins',
-            message:
-                'Bulletin content is not available yet. No announcements are being shown.',
+            message: 'No announcements yet. Check back soon.',
             icon: Icons.campaign_outlined,
           ),
         ],
@@ -214,11 +247,17 @@ class _BulletinTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Material(
-      color: selected ? AppColors.brandCyan : AppColors.white,
-      borderRadius: BorderRadius.circular(20),
-      elevation: 2,
+      color: selected ? AppColors.brandCyan : AppColors.surfaceOf(context),
+      elevation: isDark ? 0 : 2,
       shadowColor: AppColors.ink.withValues(alpha: 0.08),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: isDark && !selected
+            ? const BorderSide(color: AppColors.darkBorder)
+            : BorderSide.none,
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
@@ -233,7 +272,7 @@ class _BulletinTabButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? AppColors.white : AppColors.ink,
+                  color: selected ? AppColors.white : AppColors.inkOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -249,150 +288,166 @@ class _BulletinTabButton extends StatelessWidget {
 class SecurityPasswordScreen extends StatelessWidget {
   const SecurityPasswordScreen({
     required this.onContactAdministrator,
-    required this.onLogout,
     super.key,
   });
   final VoidCallback onContactAdministrator;
-  final VoidCallback onLogout;
+
   @override
-  Widget build(BuildContext context) => StudentPageScaffold(
-    title: 'Security & Password',
-    body: _scroll([
-      StudentCard(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.paleBlue,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.shield_outlined,
-                color: AppColors.brandCyan,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Keep your account secure',
-                    style: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Having trouble accessing your SmartUMC account? Our university administrator can help you reset your password.',
-                    style: TextStyle(
-                      color: AppColors.slate,
-                      fontSize: 13,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      StudentCard(
-        color: AppColors.paleBlue,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Password Reset Assistance',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            const Text(
-              'For security reasons, students cannot reset or change their passwords directly through SmartUMC. Please contact the university administrator to request a password reset.',
-              style: TextStyle(
-                color: AppColors.slate,
-                fontSize: 13,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.brandCyan,
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final accent = AppColors.accentOf(context);
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedOf(context);
+
+    return StudentPageScaffold(
+      title: 'Security & Password',
+      body: _scroll([
+        StudentCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF172B44)
+                      : const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.verified_user_outlined,
+                  color: accent,
+                  size: 22,
                 ),
               ),
-              onPressed: onContactAdministrator,
-              icon: const Icon(Icons.phone_outlined, size: 18),
-              label: const Text('Contact Administrator'),
-            ),
-          ],
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Keep your account secure',
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Having trouble signing in? Contact the university administrator to reset your password.',
+                      style: TextStyle(color: muted, fontSize: 13, height: 1.45),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      StudentCard(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.paleBlue,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.shield_outlined,
-                color: AppColors.brandCyan,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        StudentCard(
+          borderColor: accent.withValues(alpha: isDark ? 0.35 : 0.25),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    'Protect your account',
-                    style: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.paleSurfaceOf(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.lock_reset_outlined,
+                      color: accent,
+                      size: 22,
                     ),
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    "Never share your password with anyone. Follow the university's official account recovery instructions.",
-                    style: TextStyle(
-                      color: AppColors.slate,
-                      fontSize: 13,
-                      height: 1.45,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      'Password Reset Assistance',
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'For account security, password resets are handled by the university administrator. Reach out to support if you need a reset.',
+                style: TextStyle(color: muted, fontSize: 13, height: 1.45),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.brandCyan,
+                  foregroundColor: AppColors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: onContactAdministrator,
+                icon: const Icon(Icons.phone_outlined, size: 18),
+                label: const Text('Contact Administrator'),
+              ),
+            ],
+          ),
         ),
-      ),
-      TextButton.icon(
-        onPressed: onLogout,
-        icon: const Icon(Icons.logout),
-        label: const Text('Sign out'),
-      ),
-    ]),
-  );
+        StudentCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF3A2416)
+                      : const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.privacy_tip_outlined,
+                  color: isDark
+                      ? const Color(0xFFFB923C)
+                      : const Color(0xFFEA580C),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Protect your account',
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "Never share your password with anyone. Follow the university's official account recovery instructions.",
+                      style: TextStyle(color: muted, fontSize: 13, height: 1.45),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 class AboutScreen extends StatelessWidget {
@@ -415,100 +470,92 @@ class AboutScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => StudentPageScaffold(
-    title: 'About SmartUMC',
-    body: _scroll([
-      StudentCard(
-        child: Column(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                'assets/design/login/crest.png',
-                width: 88,
-                height: 88,
-                fit: BoxFit.cover,
-                semanticLabel: 'SmartUMC crest',
+  Widget build(BuildContext context) {
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedOf(context);
+    final divider = AppColors.dividerOf(context);
+    return StudentPageScaffold(
+      title: 'About SmartUMC',
+      body: _scroll([
+        StudentCard(
+          child: Column(
+            children: [
+              const SmartUmcAppIcon(size: 88, borderRadius: 20),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'SmartUMC',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: ink,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const Text(
-              'SmartUMC',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
+              const SizedBox(height: 4),
+              Text(
+                'Version 1.0.0',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.accentOf(context),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Version 1.0.0',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.brandCyan,
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Your student companion for class schedules, campus events, and QR attendance.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted, fontSize: 13, height: 1.45),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'A student university application for academic information, activities, events and QR attendance.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.slate,
-                fontSize: 13,
-                height: 1.45,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-      const Text(
-        'INFORMATION & CREDITS',
-        style: TextStyle(
-          color: AppColors.slate,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
+        Text(
+          'INFORMATION & CREDITS',
+          style: TextStyle(
+            color: muted,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+          ),
         ),
-      ),
-      StudentCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            _AboutLinkRow(
-              icon: Icons.shield_outlined,
-              title: 'Privacy Policy',
-              onTap: () => _showInfoDialog(
-                context,
-                'Privacy Policy',
-                'SmartUMC collects only the academic and attendance verification data required for university demonstration workflows.',
+        StudentCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              _AboutLinkRow(
+                icon: Icons.shield_outlined,
+                title: 'Privacy Policy',
+                onTap: () => _showInfoDialog(
+                  context,
+                  'Privacy Policy',
+                  'SmartUMC only uses the academic and attendance details needed for your classes and QR check-ins.',
+                ),
               ),
-            ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
-            _AboutLinkRow(
-              icon: Icons.description_outlined,
-              title: 'Terms of Use',
-              onTap: () => _showInfoDialog(
-                context,
-                'Terms of Use',
-                'SmartUMC is an academic FYP demonstration application using synthetic demonstration records.',
+              Divider(height: 1, color: divider),
+              _AboutLinkRow(
+                icon: Icons.description_outlined,
+                title: 'Terms of Use',
+                onTap: () => _showInfoDialog(
+                  context,
+                  'Terms of Use',
+                  'SmartUMC is a student campus app developed as an academic Final Year Project.',
+                ),
               ),
-            ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
-            _AboutLinkRow(
-              icon: Icons.groups_outlined,
-              title: 'Development Team / Credits',
-              onTap: () => _showInfoDialog(
-                context,
-                'Development Team / Credits',
-                'Built for the Diploma in Information Technology (DIT) SmartUMC Final Year Project.',
+              Divider(height: 1, color: divider),
+              _AboutLinkRow(
+                icon: Icons.groups_outlined,
+                title: 'Development Team / Credits',
+                onTap: () => _showInfoDialog(
+                  context,
+                  'Development Team / Credits',
+                  'Built for the Diploma in Information Technology (DIT) SmartUMC Final Year Project.',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    ]),
-  );
+      ]),
+    );
+  }
 }
 
 class UnknownStudentScreen extends StatelessWidget {
@@ -536,11 +583,15 @@ Widget _scroll(List<Widget> children) => SingleChildScrollView(
 class _LinkCard extends StatelessWidget {
   const _LinkCard({
     required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
   final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -558,10 +609,10 @@ class _LinkCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: AppColors.paleBlue,
+                color: iconBackground,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: AppColors.brandCyan, size: 24),
+              child: Icon(icon, color: iconColor, size: 24),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -570,8 +621,8 @@ class _LinkCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.ink,
+                    style: TextStyle(
+                      color: AppColors.inkOf(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -579,8 +630,8 @@ class _LinkCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: AppColors.slate,
+                    style: TextStyle(
+                      color: AppColors.mutedOf(context),
                       fontSize: 13,
                     ),
                   ),
@@ -588,10 +639,10 @@ class _LinkCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
-            const Icon(
+            Icon(
               Icons.arrow_forward,
               size: 20,
-              color: AppColors.slate,
+              color: AppColors.mutedOf(context),
             ),
           ],
         ),
@@ -625,7 +676,7 @@ class _AboutLinkRow extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.paleBlue,
+              color: const Color(0xFFEFF6FF),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: AppColors.brandCyan, size: 20),
@@ -634,14 +685,18 @@ class _AboutLinkRow extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                color: AppColors.ink,
+              style: TextStyle(
+                color: AppColors.inkOf(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          const Icon(Icons.arrow_forward, size: 18, color: AppColors.slate),
+          Icon(
+            Icons.arrow_forward,
+            size: 18,
+            color: AppColors.mutedOf(context),
+          ),
         ],
       ),
     ),
@@ -658,69 +713,72 @@ class _ProfileSection extends StatelessWidget {
   final String title;
   final List<(String, String)> rows;
   @override
-  Widget build(BuildContext context) => StudentCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 40,
-              height: 26,
-              decoration: BoxDecoration(
-                color: AppColors.paleBlue,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Icon(icon, color: AppColors.brandCyan, size: 16),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                title,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final divider = AppColors.dividerOf(context);
+    return StudentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: AppColors.paleSurfaceOf(context),
+                  borderRadius: BorderRadius.circular(999),
                 ),
+                child: Icon(icon, color: AppColors.accentOf(context), size: 16),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.inkOf(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: divider),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    rows[i].$1,
+                    style: TextStyle(
+                      color: AppColors.mutedOf(context),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      rows[i].$2,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        color: AppColors.inkOf(context),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    rows[i].$1,
-                    style: const TextStyle(
-                      color: AppColors.slate,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: Text(
-                    rows[i].$2,
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

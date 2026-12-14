@@ -22,22 +22,25 @@ class StudentPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final backAction = StudentNavigationScope.maybeOf(context);
+    final surface = AppColors.surfaceOf(context);
+    final ink = AppColors.inkOf(context);
+    final border = AppColors.borderOf(context);
     return Scaffold(
       key: ValueKey(
         'student-screen-${title.toLowerCase().replaceAll(' ', '-')}',
       ),
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: showAppBar
           ? AppBar(
-              backgroundColor: AppColors.white,
-              surfaceTintColor: AppColors.white,
+              backgroundColor: surface,
+              surfaceTintColor: surface,
               elevation: 0,
               scrolledUnderElevation: 0,
               centerTitle: true,
               title: Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: ink,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -50,19 +53,12 @@ class StudentPageScaffold extends StatelessWidget {
                           key: const ValueKey('student-back'),
                           tooltip: 'Back',
                           onPressed: backAction,
-                          icon: const Icon(
-                            Icons.arrow_back,
-                            color: AppColors.ink,
-                          ),
+                          icon: Icon(Icons.arrow_back, color: ink),
                         )),
               actions: actions,
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(1),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: AppColors.progressTrack,
-                ),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, thickness: 1, color: border),
               ),
             )
           : null,
@@ -106,30 +102,35 @@ class StudentCard extends StatelessWidget {
   const StudentCard({
     required this.child,
     this.padding,
-    this.color = AppColors.white,
+    this.color,
     this.borderColor,
     super.key,
   });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
-  final Color color;
+  final Color? color;
   final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Container(
       decoration: BoxDecoration(
-        color: color,
+        color: color ?? AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(24),
-        border: borderColor == null ? null : Border.all(color: borderColor!),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.ink.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: borderColor != null
+            ? Border.all(color: borderColor!)
+            : (isDark ? Border.all(color: AppColors.darkBorder) : null),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.ink.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Padding(
         padding: padding ?? const EdgeInsets.all(AppSpacing.lg),
@@ -174,7 +175,7 @@ class StudentEmptyState extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 36, color: AppColors.brandCyan),
+        Icon(icon, size: 36, color: AppColors.accentOf(context)),
         const SizedBox(height: AppSpacing.sm),
         Text(
           title,
