@@ -13,8 +13,6 @@ import '../../core/design_system/widgets/app_card.dart';
 import '../../core/design_system/widgets/app_text_field.dart';
 import '../../core/design_system/widgets/login_background.dart';
 
-enum _LoginMode { student, staff }
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     required this.authService,
@@ -35,12 +33,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _identityController = TextEditingController();
   final _passwordController = TextEditingController();
-  _LoginMode _mode = _LoginMode.student;
   bool _obscurePassword = true;
   bool _busy = false;
   String? _error;
-
-  bool get _isStudent => _mode == _LoginMode.student;
 
   @override
   void dispose() {
@@ -57,17 +52,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      if (_isStudent) {
-        await widget.authService.loginStudent(
-          matricNumber: _identityController.text,
-          password: _passwordController.text,
-        );
-      } else {
-        await widget.authService.loginStaff(
-          email: _identityController.text,
-          password: _passwordController.text,
-        );
-      }
+      await widget.authService.loginStudent(
+        matricNumber: _identityController.text,
+        password: _passwordController.text,
+      );
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -80,46 +68,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String? _validateIdentity(String? value) {
-    if (_isStudent) {
-      try {
-        MatricIdentity.normalize(value ?? '');
-      } on FormatException {
-        return 'Enter a valid matric number.';
-      }
-      return null;
-    }
-
-    final email = value?.trim() ?? '';
-    if (email.isEmpty) return 'Enter your staff email.';
-    if (!email.contains('@') || email.contains(' ')) {
-      return 'Enter a valid email address.';
+    try {
+      MatricIdentity.normalize(value ?? '');
+    } on FormatException {
+      return 'Enter a valid matric number.';
     }
     return null;
-  }
-
-  void _switchMode() {
-    if (_busy) return;
-    setState(() {
-      _mode = _isStudent ? _LoginMode.staff : _LoginMode.student;
-      _identityController.clear();
-      _passwordController.clear();
-      _error = null;
-      _obscurePassword = true;
-    });
-    _formKey.currentState?.reset();
-  }
-
-  void _showRecoveryUnavailable() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Password recovery is not available yet. Contact UMC Support.',
-          ),
-          duration: Duration(seconds: 5),
-        ),
-      );
   }
 
   @override
@@ -130,14 +84,15 @@ class _LoginScreenState extends State<LoginScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final topInset = MediaQuery.paddingOf(context).top;
-              final headerTop = (48 - topInset).clamp(20.0, 48.0);
+              final headerTop = (36 - topInset).clamp(16.0, 36.0);
               final contentWidth = math.min(constraints.maxWidth, 440.0);
 
               return SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Center(
+                  child: Align(
+                    alignment: Alignment.topCenter,
                     child: SizedBox(
                       width: contentWidth,
                       child: Column(
@@ -227,15 +182,13 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                _isStudent ? 'Welcome Back' : 'Staff Sign In',
+                'Welcome Back',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                _isStudent
-                    ? 'Log in to access your student portal.'
-                    : 'Log in to access your lecturer dashboard.',
+                'Log in to access your student portal.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
@@ -243,20 +196,14 @@ class _LoginScreenState extends State<LoginScreen> {
               const Divider(height: 1, color: AppColors.divider),
               const SizedBox(height: AppSpacing.md),
               AppTextField(
-                label: _isStudent ? 'Matric Number' : 'Staff Email',
-                hint: _isStudent
-                    ? 'Enter your matric number'
-                    : 'Enter your staff email',
+                label: 'Matric Number',
+                hint: 'Enter your matric number',
                 controller: _identityController,
                 leadingAsset: 'assets/design/login/user_icon.svg',
-                keyboardType: _isStudent
-                    ? TextInputType.text
-                    : TextInputType.emailAddress,
+                keyboardType: TextInputType.text,
                 textInputAction: TextInputAction.next,
                 autocorrect: false,
-                autofillHints: _isStudent
-                    ? const [AutofillHints.username]
-                    : const [AutofillHints.email],
+                autofillHints: const [AutofillHints.username],
                 validator: _validateIdentity,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -288,31 +235,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? 'Enter your password.'
                     : null,
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xxs,
-                      vertical: AppSpacing.xxs,
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onPressed: _showRecoveryUnavailable,
-                  child: const Text('Forgot Password?'),
-                ),
-              ),
               if (widget.message != null || _error != null) ...[
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.sm),
                 _errorMessage(context, _error ?? widget.message!),
               ],
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
               SizedBox(
                 height: 48,
                 child: FilledButton(
@@ -367,18 +294,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.body, fontSize: 11),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              TextButton(
-                onPressed: _switchMode,
-                child: Text(
-                  _isStudent ? 'Lecturer / staff sign-in' : 'Student sign-in',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              if (kDebugMode &&
-                  widget.onEnterStudentDemo != null &&
-                  _isStudent) ...[
-                const SizedBox(height: AppSpacing.xs),
+              if (kDebugMode && widget.onEnterStudentDemo != null) ...[
+                const SizedBox(height: AppSpacing.md),
                 OutlinedButton.icon(
                   key: const ValueKey('login-debug-student-demo'),
                   onPressed: _busy ? null : widget.onEnterStudentDemo,

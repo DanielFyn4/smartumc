@@ -69,7 +69,8 @@ class StudentPageScaffold extends StatelessWidget {
       body: SafeArea(
         top: !showAppBar,
         bottom: false,
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: Padding(

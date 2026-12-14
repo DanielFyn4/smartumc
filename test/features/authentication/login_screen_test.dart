@@ -76,6 +76,7 @@ void main() {
   Future<void> pumpLogin(
     WidgetTester tester, {
     Size size = const Size(393, 852),
+    VoidCallback? onEnterStudentDemo,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -84,33 +85,29 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: LoginScreen(authService: authService),
+        home: LoginScreen(
+          authService: authService,
+          onEnterStudentDemo: onEnterStudentDemo,
+        ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the Figma student login and keeps recovery unavailable', (
+  testWidgets('shows Figma student login without forgot password or staff mode', (
     tester,
   ) async {
-    await pumpLogin(tester);
+    await pumpLogin(tester, onEnterStudentDemo: () {});
 
     expect(find.text('SmartUMC'), findsOneWidget);
     expect(find.text('Welcome Back'), findsOneWidget);
     expect(find.text('Matric Number'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Forgot Password?'), findsOneWidget);
-
-    await tester.tap(find.text('Forgot Password?'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(
-      find.text('Password recovery is not available yet. Contact UMC Support.'),
-      findsOneWidget,
-    );
-    expect(repository.studentMatric, isNull);
-    expect(repository.staffEmail, isNull);
+    expect(find.text('05-7732 311 | 05-7732 601'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsNothing);
+    expect(find.text('Lecturer / staff sign-in'), findsNothing);
+    expect(find.byKey(const ValueKey('login-debug-student-demo')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('validates matric and password before calling authentication', (
@@ -144,26 +141,15 @@ void main() {
     expect(repository.studentPassword, 'synthetic-pass');
   });
 
-  testWidgets('preserves staff email and password sign-in', (tester) async {
-    await pumpLogin(tester);
-    await tester.tap(find.text('Lecturer / staff sign-in'));
-    await tester.pumpAndSettle();
+  testWidgets('student demo button triggers callback without overflow', (
+    tester,
+  ) async {
+    var entered = false;
+    await pumpLogin(tester, onEnterStudentDemo: () => entered = true);
 
-    expect(find.text('Staff Email'), findsOneWidget);
-    expect(
-      find.text('Log in to access your lecturer dashboard.'),
-      findsOneWidget,
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      ' STAFF@EXAMPLE.INVALID ',
-    );
-    await tester.enterText(find.byType(TextFormField).at(1), 'synthetic-pass');
-    await tester.tap(find.widgetWithText(FilledButton, 'Log In'));
-    await tester.pumpAndSettle();
-
-    expect(repository.staffEmail, 'staff@example.invalid');
-    expect(repository.staffPassword, 'synthetic-pass');
+    await tester.tap(find.byKey(const ValueKey('login-debug-student-demo')));
+    expect(entered, isTrue);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

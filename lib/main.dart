@@ -16,6 +16,10 @@ const _useFirebaseEmulators = bool.fromEnvironment(
   'SMARTUMC_USE_FIREBASE_EMULATORS',
   defaultValue: false,
 );
+const _firebaseEmulatorHostOverride = String.fromEnvironment(
+  'SMARTUMC_FIREBASE_EMULATOR_HOST',
+  defaultValue: '',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,9 +31,11 @@ Future<void> main() async {
         'Firebase Emulators may only be enabled in a debug build.',
       );
     }
-    final host = kIsWeb || defaultTargetPlatform != TargetPlatform.android
-        ? '127.0.0.1'
-        : '10.0.2.2';
+    final host = _firebaseEmulatorHostOverride.isNotEmpty
+        ? _firebaseEmulatorHostOverride
+        : (kIsWeb || defaultTargetPlatform != TargetPlatform.android
+              ? '127.0.0.1'
+              : '10.0.2.2');
     await FirebaseAuth.instance.useAuthEmulator(host, 9099);
     FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
     FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
@@ -70,6 +76,7 @@ class SmartUMCApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SmartUMC',
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: AuthenticationGate(
         authService: authService,
