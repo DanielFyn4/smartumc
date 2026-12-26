@@ -10,6 +10,7 @@ import 'admin_audit_logs_view.dart';
 import 'admin_form_modal.dart';
 import 'admin_models.dart';
 import 'admin_portal_views.dart';
+import 'admin_quotes_view.dart';
 import 'admin_repository.dart';
 import 'admin_student_views.dart';
 import 'admin_support_tickets_view.dart';
@@ -46,6 +47,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     ('Bulletin Management', LucideIcons.megaphone),
     ('Academic Calendar', LucideIcons.calendarRange),
     ('Support Tickets', LucideIcons.lifeBuoy),
+    ('Daily Quotes', LucideIcons.quote),
   ];
 
   static const _superAdminOnlyNavItems = <(String, IconData)>[
@@ -173,7 +175,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         if (!mounted) return;
         setState(() {
           _catalog = value;
-          _invalidateSections([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+          _invalidateSections([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
         });
       });
 
@@ -187,7 +189,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             if (!mounted) return;
             setState(() {
               _admins = value.users;
-              _invalidateSections([10]);
+              _invalidateSections([11]);
             });
           }),
         if (_isSuperAdmin)
@@ -195,7 +197,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             if (!mounted) return;
             setState(() {
               _auditLogs = value;
-              _invalidateSections([11]);
+              _invalidateSections([12]);
             });
           }),
       ];
@@ -647,10 +649,17 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         onRefresh: _loadAll,
       );
     }
-    if (_isSuperAdmin && sectionIndex == 10) {
-      return _buildAdminManagement();
+    if (sectionIndex == 10) {
+      return AdminQuotesView(
+        quotes: _catalog.dailyQuotes,
+        repository: _repository,
+        onRefresh: _loadAll,
+      );
     }
     if (_isSuperAdmin && sectionIndex == 11) {
+      return _buildAdminManagement();
+    }
+    if (_isSuperAdmin && sectionIndex == 12) {
       return AdminAuditLogsView(
         logs: _auditLogs,
         onRefresh: _loadAll,

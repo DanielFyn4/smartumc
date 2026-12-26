@@ -149,6 +149,16 @@ class _StubAdminRepo implements AdminRepository {
             'createdAt': '2026-12-26T15:00:00.000Z',
           },
         ],
+        dailyQuotes: [
+          {
+            'id': 'quote_01',
+            'quoteText':
+                'We suffer more often in imagination than in reality.',
+            'author': 'Seneca',
+            'category': 'Stoicism',
+            'status': 'active',
+          },
+        ],
       );
 
   @override
@@ -254,6 +264,10 @@ class _StubAdminRepo implements AdminRepository {
   Future<void> deleteSupportTickets(List<String> ticketIds) async {
     deletedTicketIds.addAll(ticketIds);
   }
+
+  @override
+  Future<Map<String, dynamic>> upsertDailyQuote(Map<String, dynamic> payload) async =>
+      {'quoteId': 'quote-new', ...payload};
 }
 
 class _StubLecturerAcademicRepo implements AcademicRepository {
@@ -517,8 +531,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('admin-clear-selected-tickets')), findsOneWidget);
 
-    // Remastered Audit Logs section (Super Admin only, index 11)
-    await tester.tap(find.byKey(const ValueKey('admin-nav-11')));
+    // Daily Quotes section (index 10)
+    await tester.tap(find.byKey(const ValueKey('admin-nav-10')));
+    await tester.pumpAndSettle();
+    expect(find.text('Daily Quotes'), findsWidgets);
+    expect(find.text('Seneca'), findsOneWidget);
+    expect(find.byKey(const ValueKey('admin-add-quote-cta')), findsOneWidget);
+
+    // Remastered Audit Logs section (Super Admin only, index 12)
+    await tester.tap(find.byKey(const ValueKey('admin-nav-12')));
     await tester.pumpAndSettle();
     expect(find.text('Failed Logins'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);

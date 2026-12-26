@@ -50,6 +50,15 @@ const TICKET_CATEGORIES = [
 ] as const;
 const TICKET_PRIORITIES = ['low', 'medium', 'high'] as const;
 const TICKET_STATUSES = ['open', 'in_progress', 'resolved'] as const;
+const QUOTE_CATEGORIES = [
+  'Stoicism',
+  'Focus',
+  'Growth',
+  'Discipline',
+  'Resilience',
+  'General',
+] as const;
+const QUOTE_STATUSES = ['active', 'inactive'] as const;
 
 function invalid(message: string): never {
   throw new AdminDomainError('invalid-argument', message);
@@ -512,11 +521,25 @@ export function validateUpdateSupportTicketInput(raw: unknown) {
   return { ticketId, status, priority, resolutionNote };
 }
 
+export function validateDailyQuoteInput(raw: unknown) {
+  const data = asObject(raw, 'dailyQuote');
+  const quoteId = data.quoteId ? requiredId(data.quoteId, 'quoteId') : null;
+  const quoteText = requiredText(data.quoteText, 'quoteText', 280);
+  if (quoteText.length < 5) {
+    return invalid('quoteText must be at least 5 characters.');
+  }
+  const author = requiredText(data.author, 'author', 80);
+  const category = oneOf(data.category, QUOTE_CATEGORIES, 'category', 'Stoicism');
+  const status = oneOf(data.status, QUOTE_STATUSES, 'status', 'active');
+  return { quoteId, quoteText, author, category, status };
+}
+
 const DELETABLE_PORTAL_ENTITIES = [
   'course',
   'courseOffering',
   'bulletin',
   'calendarEvent',
+  'dailyQuote',
 ] as const;
 
 export type DeletablePortalEntity = (typeof DELETABLE_PORTAL_ENTITIES)[number];
@@ -534,6 +557,7 @@ export function validateDeletePortalRecordInput(raw: unknown): {
     courseOffering: 'courseOfferings',
     bulletin: 'bulletins',
     calendarEvent: 'calendarEvents',
+    dailyQuote: 'dailyQuotes',
   };
   return {
     entityType,

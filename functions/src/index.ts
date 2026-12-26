@@ -39,6 +39,7 @@ export {
   assignStudentEnrollment,
   deletePortalRecord,
   deleteSupportTickets,
+  listDailyQuotes,
   listLecturerCourseResults,
   submitSupportTicket,
   updateEnrollmentStatus,
@@ -48,5 +49,6 @@ export {
   upsertCalendarEvent,
   upsertCourse,
   upsertCourseOffering,
+  upsertDailyQuote,
   upsertLecturerAcademicResult,
 } from './admin/portal';

@@ -171,6 +171,7 @@ class AdminPortalCatalog {
     required this.calendarEvents,
     required this.academicResults,
     required this.supportTickets,
+    this.dailyQuotes = const [],
   });
 
   final List<Map<String, dynamic>> semesters;
@@ -181,4 +182,5 @@ class AdminPortalCatalog {
   final List<Map<String, dynamic>> calendarEvents;
   final List<Map<String, dynamic>> academicResults;
   final List<Map<String, dynamic>> supportTickets;
+  final List<Map<String, dynamic>> dailyQuotes;
 }

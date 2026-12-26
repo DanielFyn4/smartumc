@@ -6,6 +6,8 @@ import '../../../core/academics/academic_models.dart';
 import '../../../core/academics/academic_repository.dart';
 import '../../../core/authentication/auth_user.dart';
 import '../../../core/design_system/app_colors.dart';
+import '../portal/student_portal_repository.dart';
+import 'daily_motivation_card.dart';
 import 'home_schedule_summary.dart';
 
 typedef PortalUrlLauncher = Future<bool> Function(Uri uri);
@@ -18,6 +20,7 @@ class StudentHomeScreen extends StatelessWidget {
     required this.user,
     required this.repository,
     required this.onOpenTimetable,
+    this.portalRepository,
     this.initialTimetable,
     this.timetableFuture,
     this.onOpenActivities,
@@ -30,6 +33,7 @@ class StudentHomeScreen extends StatelessWidget {
   final AuthUser user;
   final AcademicRepository repository;
   final VoidCallback onOpenTimetable;
+  final StudentPortalRepository? portalRepository;
   final AcademicLoadState<List<TimetableEntry>>? initialTimetable;
   final Future<AcademicLoadState<List<TimetableEntry>>>? timetableFuture;
   final VoidCallback? onOpenActivities;
@@ -62,13 +66,18 @@ class StudentHomeScreen extends StatelessWidget {
               future: timetableFuture ?? repository.getStudentTimetable(),
               builder: (context, snapshot) {
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 760),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          DailyMotivationCard(
+                            portalRepository: portalRepository,
+                            nowProvider: nowProvider,
+                          ),
+                          const SizedBox(height: 16),
                           _ClassOverviewCard(
                             timestampText: formatHomeTimestamp(now),
                             snapshot: snapshot,

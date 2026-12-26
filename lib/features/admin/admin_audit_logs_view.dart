@@ -713,6 +713,13 @@ _AuditEventMeta _eventMeta(String action) {
         bg: Color(0xFFF5F3FF),
         fg: Color(0xFF6D28D9),
       );
+    case 'upsert_daily_quote':
+      return const _AuditEventMeta(
+        label: 'Quote Saved',
+        icon: LucideIcons.quote,
+        bg: Color(0xFFF5F3FF),
+        fg: Color(0xFF6D28D9),
+      );
     case 'update_support_ticket':
       return const _AuditEventMeta(
         label: 'Ticket Updated',

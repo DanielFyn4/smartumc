@@ -37,6 +37,7 @@ abstract interface class AdminRepository {
   Future<Map<String, dynamic>> upsertAcademicResult(Map<String, dynamic> payload);
   Future<void> updateSupportTicket(Map<String, dynamic> payload);
   Future<void> deleteSupportTickets(List<String> ticketIds);
+  Future<Map<String, dynamic>> upsertDailyQuote(Map<String, dynamic> payload);
 }
 
 class FirebaseAdminRepository implements AdminRepository {
@@ -196,7 +197,7 @@ class FirebaseAdminRepository implements AdminRepository {
 
   @override
   Future<AdminPortalCatalog> loadPortalCatalog() async {
-    final results = await Future.wait([
+    final resultsFuture = Future.wait([
       _firestore.collection('semesters').get(),
       _firestore.collection('courses').get(),
       _firestore.collection('courseOfferings').get(),
@@ -206,6 +207,19 @@ class FirebaseAdminRepository implements AdminRepository {
       _firestore.collection('academicResults').get(),
       _firestore.collection('supportTickets').get(),
     ]);
+    final quotesFuture = _call('listDailyQuotes', {})
+        .then((map) {
+          final list = map['quotes'];
+          if (list is! List) return <Map<String, dynamic>>[];
+          return list
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+        })
+        .catchError((_) => <Map<String, dynamic>>[]);
+
+    final results = await resultsFuture;
+    final quotes = await quotesFuture;
     return AdminPortalCatalog(
       semesters: _docs(results[0]),
       courses: _docs(results[1]),
@@ -215,6 +229,7 @@ class FirebaseAdminRepository implements AdminRepository {
       calendarEvents: _docs(results[5]),
       academicResults: _docs(results[6]),
       supportTickets: _docs(results[7]),
+      dailyQuotes: quotes,
     );
   }
 
@@ -262,6 +277,10 @@ class FirebaseAdminRepository implements AdminRepository {
   Future<void> deleteSupportTickets(List<String> ticketIds) async {
     await _call('deleteSupportTickets', {'ticketIds': ticketIds});
   }
+
+  @override
+  Future<Map<String, dynamic>> upsertDailyQuote(Map<String, dynamic> payload) =>
+      _call('upsertDailyQuote', payload);
 
   @override
   Future<void> recordAdminAuthEvent({

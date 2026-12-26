@@ -22,6 +22,7 @@ abstract interface class StudentPortalRepository {
     required String category,
     String priority = 'medium',
   });
+  Future<List<StudentDailyQuote>> fetchDailyQuotes();
 }
 
 /// Keeps a single Firestore snapshot listener warm and replays the latest value
@@ -311,6 +312,40 @@ class FirebaseStudentPortalRepository implements StudentPortalRepository {
     }
     return 'SUBMITTED';
   }
+
+  List<StudentDailyQuote>? _cachedQuotes;
+
+  @override
+  Future<List<StudentDailyQuote>> fetchDailyQuotes() async {
+    if (_cachedQuotes != null && _cachedQuotes!.isNotEmpty) {
+      return _cachedQuotes!;
+    }
+    try {
+      final callable = smartUmcCallable(_functions, 'listDailyQuotes');
+      final result = await callable.call<dynamic>(<String, dynamic>{});
+      if (result.data is Map) {
+        final map = Map<String, dynamic>.from(result.data as Map);
+        final raw = map['quotes'];
+        if (raw is List) {
+          final parsed = raw
+              .whereType<Map>()
+              .map(
+                (m) =>
+                    StudentDailyQuote.fromMap(Map<String, dynamic>.from(m)),
+              )
+              .where((q) => q.quoteText.isNotEmpty)
+              .toList();
+          if (parsed.isNotEmpty) {
+            _cachedQuotes = parsed;
+            return parsed;
+          }
+        }
+      }
+    } catch (_) {
+      // Fallback quotes remain active if offline.
+    }
+    return const [];
+  }
 }
 
 /// Safe offline/demo fallback repository that emits empty streams without
@@ -350,4 +385,7 @@ class EmptyStudentPortalRepository implements StudentPortalRepository {
     required String category,
     String priority = 'medium',
   }) async => 'DEMO-LOCAL';
+
+  @override
+  Future<List<StudentDailyQuote>> fetchDailyQuotes() async => const [];
 }

@@ -12,6 +12,7 @@ import {
   validateCalendarEventInput,
   validateCourseInput,
   validateCourseOfferingInput,
+  validateDailyQuoteInput,
   validateDeletePortalRecordInput,
   validateLecturerAcademicResultInput,
   validateSupportTicketInput,
@@ -597,6 +598,7 @@ export const deletePortalRecord = onCall(async (request) => {
     const existingData = existing.data() ?? {};
     const readableLabel =
       (typeof existingData.title === 'string' && existingData.title.trim()) ||
+      (typeof existingData.quoteText === 'string' && existingData.quoteText.trim().slice(0, 60)) ||
       (typeof existingData.courseName === 'string' &&
         (typeof existingData.courseCode === 'string' && existingData.courseCode.trim()
           ? `${existingData.courseCode.trim()} - ${existingData.courseName.trim()}`
@@ -750,6 +752,78 @@ export const deleteSupportTickets = onCall(async (request) => {
     }
 
     return { deletedCount: existingRefs.length, ticketIds: existingRefs.map((r) => r.id) };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const listDailyQuotes = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, [
+      'student',
+      'lecturer',
+      'admin',
+      'super_admin',
+    ]);
+    const isAdmin = caller.role === 'admin' || caller.role === 'super_admin';
+    const snap = await firestore.collection('dailyQuotes').get();
+    const quotes = snap.docs
+      .map((doc) => {
+        const d = doc.data();
+        return {
+          id: doc.id,
+          quoteText: typeof d.quoteText === 'string' ? d.quoteText : '',
+          author: typeof d.author === 'string' ? d.author : 'SmartUMC',
+          category: typeof d.category === 'string' ? d.category : 'Stoicism',
+          status: typeof d.status === 'string' ? d.status : 'active',
+        };
+      })
+      .filter((q) => q.quoteText.trim().length > 0 && (isAdmin || q.status === 'active'))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    return { quotes };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const upsertDailyQuote = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
+    const input = validateDailyQuoteInput(request.data);
+    const ref = input.quoteId
+      ? firestore.collection('dailyQuotes').doc(input.quoteId)
+      : firestore.collection('dailyQuotes').doc();
+    const existing = await ref.get();
+    const now = FieldValue.serverTimestamp();
+
+    await ref.set(
+      {
+        quoteText: input.quoteText,
+        author: input.author,
+        category: input.category,
+        status: input.status,
+        dataClassification: 'synthetic_demo',
+        ...(existing.exists ? {} : { createdAt: now }),
+        updatedAt: now,
+      },
+      { merge: true },
+    );
+
+    const preview =
+      input.quoteText.length > 56 ? `${input.quoteText.slice(0, 56)}...` : input.quoteText;
+    await recordAuditLog(caller, {
+      action: 'upsert_daily_quote',
+      category: 'campus',
+      targetType: 'dailyQuote',
+      targetId: ref.id,
+      summary: `${existing.exists ? 'Updated' : 'Added'} quote by ${input.author}: "${preview}"`,
+    });
+
+    return {
+      quoteId: ref.id,
+      status: input.status,
+      created: !existing.exists,
+    };
   } catch (error) {
     return rethrow(error);
   }

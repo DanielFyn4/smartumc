@@ -290,6 +290,7 @@ class _StudentApplicationState extends State<StudentApplication> {
       StudentRoutes.home => StudentHomeScreen(
         user: widget.user,
         repository: widget.academicRepository,
+        portalRepository: _portalRepository,
         initialTimetable: _cachedTimetable,
         timetableFuture: _timetableFuture,
         onOpenTimetable: () => _selectTabAndRoute(1, StudentRoutes.timetable),

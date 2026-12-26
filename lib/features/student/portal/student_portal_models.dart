@@ -350,3 +350,27 @@ class StudentSupportTicket {
     );
   }
 }
+
+
+class StudentDailyQuote {
+  const StudentDailyQuote({
+    required this.id,
+    required this.quoteText,
+    required this.author,
+    this.category = 'Stoicism',
+  });
+
+  final String id;
+  final String quoteText;
+  final String author;
+  final String category;
+
+  factory StudentDailyQuote.fromMap(Map<String, dynamic> map) {
+    return StudentDailyQuote(
+      id: (map['id'] as String?) ?? '',
+      quoteText: (map['quoteText'] as String?)?.trim() ?? '',
+      author: (map['author'] as String?)?.trim() ?? 'SmartUMC',
+      category: (map['category'] as String?)?.trim() ?? 'Stoicism',
+    );
+  }
+}

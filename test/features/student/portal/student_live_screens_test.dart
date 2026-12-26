@@ -56,6 +56,9 @@ class _FakeStudentPortalRepository implements StudentPortalRepository {
       Stream.value(tickets);
 
   @override
+  Future<List<StudentDailyQuote>> fetchDailyQuotes() async => const [];
+
+  @override
   Future<String> submitSupportTicket({
     required String subject,
     required String description,
