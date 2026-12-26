@@ -1061,6 +1061,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                     DataColumn(label: Text('Student')),
                     DataColumn(label: Text('Course')),
                     DataColumn(label: Text('Semester')),
+                    DataColumn(label: Text('Marks')),
                     DataColumn(label: Text('Grade')),
                     DataColumn(label: Text('GPA')),
                     DataColumn(label: Text('Graded By')),
@@ -1073,6 +1074,12 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         ? '${r['courseCode']} · ${r['courseName']}'
                         : (r['courseName'] as String?) ??
                               _courseReadableLabel(r['courseId'] as String?);
+                    final rawMark = (r['totalMark'] as num?)?.toDouble();
+                    final markLabel = rawMark == null
+                        ? '-'
+                        : rawMark % 1 == 0
+                        ? '${rawMark.toInt()}%'
+                        : '${rawMark.toStringAsFixed(1)}%';
                     final gp = (r['gradePoint'] as num?)?.toDouble();
                     final gradedBy =
                         (r['gradedByName'] as String?)?.trim().isNotEmpty ==
@@ -1084,6 +1091,16 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         DataCell(_studentCell(r['studentUid'] as String?)),
                         DataCell(Text(courseLabel)),
                         DataCell(Text((r['semesterId'] as String?) ?? '-')),
+                        DataCell(
+                          Text(
+                            markLabel,
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
                         DataCell(
                           Text(
                             (r['grade'] as String?) ?? '-',

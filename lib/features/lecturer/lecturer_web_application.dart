@@ -706,7 +706,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
 
   Future<void> _saveStudentGrade({
     required String studentUid,
-    required String grade,
+    required double totalMark,
     required String status,
   }) async {
     final offering = _selectedOffering;
@@ -719,7 +719,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
       final saved = await _attendanceRepo.upsertCourseResult(
         courseOfferingId: offering.id,
         studentUid: studentUid,
-        grade: grade,
+        totalMark: totalMark,
         status: status,
       );
       if (!mounted) return;
@@ -737,10 +737,13 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
         _busy = false;
       });
       if (mounted) {
+        final markStr = totalMark % 1 == 0
+            ? totalMark.toInt().toString()
+            : totalMark.toStringAsFixed(1);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Saved grade $grade (${status == 'published' ? 'Published' : 'Draft'}).',
+              'Saved $markStr% -> ${saved.grade} (${saved.gradePoint.toStringAsFixed(2)}, ${status == 'published' ? 'Published' : 'Draft'}).',
             ),
           ),
         );

@@ -172,18 +172,22 @@ class LecturerCourseGrade {
     required this.grade,
     required this.gradePoint,
     required this.status,
+    this.totalMark,
     this.gradedByName,
   });
 
   final String studentUid;
+  final double? totalMark;
   final String grade;
   final double gradePoint;
   final String status;
   final String? gradedByName;
 
   factory LecturerCourseGrade.fromMap(Map<String, dynamic> map) {
+    final rawMark = map['totalMark'];
     return LecturerCourseGrade(
       studentUid: (map['studentUid'] as String?) ?? '',
+      totalMark: rawMark is num ? rawMark.toDouble() : null,
       grade: (map['grade'] as String?) ?? '',
       gradePoint: (map['gradePoint'] as num?)?.toDouble() ?? 0.0,
       status: (map['status'] as String?) ?? 'draft',

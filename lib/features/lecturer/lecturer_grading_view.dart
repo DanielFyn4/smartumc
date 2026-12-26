@@ -20,23 +20,92 @@ String _gradingOfferingLabel(CourseOffering offering) {
   return '$code · $name (${offering.groupId})';
 }
 
+/// Official USAS continuous mark-to-grade and pointer calculation.
+/// - 80-100 => A (4.00)
+/// - 35-79  => linear per-mark pointer `1.00 + (roundedMark - 35) / 15`
+///   aligned with every USAS Petunjuk Gred anchor (75=3.67, 70=3.33, 65=3.00,
+///   60=2.67, 55=2.33, 50=2.00, 45=1.67, 40=1.33, 35=1.00).
+/// - 0-34   => F (0.00)
+/// - Pointer <= 1.99 is Fail; >= 2.00 is Pass.
+({
+  double totalMark,
+  int roundedMark,
+  String grade,
+  double gradePoint,
+  bool passed,
+})
+calculateUsasGrade(double rawMark) {
+  final clamped = rawMark.clamp(0.0, 100.0);
+  final totalMark = (clamped * 100).round() / 100.0;
+  final roundedMark = totalMark.round();
+
+  final String grade;
+  if (roundedMark >= 80) {
+    grade = 'A';
+  } else if (roundedMark >= 75) {
+    grade = 'A-';
+  } else if (roundedMark >= 70) {
+    grade = 'B+';
+  } else if (roundedMark >= 65) {
+    grade = 'B';
+  } else if (roundedMark >= 60) {
+    grade = 'B-';
+  } else if (roundedMark >= 55) {
+    grade = 'C+';
+  } else if (roundedMark >= 50) {
+    grade = 'C';
+  } else if (roundedMark >= 45) {
+    grade = 'C-';
+  } else if (roundedMark >= 40) {
+    grade = 'D+';
+  } else if (roundedMark >= 35) {
+    grade = 'D';
+  } else {
+    grade = 'F';
+  }
+
+  final double gradePoint;
+  if (roundedMark >= 80) {
+    gradePoint = 4.00;
+  } else if (roundedMark < 35) {
+    gradePoint = 0.00;
+  } else {
+    gradePoint = double.parse(
+      (1.0 + (roundedMark - 35) / 15.0).toStringAsFixed(2),
+    );
+  }
+
+  return (
+    totalMark: totalMark,
+    roundedMark: roundedMark,
+    grade: grade,
+    gradePoint: gradePoint,
+    passed: gradePoint >= 2.00,
+  );
+}
+
+String _formatMarkDisplay(double mark) {
+  if (mark % 1 == 0) return '${mark.toInt()}%';
+  return '${mark.toStringAsFixed(1)}%';
+}
+
 const Map<String, double> kUniversityGradeScale = {
   'A': 4.00,
-  'A-': 3.70,
-  'B+': 3.30,
+  'A-': 3.67,
+  'B+': 3.33,
   'B': 3.00,
-  'B-': 2.70,
-  'C+': 2.30,
+  'B-': 2.67,
+  'C+': 2.33,
   'C': 2.00,
-  'C-': 1.70,
-  'D+': 1.30,
+  'C-': 1.67,
+  'D+': 1.33,
   'D': 1.00,
   'F': 0.00,
 };
 
 /// Lecturer Academic Grading workspace.
-/// Allows lecturers to enter, update, and publish course grades for students
-/// enrolled in their assigned course offerings.
+/// Allows lecturers to enter total marks (0-100) and publish auto-calculated
+/// USAS course grades for students enrolled in their assigned course offerings.
 class LecturerGradingView extends StatefulWidget {
   const LecturerGradingView({
     required this.offerings,
@@ -57,7 +126,7 @@ class LecturerGradingView extends StatefulWidget {
   final ValueChanged<CourseOffering> onSelectOffering;
   final Future<void> Function({
     required String studentUid,
-    required String grade,
+    required double totalMark,
     required String status,
   })
   onSaveGrade;
@@ -269,6 +338,7 @@ class _LecturerGradingViewState extends State<LecturerGradingView> {
                         columns: const [
                           DataColumn(label: Text('Student')),
                           DataColumn(label: Text('Matric Number')),
+                          DataColumn(label: Text('Total Mark')),
                           DataColumn(label: Text('Grade')),
                           DataColumn(label: Text('GPA Point')),
                           DataColumn(label: Text('Status')),
@@ -294,6 +364,21 @@ class _LecturerGradingViewState extends State<LecturerGradingView> {
                                   style: const TextStyle(
                                     color: AppColors.slate,
                                     fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  existing?.totalMark != null
+                                      ? _formatMarkDisplay(existing!.totalMark!)
+                                      : '-',
+                                  style: TextStyle(
+                                    color: existing?.totalMark != null
+                                        ? AppColors.ink
+                                        : AppColors.slate,
+                                    fontWeight: existing?.totalMark != null
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                   ),
                                 ),
                               ),
@@ -366,7 +451,7 @@ class _LecturerGradingViewState extends State<LecturerGradingView> {
                                     size: 14,
                                   ),
                                   label: Text(
-                                    hasGrade ? 'Edit Grade' : 'Enter Grade',
+                                    hasGrade ? 'Edit Mark' : 'Enter Mark',
                                     style: const TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
@@ -391,46 +476,72 @@ class _LecturerGradingViewState extends State<LecturerGradingView> {
     LecturerOfferingStudent student,
     LecturerCourseGrade? existing,
   ) async {
-    var selectedGrade = existing?.grade.isNotEmpty == true
-        ? existing!.grade
-        : 'A';
-    if (!kUniversityGradeScale.containsKey(selectedGrade)) {
-      selectedGrade = 'A';
-    }
+    final initialMark = existing?.totalMark;
+    var markText = initialMark != null
+        ? (initialMark % 1 == 0
+              ? initialMark.toInt().toString()
+              : initialMark.toStringAsFixed(1))
+        : '';
     var selectedStatus = existing?.status ?? 'published';
+    String? validationError;
 
-    final ok = await showAdminFormModal<bool>(
+    double? parseValidMark(String raw) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return null;
+      final value = double.tryParse(trimmed);
+      if (value == null || !value.isFinite || value < 0 || value > 100) {
+        return null;
+      }
+      return value;
+    }
+
+    final savedMark = await showAdminFormModal<double>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
-          final gp = kUniversityGradeScale[selectedGrade] ?? 0.0;
+          final parsed = parseValidMark(markText);
+          final computed = parsed != null ? calculateUsasGrade(parsed) : null;
           return AdminFormModal(
-            title: existing == null ? 'Enter Student Grade' : 'Update Grade',
+            title: existing == null ? 'Enter Student Mark' : 'Update Mark',
             subtitle:
                 '${student.displayName} (${student.matricNumber.toUpperCase()})',
             icon: LucideIcons.award,
             primaryLabel: 'Save Grade',
-            maxWidth: 500,
-            onSubmit: () => Navigator.pop(ctx, true),
+            maxWidth: 520,
+            onSubmit: () {
+              final value = parseValidMark(markText);
+              if (value == null) {
+                setLocal(
+                  () => validationError =
+                      'Enter a valid mark between 0 and 100.',
+                );
+                return;
+              }
+              Navigator.pop(ctx, value);
+            },
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AdminModalRow(
                   left: AdminLabeledField(
-                    label: 'Letter Grade',
+                    label: 'Total Mark (0 – 100)',
                     requiredField: true,
-                    child: PortalDropdownField<String>(
-                      value: selectedGrade,
-                      options: [
-                        for (final entry in kUniversityGradeScale.entries)
-                          PortalDropdownOption(
-                            value: entry.key,
-                            label:
-                                '${entry.key} (${entry.value.toStringAsFixed(2)})',
-                          ),
-                      ],
-                      onChanged: (v) =>
-                          setLocal(() => selectedGrade = v ?? 'A'),
+                    child: TextFormField(
+                      key: const ValueKey('lecturer-mark-input'),
+                      initialValue: markText,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: adminInputDecoration(
+                        hintText: 'e.g. 82 or 78.5',
+                      ).copyWith(
+                        errorText: validationError,
+                        suffixText: '/ 100',
+                      ),
+                      onChanged: (v) => setLocal(() {
+                        markText = v;
+                        validationError = null;
+                      }),
                     ),
                   ),
                   right: AdminLabeledField(
@@ -461,22 +572,44 @@ class _LecturerGradingViewState extends State<LecturerGradingView> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: kLecturerBorder),
                   ),
-                  child: Row(
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text(
-                        'Computed Grade Point:',
+                        'USAS Calculated Grade:',
                         style: TextStyle(
                           color: AppColors.slate,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const Spacer(),
-                      _gpaPill(
-                        '$selectedGrade · ${gp.toStringAsFixed(2)}',
-                        gp,
-                      ),
+                      if (computed != null)
+                        _gpaPill(
+                          '${computed.grade} · ${computed.gradePoint.toStringAsFixed(2)} (${computed.passed ? 'Pass' : 'Fail'})',
+                          computed.gradePoint,
+                        )
+                      else
+                        const Text(
+                          'Enter a mark (0–100)',
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 12.5,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'USAS Scale: 80–100 = A (4.00) · 75–79 = A- (3.67–3.93) · 70–74 = B+ (3.33–3.60) · 65–69 = B (3.00–3.27) · 50–54 = C (2.00–2.27) · ≤ 1.99 = Fail.',
+                  style: TextStyle(
+                    color: AppColors.slate,
+                    fontSize: 11.5,
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -486,10 +619,10 @@ class _LecturerGradingViewState extends State<LecturerGradingView> {
       ),
     );
 
-    if (ok == true) {
+    if (savedMark != null) {
       await widget.onSaveGrade(
         studentUid: student.studentUid,
-        grade: selectedGrade,
+        totalMark: savedMark,
         status: selectedStatus,
       );
     }

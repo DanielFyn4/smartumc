@@ -713,6 +713,10 @@ class AcademicProgressScreen extends StatelessWidget {
                                   results[i].semesterId,
                                   if (results[i].creditHours != null)
                                     '${results[i].creditHours} cr',
+                                  if (results[i].totalMark != null)
+                                    results[i].totalMark! % 1 == 0
+                                        ? '${results[i].totalMark!.toInt()}%'
+                                        : '${results[i].totalMark!.toStringAsFixed(1)}%',
                                 ].join(' · '),
                                 style: TextStyle(color: muted, fontSize: 12),
                               ),

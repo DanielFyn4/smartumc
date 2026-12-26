@@ -29,7 +29,7 @@ abstract interface class LecturerAttendanceRepository {
   Future<LecturerCourseGrade> upsertCourseResult({
     required String courseOfferingId,
     required String studentUid,
-    required String grade,
+    required double totalMark,
     required String status,
   });
 }
@@ -186,13 +186,13 @@ class FirebaseLecturerAttendanceRepository
   Future<LecturerCourseGrade> upsertCourseResult({
     required String courseOfferingId,
     required String studentUid,
-    required String grade,
+    required double totalMark,
     required String status,
   }) async {
     final map = await _call('upsertLecturerAcademicResult', {
       'courseOfferingId': courseOfferingId,
       'studentUid': studentUid,
-      'grade': grade,
+      'totalMark': totalMark,
       'status': status,
     });
     return LecturerCourseGrade.fromMap(map);

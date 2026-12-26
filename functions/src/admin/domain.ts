@@ -462,31 +462,88 @@ export function academicResultDocumentId(semesterId: string, courseId: string, s
 
 export const UNIVERSITY_GRADE_POINTS: Record<string, number> = {
   A: 4.0,
-  'A-': 3.7,
-  'B+': 3.3,
+  'A-': 3.67,
+  'B+': 3.33,
   B: 3.0,
-  'B-': 2.7,
-  'C+': 2.3,
+  'B-': 2.67,
+  'C+': 2.33,
   C: 2.0,
-  'C-': 1.7,
-  'D+': 1.3,
+  'C-': 1.67,
+  'D+': 1.33,
   D: 1.0,
   F: 0.0,
 };
+
+/**
+ * Official USAS continuous mark-to-grade and pointer calculation:
+ * - Marks 80-100 => A (4.00)
+ * - Marks 35-79  => linear pointer `1.00 + (roundedMark - 35) / 15`
+ *   matching every USAS Petunjuk Gred anchor (75=3.67, 70=3.33, 65=3.00,
+ *   60=2.67, 55=2.33, 50=2.00, 45=1.67, 40=1.33, 35=1.00) with per-mark steps.
+ * - Marks 0-34   => F (0.00)
+ * - Pointer <= 1.99 is Fail; >= 2.00 is Pass.
+ */
+export function calculateUsasGradeFromMark(rawMark: unknown): {
+  totalMark: number;
+  roundedMark: number;
+  grade: string;
+  gradePoint: number;
+  passed: boolean;
+} {
+  const numeric = typeof rawMark === 'number' ? rawMark : Number(rawMark);
+  if (rawMark === null || rawMark === undefined || rawMark === '' || !Number.isFinite(numeric)) {
+    return invalid('totalMark must be a valid number between 0 and 100.');
+  }
+  if (numeric < 0 || numeric > 100) {
+    return invalid('totalMark must be between 0 and 100.');
+  }
+  const totalMark = Math.round(numeric * 100) / 100;
+  const roundedMark = Math.round(totalMark);
+
+  let grade: string;
+  if (roundedMark >= 80) grade = 'A';
+  else if (roundedMark >= 75) grade = 'A-';
+  else if (roundedMark >= 70) grade = 'B+';
+  else if (roundedMark >= 65) grade = 'B';
+  else if (roundedMark >= 60) grade = 'B-';
+  else if (roundedMark >= 55) grade = 'C+';
+  else if (roundedMark >= 50) grade = 'C';
+  else if (roundedMark >= 45) grade = 'C-';
+  else if (roundedMark >= 40) grade = 'D+';
+  else if (roundedMark >= 35) grade = 'D';
+  else grade = 'F';
+
+  const gradePoint =
+    roundedMark >= 80
+      ? 4.0
+      : roundedMark < 35
+        ? 0.0
+        : Number((1.0 + (roundedMark - 35) / 15).toFixed(2));
+
+  return {
+    totalMark,
+    roundedMark,
+    grade,
+    gradePoint,
+    passed: gradePoint >= 2.0,
+  };
+}
 
 export function validateLecturerAcademicResultInput(raw: unknown) {
   const data = asObject(raw, 'lecturerAcademicResult');
   const courseOfferingId = requiredId(data.courseOfferingId, 'courseOfferingId');
   const studentUid = requiredId(data.studentUid, 'studentUid');
-  const grade = requiredText(data.grade, 'grade', 8).toUpperCase();
-  if (!(grade in UNIVERSITY_GRADE_POINTS)) {
-    return invalid(
-      `grade must be one of: ${Object.keys(UNIVERSITY_GRADE_POINTS).join(', ')}.`,
-    );
-  }
-  const gradePoint = UNIVERSITY_GRADE_POINTS[grade];
+  const computed = calculateUsasGradeFromMark(data.totalMark);
   const status = oneOf(data.status, RESULT_STATUSES, 'status', 'published');
-  return { courseOfferingId, studentUid, grade, gradePoint, status };
+  return {
+    courseOfferingId,
+    studentUid,
+    totalMark: computed.totalMark,
+    grade: computed.grade,
+    gradePoint: computed.gradePoint,
+    passed: computed.passed,
+    status,
+  };
 }
 
 export function validateAcademicResultInput(raw: unknown) {

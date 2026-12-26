@@ -17,6 +17,7 @@ import 'package:smartumc/features/admin/super_admin_web_application.dart';
 import 'package:smartumc/features/authentication/web_portal_login_screen.dart';
 import 'package:smartumc/features/lecturer/lecturer_attendance_models.dart';
 import 'package:smartumc/features/lecturer/lecturer_attendance_repository.dart';
+import 'package:smartumc/features/lecturer/lecturer_grading_view.dart';
 import 'package:smartumc/features/lecturer/lecturer_web_application.dart';
 
 class _StubAuthRepo implements AuthRepository {
@@ -418,14 +419,15 @@ class _StubLecturerAttendanceRepo implements LecturerAttendanceRepository {
   Future<LecturerCourseGrade> upsertCourseResult({
     required String courseOfferingId,
     required String studentUid,
-    required String grade,
+    required double totalMark,
     required String status,
   }) async {
-    final gp = grade == 'A' ? 4.0 : 3.0;
+    final computed = calculateUsasGrade(totalMark);
     final saved = LecturerCourseGrade(
       studentUid: studentUid,
-      grade: grade,
-      gradePoint: gp,
+      totalMark: computed.totalMark,
+      grade: computed.grade,
+      gradePoint: computed.gradePoint,
       status: status,
       gradedByName: 'Dr. Amir Hassan',
     );
@@ -678,16 +680,24 @@ void main() {
     expect(find.text('File a Support Ticket'), findsOneWidget);
     expect(find.text('My Submitted Tickets'), findsOneWidget);
 
-    // Academic Grading screen (Lecturer-owned grading)
+    // Academic Grading screen (Lecturer-owned USAS mark-based grading)
     await tester.tap(find.byKey(const ValueKey('lecturer-nav-8')));
     await tester.pumpAndSettle();
     expect(find.text('Academic Grading'), findsOneWidget);
     expect(find.text('Not graded'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('grade-student-stu-1')));
     await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('lecturer-mark-input')),
+      '78',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('A- · 3.87 (Pass)'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Save Grade'));
     await tester.pumpAndSettle();
     expect(attendanceRepo.grades.length, 1);
-    expect(attendanceRepo.grades.first.grade, 'A');
+    expect(attendanceRepo.grades.first.totalMark, 78);
+    expect(attendanceRepo.grades.first.grade, 'A-');
+    expect(attendanceRepo.grades.first.gradePoint, 3.87);
   });
 }

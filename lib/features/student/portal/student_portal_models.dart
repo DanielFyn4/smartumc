@@ -171,6 +171,7 @@ class StudentAcademicResult {
     required this.courseName,
     required this.grade,
     required this.gradePoint,
+    this.totalMark,
     this.courseCode,
     this.creditHours,
   });
@@ -182,12 +183,15 @@ class StudentAcademicResult {
   final String? courseCode;
   final String courseName;
   final int? creditHours;
+  final double? totalMark;
   final String grade;
   final double gradePoint;
 
   factory StudentAcademicResult.fromMap(String id, Map<String, dynamic> data) {
     final rawCredits = data['creditHours'];
     final parsedCredits = rawCredits is num ? rawCredits.toInt() : null;
+    final rawMark = data['totalMark'];
+    final parsedMark = rawMark is num ? rawMark.toDouble() : null;
     final rawGp = data['gradePoint'];
     final parsedGp = rawGp is num ? rawGp.toDouble() : 0.0;
     return StudentAcademicResult(
@@ -198,6 +202,7 @@ class StudentAcademicResult {
       courseCode: _cleanString(data['courseCode']),
       courseName: _cleanString(data['courseName']) ?? (_cleanString(data['courseId']) ?? 'Course'),
       creditHours: parsedCredits,
+      totalMark: parsedMark,
       grade: _cleanString(data['grade']) ?? '-',
       gradePoint: parsedGp,
     );

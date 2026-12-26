@@ -442,6 +442,7 @@ export const listLecturerCourseResults = onCall(async (request) => {
         semesterId: d.semesterId ?? offering.semesterId,
         courseId: d.courseId ?? offering.courseId,
         courseOfferingId: d.courseOfferingId ?? courseOfferingId,
+        totalMark: typeof d.totalMark === 'number' ? d.totalMark : null,
         grade: d.grade ?? '',
         gradePoint: typeof d.gradePoint === 'number' ? d.gradePoint : 0,
         status: d.status ?? 'draft',
@@ -525,6 +526,7 @@ export const upsertLecturerAcademicResult = onCall(async (request) => {
         courseCode: course.courseCode ?? null,
         courseName: course.courseName ?? courseId,
         creditHours: course.creditHours ?? null,
+        totalMark: input.totalMark,
         grade: input.grade,
         gradePoint: input.gradePoint,
         status: input.status,
@@ -543,12 +545,13 @@ export const upsertLecturerAcademicResult = onCall(async (request) => {
       category: 'academics',
       targetType: 'academicResult',
       targetId: resultId,
-      summary: `Graded ${studentName} in ${course.courseCode ?? courseId}: ${input.grade} (${input.gradePoint.toFixed(2)}, ${input.status})`,
+      summary: `Graded ${studentName} in ${course.courseCode ?? courseId}: ${input.totalMark}% -> ${input.grade} (${input.gradePoint.toFixed(2)}, ${input.status})`,
     });
 
     return {
       resultId,
       studentUid: input.studentUid,
+      totalMark: input.totalMark,
       grade: input.grade,
       gradePoint: input.gradePoint,
       status: input.status,

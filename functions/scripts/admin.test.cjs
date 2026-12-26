@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   AdminDomainError,
   academicResultDocumentId,
+  calculateUsasGradeFromMark,
   canResetTargetRole,
   detectScheduleConflicts,
   validateAcademicResultInput,
@@ -13,6 +14,7 @@ const {
   validateCreateLecturerInput,
   validateCreateStudentInput,
   validateDeletePortalRecordInput,
+  validateLecturerAcademicResultInput,
   validateResetUserPasswordInput,
   validateSupportTicketInput,
   validateUpdateStudentProfileInput,
@@ -306,4 +308,68 @@ test('validates portal record deletion allowlist and role-gated password reset r
   assert.equal(canResetTargetRole('admin', 'super_admin'), false);
   assert.equal(canResetTargetRole('super_admin', 'admin'), true);
   assert.equal(canResetTargetRole('super_admin', 'super_admin'), false);
+});
+
+test('calculates USAS continuous mark-to-grade pointers with 80-100 = 4.00 and fail <= 1.99', () => {
+  assert.deepEqual(calculateUsasGradeFromMark(100), {
+    totalMark: 100,
+    roundedMark: 100,
+    grade: 'A',
+    gradePoint: 4.0,
+    passed: true,
+  });
+  assert.deepEqual(calculateUsasGradeFromMark(80), {
+    totalMark: 80,
+    roundedMark: 80,
+    grade: 'A',
+    gradePoint: 4.0,
+    passed: true,
+  });
+  // Decimal rounding: 79.5 rounds to 80 -> A (4.00)
+  assert.equal(calculateUsasGradeFromMark(79.5).grade, 'A');
+  assert.equal(calculateUsasGradeFromMark(79.5).gradePoint, 4.0);
+
+  // Per-mark continuous pointers below 80
+  assert.equal(calculateUsasGradeFromMark(79).grade, 'A-');
+  assert.equal(calculateUsasGradeFromMark(79).gradePoint, 3.93);
+  assert.equal(calculateUsasGradeFromMark(78).gradePoint, 3.87);
+  assert.equal(calculateUsasGradeFromMark(75).gradePoint, 3.67);
+  assert.equal(calculateUsasGradeFromMark(70).grade, 'B+');
+  assert.equal(calculateUsasGradeFromMark(70).gradePoint, 3.33);
+  assert.equal(calculateUsasGradeFromMark(65).grade, 'B');
+  assert.equal(calculateUsasGradeFromMark(65).gradePoint, 3.0);
+  assert.equal(calculateUsasGradeFromMark(60).grade, 'B-');
+  assert.equal(calculateUsasGradeFromMark(60).gradePoint, 2.67);
+  assert.equal(calculateUsasGradeFromMark(55).grade, 'C+');
+  assert.equal(calculateUsasGradeFromMark(55).gradePoint, 2.33);
+  assert.equal(calculateUsasGradeFromMark(50).grade, 'C');
+  assert.equal(calculateUsasGradeFromMark(50).gradePoint, 2.0);
+  assert.equal(calculateUsasGradeFromMark(50).passed, true);
+
+  // Pointer <= 1.99 is Fail
+  assert.equal(calculateUsasGradeFromMark(49).grade, 'C-');
+  assert.equal(calculateUsasGradeFromMark(49).gradePoint, 1.93);
+  assert.equal(calculateUsasGradeFromMark(49).passed, false);
+  assert.equal(calculateUsasGradeFromMark(45).gradePoint, 1.67);
+  assert.equal(calculateUsasGradeFromMark(40).grade, 'D+');
+  assert.equal(calculateUsasGradeFromMark(40).gradePoint, 1.33);
+  assert.equal(calculateUsasGradeFromMark(35).grade, 'D');
+  assert.equal(calculateUsasGradeFromMark(35).gradePoint, 1.0);
+  assert.equal(calculateUsasGradeFromMark(34).grade, 'F');
+  assert.equal(calculateUsasGradeFromMark(34).gradePoint, 0.0);
+  assert.equal(calculateUsasGradeFromMark(0).gradePoint, 0.0);
+
+  const lecturerInput = validateLecturerAcademicResultInput({
+    courseOfferingId: 'off-1',
+    studentUid: 'stu-1',
+    totalMark: 78,
+    status: 'published',
+  });
+  assert.equal(lecturerInput.totalMark, 78);
+  assert.equal(lecturerInput.grade, 'A-');
+  assert.equal(lecturerInput.gradePoint, 3.87);
+
+  assert.throws(() => calculateUsasGradeFromMark(-1), /between 0 and 100/);
+  assert.throws(() => calculateUsasGradeFromMark(101), /between 0 and 100/);
+  assert.throws(() => calculateUsasGradeFromMark('abc'), /totalMark/);
 });
