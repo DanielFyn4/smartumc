@@ -7,6 +7,7 @@ import '../../core/academics/academic_repository.dart';
 import '../../core/authentication/auth_service.dart';
 import '../../core/authentication/auth_user.dart';
 import '../../core/design_system/app_colors.dart';
+import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
 import '../admin/admin_form_modal.dart';
 import 'lecturer_attendance_models.dart';
@@ -39,7 +40,8 @@ class LecturerWebApplication extends StatefulWidget {
   State<LecturerWebApplication> createState() => _LecturerWebApplicationState();
 }
 
-class _LecturerWebApplicationState extends State<LecturerWebApplication> {
+class _LecturerWebApplicationState extends State<LecturerWebApplication>
+    with SingleTickerProviderStateMixin {
   static const _navItems = <(String, IconData)>[
     ('Dashboard Overview', Icons.grid_view_rounded),
     ('Attendance', Icons.qr_code_2_outlined),
@@ -57,6 +59,21 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
     0,
     _navItems.length - 1,
   );
+  late final Set<int> _mountedSections = {_selectedSection};
+
+  late final AnimationController _transitionCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 140),
+    value: 1.0,
+  );
+  late final Animation<double> _fadeAnim = Tween<double>(
+    begin: 0.68,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _transitionCtrl, curve: Curves.easeOutCubic));
+  late final Animation<Offset> _slideAnim = Tween<Offset>(
+    begin: const Offset(0, 0.008),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _transitionCtrl, curve: Curves.easeOutCubic));
 
   List<CourseOffering> _offerings = const [];
   CourseOffering? _selectedOffering;
@@ -80,6 +97,21 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
   void initState() {
     super.initState();
     _loadOfferingsAndSessions();
+  }
+
+  @override
+  void dispose() {
+    _transitionCtrl.dispose();
+    super.dispose();
+  }
+
+  void _selectSection(int index) {
+    if (_selectedSection == index) return;
+    setState(() {
+      _mountedSections.add(index);
+      _selectedSection = index;
+    });
+    _transitionCtrl.forward(from: 0);
   }
 
   Future<void> _loadOfferingsAndSessions() async {
@@ -442,10 +474,13 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
           await _attendanceRepo.openSession(createdId);
         }
         if (!mounted) return;
+        final targetIdx = openQrViewAfter ? 4 : 1;
         setState(() {
           _selectedOffering = offering;
-          _selectedSection = openQrViewAfter ? 4 : 1;
+          _mountedSections.add(targetIdx);
+          _selectedSection = targetIdx;
         });
+        _transitionCtrl.forward(from: 0);
         await _loadSessionsForOffering(
           offering.id,
           selectSessionId: createdId.isNotEmpty ? createdId : null,
@@ -600,8 +635,10 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
       _selectedOffering = offering;
       _offeringSessions = sessions;
       _selectedSession = sessions.isNotEmpty ? sessions.first : null;
+      _mountedSections.add(targetSection);
       _selectedSection = targetSection;
     });
+    _transitionCtrl.forward(from: 0);
     if (!_offeringStudentsCache.containsKey(offering.id)) {
       unawaited(
         _attendanceRepo
@@ -634,8 +671,10 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
       _selectedOffering = offering;
       _offeringSessions = sessions;
       _selectedSession = session;
+      _mountedSections.add(1);
       _selectedSection = 1;
     });
+    _transitionCtrl.forward(from: 0);
     _loadSessionRoster(session.sessionId);
   }
 
@@ -646,78 +685,109 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
         ? widget.user.displayName!
         : 'Lecturer';
 
-    return Scaffold(
-      key: const ValueKey('lecturer-web-app'),
-      backgroundColor: kLecturerSurfaceBg,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final showSidebar = constraints.maxWidth >= 900;
-          return Row(
-            children: [
-              if (showSidebar) _buildSidebar(),
-              Expanded(
-                child: Column(
-                  children: [
-                    _buildTopBar(sectionTitle, lecturerName, !showSidebar),
-                    if (_refreshing)
-                      const LinearProgressIndicator(
-                        minHeight: 2,
-                        color: kLecturerPrimaryBlue,
-                        backgroundColor: kLecturerBorder,
+    return Theme(
+      data: AppTheme.webPortal,
+      child: Scaffold(
+        key: const ValueKey('lecturer-web-app'),
+        backgroundColor: kLecturerSurfaceBg,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final showSidebar = constraints.maxWidth >= 900;
+            return Row(
+              children: [
+                if (showSidebar) _buildSidebar(),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _buildTopBar(sectionTitle, lecturerName, !showSidebar),
+                      if (_refreshing)
+                        const LinearProgressIndicator(
+                          minHeight: 2,
+                          color: kLecturerPrimaryBlue,
+                          backgroundColor: kLecturerBorder,
+                        ),
+                      Expanded(
+                        child: _buildViewport(),
                       ),
-                    Expanded(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 170),
-                        reverseDuration: const Duration(milliseconds: 110),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        layoutBuilder: (currentChild, previousChildren) {
-                          return Stack(
-                            fit: StackFit.expand,
-                            alignment: Alignment.topCenter,
-                            children: <Widget>[
-                              ...previousChildren,
-                              if (currentChild != null) currentChild,
-                            ],
-                          );
-                        },
-                        transitionBuilder: (child, animation) =>
-                            RepaintBoundary(
-                              child: FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: Tween<double>(
-                                    begin: 0.988,
-                                    end: 1.0,
-                                  ).animate(animation),
-                                  child: child,
-                                ),
-                              ),
-                            ),
-                        child: KeyedSubtree(
-                          key: ValueKey(
-                            'lecturer-view-$_selectedSection-${_loading ? 'loading' : 'ready'}',
-                          ),
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(24),
-                            child: Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 1280,
-                                ),
-                                child: _buildBody(),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewport() {
+    if (_loading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(64),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    final errorBanner = _error == null
+        ? const SizedBox.shrink()
+        : Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: kLecturerRedBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: kLecturerRedBorder),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Color(0xFFB91C1C)),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => setState(() => _error = null),
+                  icon: const Icon(Icons.close, size: 16),
+                ),
+              ],
+            ),
+          );
+
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: _fadeAnim,
+        child: SlideTransition(
+          position: _slideAnim,
+          child: IndexedStack(
+            index: _selectedSection,
+            children: [
+              for (var i = 0; i < _navItems.length; i++)
+                _mountedSections.contains(i)
+                    ? RepaintBoundary(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1280),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (_selectedSection == i) errorBanner,
+                                  _buildSectionContent(i),
+                                ],
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                      )
+                    : const SizedBox.shrink(),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -796,10 +866,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
                         child: InkWell(
                           key: ValueKey('lecturer-nav-$i'),
                           borderRadius: BorderRadius.circular(10),
-                          onTap: () {
-                            if (_selectedSection == i) return;
-                            setState(() => _selectedSection = i);
-                          },
+                          onTap: () => _selectSection(i),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -900,7 +967,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
             PopupMenuButton<int>(
               tooltip: 'Navigation',
               icon: const Icon(Icons.menu),
-              onSelected: (i) => setState(() => _selectedSection = i),
+              onSelected: _selectSection,
               itemBuilder: (_) => [
                 for (var i = 0; i < _navItems.length; i++)
                   PopupMenuItem(value: i, child: Text(_navItems[i].$1)),
@@ -971,55 +1038,19 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
     );
   }
 
-  Widget _buildBody() {
-    if (_loading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(64),
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
-    final errorBanner = _error == null
-        ? const SizedBox.shrink()
-        : Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: kLecturerRedBg,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: kLecturerRedBorder),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(color: Color(0xFFB91C1C)),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => setState(() => _error = null),
-                  icon: const Icon(Icons.close, size: 16),
-                ),
-              ],
-            ),
-          );
-
+  Widget _buildSectionContent(int sectionIndex) {
     final activeDetail = _selectedSession != null
         ? _rosterCache[_selectedSession!.sessionId]
         : null;
 
-    final content = switch (_selectedSection) {
+    return switch (sectionIndex) {
       0 => LecturerOverviewView(
         user: widget.user,
         offerings: _offerings,
         sessions: _allSessions,
         rosterCache: _rosterCache,
-        onOpenProfile: () => setState(() => _selectedSection = 6),
-        onViewAllCourses: () => setState(() => _selectedSection = 3),
+        onOpenProfile: () => _selectSection(6),
+        onViewAllCourses: () => _selectSection(3),
         onOpenAttendance: _openAttendanceForOffering,
         onStartQrSession: (off) =>
             _createSessionDialog(forOffering: off, openQrViewAfter: true),
@@ -1039,7 +1070,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
         },
         onOpenSession: _openSelectedSession,
         onCloseSession: _closeSelectedSession,
-        onOpenQrDetails: () => setState(() => _selectedSection = 4),
+        onOpenQrDetails: () => _selectSection(4),
         onSetAttendance: _setStudentAttendance,
         updatingStudentUids: _updatingStudentUids,
       ),
@@ -1075,7 +1106,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
         sessions: _offeringSessions,
         selectedSession: _selectedSession,
         busy: _busy,
-        onBackToDashboard: () => setState(() => _selectedSection = 0),
+        onBackToDashboard: () => _selectSection(0),
         onSelectOffering: (off) => _selectOfferingForSection(off, 4),
         onSelectSession: (s) {
           setState(() => _selectedSession = s);
@@ -1083,7 +1114,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
         },
         onOpenSession: _openSelectedSession,
         onCloseSession: _closeSelectedSession,
-        onViewAttendance: () => setState(() => _selectedSection = 2),
+        onViewAttendance: () => _selectSection(2),
       ),
       5 => LecturerScheduleView(offerings: _offerings),
       6 => LecturerProfileView(
@@ -1098,10 +1129,5 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication> {
       ),
       _ => const SizedBox.shrink(),
     };
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [errorBanner, content],
-    );
   }
 }

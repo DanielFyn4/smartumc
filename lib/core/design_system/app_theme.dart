@@ -289,6 +289,94 @@ abstract final class AppTheme {
     );
   }
 
+  /// SmartUMC Web Portal theme (Admin, Super Admin, and Lecturer dashboards).
+  ///
+  /// Pairs **Inter** (with tabular numerals for crisp table, matric, GPA, and
+  /// timestamp alignment) for UI chrome, sidebars, forms, and data tables with
+  /// **Plus Jakarta Sans** for display & page headings so the web portals stay
+  /// visually harmonized with the Student mobile app.
+  static ThemeData get webPortal {
+    final base = light;
+    const tabular = [FontFeature.tabularFigures()];
+    final baseText = base.textTheme.apply(fontFamily: 'Inter');
+
+    return base.copyWith(
+      textTheme: baseText.copyWith(
+        displaySmall: baseText.displaySmall?.copyWith(
+          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
+          fontFeatures: tabular,
+        ),
+        headlineLarge: baseText.headlineLarge?.copyWith(
+          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.4,
+          fontFeatures: tabular,
+        ),
+        headlineMedium: baseText.headlineMedium?.copyWith(
+          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.35,
+          fontFeatures: tabular,
+        ),
+        headlineSmall: baseText.headlineSmall?.copyWith(
+          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.25,
+          fontFeatures: tabular,
+        ),
+        titleLarge: baseText.titleLarge?.copyWith(
+          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+          fontFeatures: tabular,
+        ),
+        titleMedium: baseText.titleMedium?.copyWith(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
+          fontFeatures: tabular,
+        ),
+        bodyLarge: baseText.bodyLarge?.copyWith(
+          fontFamily: 'Inter',
+          fontFeatures: tabular,
+        ),
+        bodyMedium: baseText.bodyMedium?.copyWith(
+          fontFamily: 'Inter',
+          fontFeatures: tabular,
+        ),
+        bodySmall: baseText.bodySmall?.copyWith(
+          fontFamily: 'Inter',
+          fontFeatures: tabular,
+        ),
+        labelLarge: baseText.labelLarge?.copyWith(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w600,
+          fontFeatures: tabular,
+        ),
+      ),
+      dataTableTheme: const DataTableThemeData(
+        headingTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.slate,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+          fontFeatures: tabular,
+        ),
+        dataTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.ink,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w400,
+          height: 1.4,
+          fontFeatures: tabular,
+        ),
+      ),
+    );
+  }
+
   /// SmartUMC light [ShadThemeData] mapped to [SmartUmcColors.light] tokens.
   static ShadThemeData get shadLight => ShadThemeData(
     brightness: Brightness.light,

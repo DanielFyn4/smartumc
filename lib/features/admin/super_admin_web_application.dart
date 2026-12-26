@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/authentication/auth_service.dart';
 import '../../core/authentication/auth_user.dart';
 import '../../core/design_system/app_colors.dart';
+import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
 import 'admin_form_modal.dart';
 import 'admin_models.dart';
@@ -29,7 +30,8 @@ class SuperAdminWebApplication extends StatefulWidget {
       _SuperAdminWebApplicationState();
 }
 
-class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
+class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
+    with SingleTickerProviderStateMixin {
   static const _baseNavItems = <(String, IconData)>[
     ('Dashboard Overview', Icons.grid_view_rounded),
     ('Student Management', Icons.people_outline),
@@ -57,8 +59,23 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
       widget.repository ?? FirebaseAdminRepository();
 
   int _selectedSection = 0;
+  final Set<int> _mountedSections = {0};
   bool _addingStudent = false;
   String? _selectedStudentUid;
+
+  late final AnimationController _transitionCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 140),
+    value: 1.0,
+  );
+  late final Animation<double> _fadeAnim = Tween<double>(
+    begin: 0.68,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _transitionCtrl, curve: Curves.easeOutCubic));
+  late final Animation<Offset> _slideAnim = Tween<Offset>(
+    begin: const Offset(0, 0.008),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _transitionCtrl, curve: Curves.easeOutCubic));
 
   final _studentSearchCtrl = TextEditingController();
   final _auditSearchCtrl = TextEditingController();
@@ -97,6 +114,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
 
   @override
   void dispose() {
+    _transitionCtrl.dispose();
     _studentSearchCtrl.dispose();
     _auditSearchCtrl.dispose();
     super.dispose();
@@ -169,17 +187,19 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
     }
   }
 
-  void _selectSection(int index) {
+  void _selectSection(int index, {bool addStudent = false}) {
     if (_selectedSection == index &&
-        !_addingStudent &&
+        _addingStudent == addStudent &&
         _selectedStudentUid == null) {
       return;
     }
     setState(() {
+      _mountedSections.add(index);
       _selectedSection = index;
-      _addingStudent = false;
+      _addingStudent = addStudent;
       _selectedStudentUid = null;
     });
+    _transitionCtrl.forward(from: 0);
   }
 
   @override
@@ -189,65 +209,85 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
         ? widget.user.displayName!
         : 'Administrator';
 
-    return Scaffold(
-      key: const ValueKey('super-admin-web-app'),
-      backgroundColor: const Color(0xFFF5F7FA),
-      body: Row(
-        children: [
-          _buildSidebar(),
-          Expanded(
-            child: Column(
-              children: [
-                _buildTopBar(sectionTitle, adminName),
-                if (_refreshing)
-                  const LinearProgressIndicator(
-                    minHeight: 2,
-                    color: kAdminPrimaryBlue,
-                    backgroundColor: Color(0xFFE2E8F0),
-                  ),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 170),
-                    reverseDuration: const Duration(milliseconds: 110),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    layoutBuilder: (currentChild, previousChildren) {
-                      return Stack(
-                        fit: StackFit.expand,
-                        alignment: Alignment.topCenter,
-                        children: <Widget>[
-                          ...previousChildren,
-                          if (currentChild != null) currentChild,
-                        ],
-                      );
-                    },
-                    transitionBuilder: (child, animation) => RepaintBoundary(
-                      child: FadeTransition(
-                        opacity: animation,
-                        child: ScaleTransition(
-                          scale: Tween<double>(
-                            begin: 0.988,
-                            end: 1.0,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      ),
+    return Theme(
+      data: AppTheme.webPortal,
+      child: Scaffold(
+        key: const ValueKey('super-admin-web-app'),
+        backgroundColor: const Color(0xFFF5F7FA),
+        body: Row(
+          children: [
+            _buildSidebar(),
+            Expanded(
+              child: Column(
+                children: [
+                  _buildTopBar(sectionTitle, adminName),
+                  if (_refreshing)
+                    const LinearProgressIndicator(
+                      minHeight: 2,
+                      color: kAdminPrimaryBlue,
+                      backgroundColor: Color(0xFFE2E8F0),
                     ),
-                    child: KeyedSubtree(
-                      key: ValueKey(
-                        'admin-view-$_selectedSection-$_addingStudent-$_selectedStudentUid-${_loading ? 'loading' : 'ready'}',
-                      ),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(28),
-                        child: _buildBody(),
-                      ),
-                    ),
+                  Expanded(
+                    child: _buildViewport(),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewport() {
+    if (_loading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(64),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    if (_error != null) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: adminSurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _loadAll,
+                style: adminPrimaryButtonStyle(),
+                child: const Text('Retry'),
+              ),
+            ],
           ),
-        ],
+        ),
+      );
+    }
+
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: _fadeAnim,
+        child: SlideTransition(
+          position: _slideAnim,
+          child: IndexedStack(
+            index: _selectedSection,
+            children: [
+              for (var i = 0; i < _navItems.length; i++)
+                _mountedSections.contains(i)
+                    ? RepaintBoundary(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(28),
+                          child: _buildSection(i),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -485,34 +525,9 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
     );
   }
 
-  Widget _buildBody() {
-    if (_loading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(64),
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-    if (_error != null) {
-      return adminSurfaceCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _loadAll,
-              style: adminPrimaryButtonStyle(),
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (_selectedSection == 0) return _buildOverview();
-    if (_selectedSection == 1) {
+  Widget _buildSection(int sectionIndex) {
+    if (sectionIndex == 0) return _buildOverview();
+    if (sectionIndex == 1) {
       if (_addingStudent) {
         return AdminAddStudentView(
           repository: _repository,
@@ -574,15 +589,16 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
       return _buildStudentManagement();
     }
 
-    if (_isSuperAdmin && _selectedSection == 9) {
+    if (_isSuperAdmin && sectionIndex == 9) {
       return _buildAdminManagement();
     }
-    if (_isSuperAdmin && _selectedSection == 10) {
+    if (_isSuperAdmin && sectionIndex == 10) {
       return _buildAuditLogs();
     }
 
     return AdminPortalSectionView(
-      sectionIndex: _selectedSection,
+      key: ValueKey('admin-portal-section-$sectionIndex'),
+      sectionIndex: sectionIndex,
       repository: _repository,
       catalog: _catalog,
       students: _studentsResult.users,
@@ -979,10 +995,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication> {
                     primary: true,
                     accentColor: kAdminPrimaryBlue,
                     accentTint: const Color(0xFFEFF6FF),
-                    onTap: () => setState(() {
-                      _selectedSection = 1;
-                      _addingStudent = true;
-                    }),
+                    onTap: () => _selectSection(1, addStudent: true),
                   ),
                   _AdminQuickActionButton(
                     icon: Icons.school_outlined,

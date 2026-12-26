@@ -41,11 +41,38 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   List<AdminUserRecord> get lecturers => widget.lecturers;
   Future<void> Function() get onRefresh => widget.onRefresh;
 
+  late Map<String, AdminUserRecord> _studentByUid;
+  late Map<String, AdminUserRecord> _lecturerByUid;
+  late Map<String, Map<String, dynamic>> _courseById;
+  late Map<String, Map<String, dynamic>> _offeringById;
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildLookupMaps();
+  }
+
+  void _rebuildLookupMaps() {
+    _studentByUid = {for (final s in students) s.uid: s};
+    _lecturerByUid = {for (final l in lecturers) l.uid: l};
+    _courseById = {
+      for (final c in catalog.courses) (c['id'] as String): c,
+    };
+    _offeringById = {
+      for (final o in catalog.offerings) (o['id'] as String): o,
+    };
+  }
+
   @override
   void didUpdateWidget(covariant AdminPortalSectionView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sectionIndex != widget.sectionIndex) {
       _searchCtrl.clear();
+    }
+    if (!identical(oldWidget.students, widget.students) ||
+        !identical(oldWidget.lecturers, widget.lecturers) ||
+        !identical(oldWidget.catalog, widget.catalog)) {
+      _rebuildLookupMaps();
     }
   }
 
@@ -56,22 +83,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   }
 
   String get _query => _searchCtrl.text.trim().toLowerCase();
-
-  Map<String, AdminUserRecord> get _studentByUid => {
-    for (final s in students) s.uid: s,
-  };
-
-  Map<String, AdminUserRecord> get _lecturerByUid => {
-    for (final l in lecturers) l.uid: l,
-  };
-
-  Map<String, Map<String, dynamic>> get _courseById => {
-    for (final c in catalog.courses) (c['id'] as String): c,
-  };
-
-  Map<String, Map<String, dynamic>> get _offeringById => {
-    for (final o in catalog.offerings) (o['id'] as String): o,
-  };
 
   String _studentPrimaryLabel(String? uid) {
     if (uid == null || uid.isEmpty) return '-';

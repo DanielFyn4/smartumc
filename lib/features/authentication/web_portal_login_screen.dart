@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/authentication/auth_service.dart';
 import '../../core/design_system/app_colors.dart';
+import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
 
 enum WebPortalRoleTab { superAdmin, lecturer }
@@ -84,47 +85,50 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const ValueKey('web-portal-login-screen'),
-      backgroundColor: AppColors.white,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 900;
-          if (!isWide) {
-            return SingleChildScrollView(
-              child: Column(
-                children: [
-                  _buildBrandPanel(compact: true),
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: _buildLoginForm(),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return Row(
-            children: [
-              Expanded(flex: 5, child: _buildBrandPanel(compact: false)),
-              Expanded(
-                flex: 6,
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 48,
-                      vertical: 32,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
+    return Theme(
+      data: AppTheme.webPortal,
+      child: Scaffold(
+        key: const ValueKey('web-portal-login-screen'),
+        backgroundColor: AppColors.white,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 900;
+            if (!isWide) {
+              return SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _buildBrandPanel(compact: true),
+                    Padding(
+                      padding: const EdgeInsets.all(24),
                       child: _buildLoginForm(),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(flex: 5, child: _buildBrandPanel(compact: false)),
+                Expanded(
+                  flex: 6,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 48,
+                        vertical: 32,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: _buildLoginForm(),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

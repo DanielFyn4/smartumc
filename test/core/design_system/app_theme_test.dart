@@ -23,6 +23,23 @@ void main() {
     expect(theme.colorScheme.surface, AppColors.darkSurface);
   });
 
+  test(
+    'webPortal theme pairs Inter body/table typography with PlusJakartaSans headings',
+    () {
+      final theme = AppTheme.webPortal;
+
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
+      expect(theme.textTheme.titleMedium?.fontFamily, 'Inter');
+      expect(theme.textTheme.headlineMedium?.fontFamily, 'PlusJakartaSans');
+      expect(theme.textTheme.titleLarge?.fontFamily, 'PlusJakartaSans');
+      expect(theme.dataTableTheme.dataTextStyle?.fontFamily, 'Inter');
+      expect(
+        theme.dataTableTheme.dataTextStyle?.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+      );
+    },
+  );
+
   test('ShadThemeData tokens match SmartUMC light and dark palettes', () {
     expect(AppTheme.shadLight.brightness, Brightness.light);
     expect(AppTheme.shadLight.colorScheme.background, AppColors.background);
