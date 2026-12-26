@@ -14,6 +14,7 @@ import '../admin/admin_form_modal.dart';
 import '../student/portal/student_portal_repository.dart';
 import 'lecturer_attendance_models.dart';
 import 'lecturer_attendance_repository.dart';
+import 'lecturer_grading_view.dart';
 import 'lecturer_student_roster_view.dart';
 import 'lecturer_support_view.dart';
 import 'lecturer_views.dart';
@@ -56,7 +57,11 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     ('Class Schedule', LucideIcons.calendarDays),
     ('My Profile', LucideIcons.userRound),
     ('Help & Support', LucideIcons.lifeBuoy),
+    ('Grading', LucideIcons.award),
   ];
+
+  // Logical sidebar visual order while keeping existing nav indices stable.
+  static const _sidebarOrder = <int>[0, 1, 2, 8, 3, 4, 5, 6, 7];
 
   late final LecturerAttendanceRepository _attendanceRepo =
       widget.attendanceRepository ?? FirebaseLecturerAttendanceRepository();
@@ -104,6 +109,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   LecturerSessionSummary? _selectedSession;
   final Map<String, LecturerSessionAttendanceDetail> _rosterCache = {};
   final Map<String, List<LecturerOfferingStudent>> _offeringStudentsCache = {};
+  final Map<String, List<LecturerCourseGrade>> _courseGradesCache = {};
   final Set<String> _updatingStudentUids = {};
 
   bool _loading = true;
@@ -198,6 +204,20 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
                 .then((students) {
                   if (mounted) {
                     setState(() => _offeringStudentsCache[o.id] = students);
+                  }
+                })
+                .catchError((_) {}),
+          ),
+        ),
+      );
+      unawaited(
+        Future.wait(
+          offerings.map(
+            (o) => _attendanceRepo
+                .listCourseResults(o.id)
+                .then((grades) {
+                  if (mounted) {
+                    setState(() => _courseGradesCache[o.id] = grades);
                   }
                 })
                 .catchError((_) {}),
@@ -662,6 +682,56 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     }
   }
 
+  Future<void> _saveStudentGrade({
+    required String studentUid,
+    required String grade,
+    required String status,
+  }) async {
+    final offering = _selectedOffering;
+    if (offering == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final saved = await _attendanceRepo.upsertCourseResult(
+        courseOfferingId: offering.id,
+        studentUid: studentUid,
+        grade: grade,
+        status: status,
+      );
+      if (!mounted) return;
+      final current = List<LecturerCourseGrade>.from(
+        _courseGradesCache[offering.id] ?? const [],
+      );
+      final idx = current.indexWhere((g) => g.studentUid == studentUid);
+      if (idx >= 0) {
+        current[idx] = saved;
+      } else {
+        current.add(saved);
+      }
+      setState(() {
+        _courseGradesCache[offering.id] = current;
+        _busy = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Saved grade $grade (${status == 'published' ? 'Published' : 'Draft'}).',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Unable to save grade: $e';
+        _busy = false;
+      });
+    }
+  }
+
   void _selectOfferingForSection(CourseOffering offering, int targetSection) {
     final sessions = _allSessions
         .where((s) => s.courseOfferingId == offering.id)
@@ -900,7 +970,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
                     ),
                   ),
                 ),
-                for (var i = 0; i < _navItems.length; i++)
+                for (final i in _sidebarOrder)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: AnimatedContainer(
@@ -1182,6 +1252,33 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
       7 => LecturerSupportView(
         user: widget.user,
         portalRepository: _portalRepo,
+      ),
+      8 => LecturerGradingView(
+        offerings: _offerings,
+        selectedOffering: _selectedOffering,
+        offeringStudents: _selectedOffering != null
+            ? (_offeringStudentsCache[_selectedOffering!.id] ?? const [])
+            : const [],
+        courseGrades: _selectedOffering != null
+            ? (_courseGradesCache[_selectedOffering!.id] ?? const [])
+            : const [],
+        busy: _busy,
+        onSelectOffering: (off) {
+          _selectOfferingForSection(off, 8);
+          if (!_courseGradesCache.containsKey(off.id)) {
+            unawaited(
+              _attendanceRepo
+                  .listCourseResults(off.id)
+                  .then((grades) {
+                    if (mounted) {
+                      setState(() => _courseGradesCache[off.id] = grades);
+                    }
+                  })
+                  .catchError((_) {}),
+            );
+          }
+        },
+        onSaveGrade: _saveStudentGrade,
       ),
       _ => const SizedBox.shrink(),
     };

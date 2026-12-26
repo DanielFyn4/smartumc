@@ -4,8 +4,21 @@ import 'package:smartumc/core/academics/academic_models.dart';
 import 'package:smartumc/core/academics/academic_repository.dart';
 import 'package:smartumc/core/design_system/app_theme.dart';
 import 'package:smartumc/features/student/demo/debug_student_demo.dart';
+import 'package:smartumc/features/student/portal/student_portal_models.dart';
+import 'package:smartumc/features/student/portal/student_portal_repository.dart';
 import 'package:smartumc/features/student/screens/student_screens.dart';
 import 'package:smartumc/features/student/student_application.dart';
+
+class _FakeResultsPortalRepo extends EmptyStudentPortalRepository {
+  const _FakeResultsPortalRepo(this.results);
+
+  final List<StudentAcademicResult> results;
+
+  @override
+  Stream<List<StudentAcademicResult>> watchPublishedResults(
+    String studentUid,
+  ) => Stream.value(results);
+}
 
 class _FakeAcademicRepository implements AcademicRepository {
   _FakeAcademicRepository(this.entries);
@@ -133,6 +146,38 @@ void main() {
     expect(find.text('Results unavailable'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'AcademicProgressScreen shows Green (>=3.50), Yellow (2.00-3.49), and Red (<=1.99) GPA indicators',
+    (tester) async {
+      Future<void> checkStanding(double gp, String grade, String label) async {
+        final repo = _FakeResultsPortalRepo([
+          StudentAcademicResult(
+            id: 'r-1',
+            semesterId: 'DIT-2026-2027-S1',
+            academicSession: '2026/2027',
+            courseId: 'DKT2043',
+            courseCode: 'DKT2043',
+            courseName: 'Database Systems',
+            creditHours: 3,
+            grade: grade,
+            gradePoint: gp,
+          ),
+        ]);
+        await pumpScreen(
+          tester,
+          AcademicProgressScreen(studentUid: 'stu-1', repository: repo),
+        );
+        expect(find.byKey(const ValueKey('student-gpa-indicator')), findsOneWidget);
+        expect(find.byKey(const ValueKey('student-cgpa-indicator')), findsOneWidget);
+        expect(find.text(label), findsNWidgets(2));
+      }
+
+      await checkStanding(3.70, 'A-', 'Excellent');
+      await checkStanding(2.70, 'B-', 'Good Standing');
+      await checkStanding(1.70, 'C-', 'Needs Improvement');
+    },
+  );
 
   testWidgets('AcademicCalendarScreen navigates months cleanly', (
     tester,

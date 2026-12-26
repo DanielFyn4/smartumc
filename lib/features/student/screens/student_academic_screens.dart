@@ -511,6 +511,10 @@ class AcademicProgressScreen extends StatelessWidget {
         : 'Current semester · 2026/2027';
     final progressRatio = hasGrades ? (summary.cgpa! / 4.0).clamp(0.0, 1.0) : 0.0;
 
+    final isDark = AppColors.isDark(context);
+    final gpaStyle = _gpaIndicatorStyle(summary.latestSemesterGpa, isDark, muted);
+    final cgpaStyle = _gpaIndicatorStyle(summary.cgpa, isDark, muted);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, 104),
       child: Column(
@@ -522,6 +526,7 @@ class AcademicProgressScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: StudentCard(
+                  key: const ValueKey('student-gpa-card'),
                   color: AppColors.paleSurfaceOf(context),
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: Column(
@@ -539,16 +544,22 @@ class AcademicProgressScreen extends StatelessWidget {
                       Text(
                         gpaLabel,
                         style: TextStyle(
-                          color: hasGrades ? accent : muted,
+                          color: hasGrades ? gpaStyle.foreground : muted,
                           fontSize: 30,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        hasGrades ? 'Published results' : 'Unavailable',
-                        style: TextStyle(color: muted, fontSize: 12),
-                      ),
+                      const SizedBox(height: 6),
+                      if (hasGrades)
+                        _GpaStandingBadge(
+                          key: const ValueKey('student-gpa-indicator'),
+                          style: gpaStyle,
+                        )
+                      else
+                        Text(
+                          'Unavailable',
+                          style: TextStyle(color: muted, fontSize: 12),
+                        ),
                     ],
                   ),
                 ),
@@ -556,6 +567,7 @@ class AcademicProgressScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: StudentCard(
+                  key: const ValueKey('student-cgpa-card'),
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,18 +584,23 @@ class AcademicProgressScreen extends StatelessWidget {
                       Text(
                         cgpaLabel,
                         style: TextStyle(
-                          color: hasGrades ? ink : muted,
+                          color: hasGrades ? cgpaStyle.foreground : muted,
                           fontSize: 30,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        hasGrades
-                            ? '${summary.totalCredits} credit hrs'
-                            : 'Unavailable',
-                        style: TextStyle(color: muted, fontSize: 12),
-                      ),
+                      const SizedBox(height: 6),
+                      if (hasGrades)
+                        _GpaStandingBadge(
+                          key: const ValueKey('student-cgpa-indicator'),
+                          style: cgpaStyle,
+                          subtitle: '${summary.totalCredits} cr',
+                        )
+                      else
+                        Text(
+                          'Unavailable',
+                          style: TextStyle(color: muted, fontSize: 12),
+                        ),
                     ],
                   ),
                 ),
@@ -1681,4 +1698,121 @@ String _formatWeekRange(DateTime start, DateTime end) {
     return '${start.day}–${end.day} ${_monthNames[end.month - 1]} ${end.year}';
   }
   return '${start.day} ${_shortMonthNames[start.month - 1]}–${end.day} ${_shortMonthNames[end.month - 1]} ${end.year}';
+}
+
+class _GpaIndicatorStyle {
+  const _GpaIndicatorStyle({
+    required this.foreground,
+    required this.background,
+    required this.dotColor,
+    required this.label,
+  });
+
+  final Color foreground;
+  final Color background;
+  final Color dotColor;
+  final String label;
+}
+
+/// Maps GPA / CGPA standing to Green (>= 3.50), Yellow (2.00 - 3.49), or
+/// Red (<= 1.99) indicators for both light and dark modes.
+_GpaIndicatorStyle _gpaIndicatorStyle(
+  double? value,
+  bool isDark,
+  Color muted,
+) {
+  if (value == null) {
+    return _GpaIndicatorStyle(
+      foreground: muted,
+      background: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+      dotColor: muted,
+      label: 'Unavailable',
+    );
+  }
+  if (value >= 3.50) {
+    return _GpaIndicatorStyle(
+      foreground: isDark ? const Color(0xFF34D399) : const Color(0xFF15803D),
+      background: isDark ? const Color(0xFF0F291E) : const Color(0xFFDCFCE7),
+      dotColor: isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A),
+      label: 'Excellent',
+    );
+  }
+  if (value >= 2.00) {
+    return _GpaIndicatorStyle(
+      foreground: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+      background: isDark ? const Color(0xFF2B2110) : const Color(0xFFFEF3C7),
+      dotColor: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+      label: 'Good Standing',
+    );
+  }
+  return _GpaIndicatorStyle(
+    foreground: isDark ? const Color(0xFFF87171) : const Color(0xFFB91C1C),
+    background: isDark ? const Color(0xFF2F1518) : const Color(0xFFFEE2E2),
+    dotColor: isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626),
+    label: 'Needs Improvement',
+  );
+}
+
+class _GpaStandingBadge extends StatelessWidget {
+  const _GpaStandingBadge({
+    required this.style,
+    this.subtitle,
+    super.key,
+  });
+
+  final _GpaIndicatorStyle style;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: style.background,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: style.dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  style.label,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: style.foreground,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (subtitle != null)
+          Text(
+            subtitle!,
+            style: TextStyle(
+              color: AppColors.mutedOf(context),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+      ],
+    );
+  }
 }

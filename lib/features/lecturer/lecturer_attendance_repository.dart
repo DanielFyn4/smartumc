@@ -25,6 +25,13 @@ abstract interface class LecturerAttendanceRepository {
     String? note,
   });
   Future<LecturerQrTokenResult> getAttendanceQr(String sessionId);
+  Future<List<LecturerCourseGrade>> listCourseResults(String courseOfferingId);
+  Future<LecturerCourseGrade> upsertCourseResult({
+    required String courseOfferingId,
+    required String studentUid,
+    required String grade,
+    required String status,
+  });
 }
 
 class FirebaseLecturerAttendanceRepository
@@ -158,5 +165,36 @@ class FirebaseLecturerAttendanceRepository
       token: (map['token'] as String?) ?? '',
       validUntilMs: (map['validUntil'] as num?)?.toInt(),
     );
+  }
+
+  @override
+  Future<List<LecturerCourseGrade>> listCourseResults(
+    String courseOfferingId,
+  ) async {
+    final map = await _call('listLecturerCourseResults', {
+      'courseOfferingId': courseOfferingId,
+    });
+    final list = map['results'];
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((m) => LecturerCourseGrade.fromMap(Map<String, dynamic>.from(m)))
+        .toList();
+  }
+
+  @override
+  Future<LecturerCourseGrade> upsertCourseResult({
+    required String courseOfferingId,
+    required String studentUid,
+    required String grade,
+    required String status,
+  }) async {
+    final map = await _call('upsertLecturerAcademicResult', {
+      'courseOfferingId': courseOfferingId,
+      'studentUid': studentUid,
+      'grade': grade,
+      'status': status,
+    });
+    return LecturerCourseGrade.fromMap(map);
   }
 }

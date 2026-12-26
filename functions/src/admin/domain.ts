@@ -451,6 +451,35 @@ export function academicResultDocumentId(semesterId: string, courseId: string, s
   return `${requiredId(semesterId, 'semesterId')}_${requiredId(courseId, 'courseId')}_${requiredId(studentUid, 'studentUid')}`;
 }
 
+export const UNIVERSITY_GRADE_POINTS: Record<string, number> = {
+  A: 4.0,
+  'A-': 3.7,
+  'B+': 3.3,
+  B: 3.0,
+  'B-': 2.7,
+  'C+': 2.3,
+  C: 2.0,
+  'C-': 1.7,
+  'D+': 1.3,
+  D: 1.0,
+  F: 0.0,
+};
+
+export function validateLecturerAcademicResultInput(raw: unknown) {
+  const data = asObject(raw, 'lecturerAcademicResult');
+  const courseOfferingId = requiredId(data.courseOfferingId, 'courseOfferingId');
+  const studentUid = requiredId(data.studentUid, 'studentUid');
+  const grade = requiredText(data.grade, 'grade', 8).toUpperCase();
+  if (!(grade in UNIVERSITY_GRADE_POINTS)) {
+    return invalid(
+      `grade must be one of: ${Object.keys(UNIVERSITY_GRADE_POINTS).join(', ')}.`,
+    );
+  }
+  const gradePoint = UNIVERSITY_GRADE_POINTS[grade];
+  const status = oneOf(data.status, RESULT_STATUSES, 'status', 'published');
+  return { courseOfferingId, studentUid, grade, gradePoint, status };
+}
+
 export function validateAcademicResultInput(raw: unknown) {
   const data = asObject(raw, 'academicResult');
   const studentUid = requiredId(data.studentUid, 'studentUid');
@@ -488,7 +517,6 @@ const DELETABLE_PORTAL_ENTITIES = [
   'courseOffering',
   'bulletin',
   'calendarEvent',
-  'academicResult',
 ] as const;
 
 export type DeletablePortalEntity = (typeof DELETABLE_PORTAL_ENTITIES)[number];
@@ -506,7 +534,6 @@ export function validateDeletePortalRecordInput(raw: unknown): {
     courseOffering: 'courseOfferings',
     bulletin: 'bulletins',
     calendarEvent: 'calendarEvents',
-    academicResult: 'academicResults',
   };
   return {
     entityType,

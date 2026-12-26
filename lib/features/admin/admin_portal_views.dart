@@ -35,6 +35,7 @@ class AdminPortalSectionView extends StatefulWidget {
 
 class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   final _searchCtrl = TextEditingController();
+  String _resultsCourseFilter = 'all';
 
   AdminRepository get repository => widget.repository;
   AdminPortalCatalog get catalog => widget.catalog;
@@ -69,6 +70,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sectionIndex != widget.sectionIndex) {
       _searchCtrl.clear();
+      _resultsCourseFilter = 'all';
     }
     if (!identical(oldWidget.students, widget.students) ||
         !identical(oldWidget.lecturers, widget.lecturers) ||
@@ -280,8 +282,8 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   Widget _sectionHeader({
     required String title,
     required String subtitle,
-    required String ctaLabel,
-    required VoidCallback onCta,
+    String? ctaLabel,
+    VoidCallback? onCta,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -307,12 +309,14 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
             ],
           ),
         ),
-        const SizedBox(width: 16),
-        FilledButton(
-          onPressed: onCta,
-          style: adminPrimaryButtonStyle(),
-          child: Text(ctaLabel),
-        ),
+        if (ctaLabel != null && onCta != null) ...[
+          const SizedBox(width: 16),
+          FilledButton(
+            onPressed: onCta,
+            style: adminPrimaryButtonStyle(),
+            child: Text(ctaLabel),
+          ),
+        ],
       ],
     );
   }
@@ -897,38 +901,100 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   }
 
   Widget _buildResults(BuildContext context) {
-    final filtered = _query.isEmpty
-        ? catalog.academicResults
-        : catalog.academicResults.where((r) {
-            final uid = r['studentUid'] as String?;
-            final hay = [
-              _studentPrimaryLabel(uid),
-              _studentMatricLabel(uid),
-              r['courseCode'],
-              r['courseName'],
-              r['semesterId'],
-              r['grade'],
-            ].whereType<String>().join(' ').toLowerCase();
-            return hay.contains(_query);
-          }).toList();
+    final courseOptions = <PortalDropdownOption<String>>[
+      const PortalDropdownOption(value: 'all', label: 'All Courses'),
+      for (final c in catalog.courses)
+        PortalDropdownOption(
+          value: (c['id'] as String?) ?? '',
+          label: _courseReadableLabel(c['id'] as String?),
+        ),
+    ];
+    final validCourseIds = courseOptions.map((o) => o.value).toSet();
+    final activeCourseFilter = validCourseIds.contains(_resultsCourseFilter)
+        ? _resultsCourseFilter
+        : 'all';
+
+    final filtered = catalog.academicResults.where((r) {
+      if (activeCourseFilter != 'all' &&
+          (r['courseId'] as String?) != activeCourseFilter) {
+        return false;
+      }
+      if (_query.isEmpty) return true;
+      final uid = r['studentUid'] as String?;
+      final hay = [
+        _studentPrimaryLabel(uid),
+        _studentMatricLabel(uid),
+        r['courseCode'],
+        r['courseName'],
+        r['semesterId'],
+        r['grade'],
+        r['gradedByName'],
+      ].whereType<String>().join(' ').toLowerCase();
+      return hay.contains(_query);
+    }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionHeader(
           title: 'Academic Results',
-          subtitle: 'Review and publish semester grades and grade points.',
-          ctaLabel: '+ Add Result',
-          onCta: () => _openAddResultDialog(context),
+          subtitle:
+              'Read-only overview of course grades submitted by assigned lecturers.',
         ),
         const SizedBox(height: 20),
-        _searchBar('Search results by student name, matric no, or course...'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: adminSurfaceCard(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 360,
+                  child: TextField(
+                    controller: _searchCtrl,
+                    decoration: adminInputDecoration(
+                      hintText:
+                          'Search results by student name, matric no, or course...',
+                      prefixIcon: const Icon(LucideIcons.search, size: 19),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              onPressed: () => setState(_searchCtrl.clear),
+                              icon: const Icon(LucideIcons.x, size: 17),
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                SizedBox(
+                  width: 300,
+                  child: PortalDropdownField<String>(
+                    key: const ValueKey('admin-results-course-filter'),
+                    value: activeCourseFilter,
+                    options: courseOptions,
+                    onChanged: (v) =>
+                        setState(() => _resultsCourseFilter = v ?? 'all'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         adminSurfaceCard(
           padding: EdgeInsets.zero,
           child: filtered.isEmpty
               ? const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('No academic results found.'),
+                  padding: EdgeInsets.all(28),
+                  child: Center(
+                    child: Text(
+                      'No grades have been submitted yet. Lecturers will record grades once coursework and assessments are marked.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.slate, fontSize: 14),
+                    ),
+                  ),
                 )
               : adminFullWidthTable(
                   columns: const [
@@ -937,56 +1003,74 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                     DataColumn(label: Text('Semester')),
                     DataColumn(label: Text('Grade')),
                     DataColumn(label: Text('GPA')),
+                    DataColumn(label: Text('Graded By')),
                     DataColumn(label: Text('Status')),
-                    DataColumn(label: Text('Actions')),
                   ],
                   rows: filtered.map((r) {
-                    final id = r['id'] as String;
                     final courseLabel =
                         (r['courseCode'] as String?) != null &&
                             (r['courseName'] as String?) != null
                         ? '${r['courseCode']} · ${r['courseName']}'
                         : (r['courseName'] as String?) ??
                               _courseReadableLabel(r['courseId'] as String?);
+                    final gp = (r['gradePoint'] as num?)?.toDouble();
+                    final (gpBg, gpFg) = gp == null
+                        ? (const Color(0xFFF1F5F9), AppColors.slate)
+                        : gp >= 3.50
+                        ? (const Color(0xFFECFDF5), const Color(0xFF047857))
+                        : gp >= 2.00
+                        ? (const Color(0xFFFFFBEB), const Color(0xFFB45309))
+                        : (const Color(0xFFFEF2F2), const Color(0xFFB91C1C));
+                    final gradedBy =
+                        (r['gradedByName'] as String?)?.trim().isNotEmpty ==
+                            true
+                        ? r['gradedByName'] as String
+                        : 'Assigned Lecturer';
                     return DataRow(
                       cells: [
                         DataCell(_studentCell(r['studentUid'] as String?)),
                         DataCell(Text(courseLabel)),
                         DataCell(Text((r['semesterId'] as String?) ?? '-')),
                         DataCell(
-                          Text(
-                            (r['grade'] as String?) ?? '-',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: gpBg,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              (r['grade'] as String?) ?? '-',
+                              style: TextStyle(
+                                color: gpFg,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                              ),
+                            ),
                           ),
                         ),
-                        DataCell(Text('${r['gradePoint'] ?? '-'}')),
+                        DataCell(
+                          Text(
+                            gp != null ? gp.toStringAsFixed(2) : '-',
+                            style: TextStyle(
+                              color: gpFg,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            gradedBy,
+                            style: const TextStyle(
+                              color: AppColors.slate,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
                         DataCell(
                           adminStatusBadge((r['status'] as String?) ?? 'draft'),
-                        ),
-                        DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    _openAddResultDialog(context, existing: r),
-                                child: const Text('Edit'),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFB91C1C),
-                                ),
-                                onPressed: () => _confirmDeleteRecord(
-                                  context: context,
-                                  entityType: 'academicResult',
-                                  recordId: id,
-                                  displayLabel:
-                                      '${_studentPrimaryLabel(r['studentUid'] as String?)} · $courseLabel',
-                                ),
-                                child: const Text('Delete'),
-                              ),
-                            ],
-                          ),
                         ),
                       ],
                     );
@@ -1951,160 +2035,5 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     titleCtrl.dispose();
     startCtrl.dispose();
     endCtrl.dispose();
-  }
-
-  Future<void> _openAddResultDialog(
-    BuildContext context, {
-    Map<String, dynamic>? existing,
-  }) async {
-    if (students.isEmpty ||
-        catalog.courses.isEmpty ||
-        catalog.semesters.isEmpty) {
-      return;
-    }
-    final isEdit = existing != null;
-    final validStu = students.map((s) => s.uid).toSet();
-    final validCourse = catalog.courses.map((c) => c['id'] as String).toSet();
-    final validSem = catalog.semesters.map((s) => s['id'] as String).toSet();
-
-    var studentUid = validStu.contains(existing?['studentUid'])
-        ? existing!['studentUid'] as String
-        : students.first.uid;
-    var courseId = validCourse.contains(existing?['courseId'])
-        ? existing!['courseId'] as String
-        : catalog.courses.first['id'] as String;
-    var semesterId = validSem.contains(existing?['semesterId'])
-        ? existing!['semesterId'] as String
-        : catalog.semesters.first['id'] as String;
-    final gradeCtrl = TextEditingController(
-      text: (existing?['grade'] as String?) ?? 'A',
-    );
-    final gpaCtrl = TextEditingController(
-      text: existing?['gradePoint'] != null
-          ? '${existing!['gradePoint']}'
-          : '4.00',
-    );
-    final ok = await showAdminFormModal<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AdminFormModal(
-          title: isEdit ? 'Edit Academic Result' : 'Record Academic Result',
-          subtitle:
-              'Publish or update an official course grade and grade point for a student.',
-          icon: LucideIcons.chartColumn,
-          primaryLabel: isEdit ? 'Save Changes' : 'Publish Result',
-          onSubmit: () => Navigator.pop(ctx, true),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AdminLabeledField(
-                label: 'Student',
-                requiredField: true,
-                child: DropdownButtonFormField<String>(
-                  initialValue: studentUid,
-                  isExpanded: true,
-                  decoration: adminInputDecoration(),
-                  items: students
-                      .map(
-                        (s) => DropdownMenuItem(
-                          value: s.uid,
-                          child: Text(
-                            s.displayName,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) =>
-                      setLocal(() => studentUid = v ?? studentUid),
-                ),
-              ),
-              const SizedBox(height: 16),
-              AdminModalRow(
-                left: AdminLabeledField(
-                  label: 'Course',
-                  requiredField: true,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: courseId,
-                    isExpanded: true,
-                    decoration: adminInputDecoration(),
-                    items: catalog.courses
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c['id'] as String,
-                            child: Text(
-                              (c['courseName'] as String?) ?? c['id'] as String,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setLocal(() => courseId = v ?? courseId),
-                  ),
-                ),
-                right: AdminLabeledField(
-                  label: 'Semester',
-                  requiredField: true,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: semesterId,
-                    isExpanded: true,
-                    decoration: adminInputDecoration(),
-                    items: catalog.semesters
-                        .map(
-                          (s) => DropdownMenuItem(
-                            value: s['id'] as String,
-                            child: Text(
-                              (s['displayName'] as String?) ??
-                                  s['id'] as String,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) =>
-                        setLocal(() => semesterId = v ?? semesterId),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              AdminModalRow(
-                left: AdminLabeledField(
-                  label: 'Grade',
-                  requiredField: true,
-                  child: TextField(
-                    controller: gradeCtrl,
-                    decoration: adminInputDecoration(hintText: 'e.g. A, B+'),
-                  ),
-                ),
-                right: AdminLabeledField(
-                  label: 'Grade Point (0.00 - 4.00)',
-                  requiredField: true,
-                  child: TextField(
-                    controller: gpaCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: adminInputDecoration(hintText: 'e.g. 4.00'),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (ok == true) {
-      await repository.upsertAcademicResult({
-        'studentUid': studentUid,
-        'courseId': courseId,
-        'semesterId': semesterId,
-        'grade': gradeCtrl.text.trim(),
-        'gradePoint': double.tryParse(gpaCtrl.text.trim()) ?? 4.0,
-        'status': 'published',
-      });
-      await onRefresh();
-    }
-    gradeCtrl.dispose();
-    gpaCtrl.dispose();
   }
 }

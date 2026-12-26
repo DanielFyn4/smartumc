@@ -378,6 +378,33 @@ class _StubLecturerAttendanceRepo implements LecturerAttendanceRepository {
     sessionStatus = 'closed';
   }
 
+  final List<LecturerCourseGrade> grades = [];
+
+  @override
+  Future<List<LecturerCourseGrade>> listCourseResults(
+    String courseOfferingId,
+  ) async => List<LecturerCourseGrade>.from(grades);
+
+  @override
+  Future<LecturerCourseGrade> upsertCourseResult({
+    required String courseOfferingId,
+    required String studentUid,
+    required String grade,
+    required String status,
+  }) async {
+    final gp = grade == 'A' ? 4.0 : 3.0;
+    final saved = LecturerCourseGrade(
+      studentUid: studentUid,
+      grade: grade,
+      gradePoint: gp,
+      status: status,
+      gradedByName: 'Dr. Amir Hassan',
+    );
+    grades.removeWhere((g) => g.studentUid == studentUid);
+    grades.add(saved);
+    return saved;
+  }
+
   @override
   Future<LecturerQrTokenResult> getAttendanceQr(String sessionId) async =>
       const LecturerQrTokenResult(sessionId: 'sess-1', mode: 'dynamic', token: 'tok');
@@ -465,6 +492,12 @@ void main() {
       find.text('ITC1013 · Programming Fundamentals (G01)'),
       findsOneWidget,
     );
+
+    // Academic Results is read-only for Admin with a Course dropdown filter
+    await tester.tap(find.byKey(const ValueKey('admin-nav-5')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('admin-results-course-filter')), findsOneWidget);
+    expect(find.text('+ Add Result'), findsNothing);
 
     // Support Tickets section (restored for Admin & Super Admin)
     await tester.tap(find.byKey(const ValueKey('admin-nav-9')));
@@ -580,5 +613,17 @@ void main() {
     expect(find.text('Help & Technical Support'), findsOneWidget);
     expect(find.text('File a Support Ticket'), findsOneWidget);
     expect(find.text('My Submitted Tickets'), findsOneWidget);
+
+    // Academic Grading screen (Lecturer-owned grading)
+    await tester.tap(find.byKey(const ValueKey('lecturer-nav-8')));
+    await tester.pumpAndSettle();
+    expect(find.text('Academic Grading'), findsOneWidget);
+    expect(find.text('Not graded'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('grade-student-stu-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Grade'));
+    await tester.pumpAndSettle();
+    expect(attendanceRepo.grades.length, 1);
+    expect(attendanceRepo.grades.first.grade, 'A');
   });
 }

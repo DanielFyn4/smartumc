@@ -8,12 +8,12 @@ import {
   AdminDomainError,
   academicResultDocumentId,
   detectScheduleConflicts,
-  validateAcademicResultInput,
   validateBulletinInput,
   validateCalendarEventInput,
   validateCourseInput,
   validateCourseOfferingInput,
   validateDeletePortalRecordInput,
+  validateLecturerAcademicResultInput,
   validateSupportTicketInput,
   validateUpdateSupportTicketInput,
 } from './domain';
@@ -381,14 +381,105 @@ export const upsertCalendarEvent = onCall(async (request) => {
 
 export const upsertAcademicResult = onCall(async (request) => {
   try {
-    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
-    const input = validateAcademicResultInput(request.data);
+    await requireActiveIdentity(request, ADMIN_ROLES);
+    throw new HttpsError(
+      'permission-denied',
+      'Academic grades are managed exclusively by the assigned course lecturer. Administrators have read-only access.',
+    );
+  } catch (error) {
+    return rethrow(error);
+  }
+});
 
-    const [studentDoc, semesterDoc, courseDoc] = await Promise.all([
+export const listLecturerCourseResults = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, ['lecturer']);
+    const raw =
+      request.data && typeof request.data === 'object' && !Array.isArray(request.data)
+        ? (request.data as Record<string, unknown>)
+        : {};
+    const courseOfferingId =
+      typeof raw.courseOfferingId === 'string' ? raw.courseOfferingId.trim() : '';
+    if (!courseOfferingId) {
+      throw new HttpsError('invalid-argument', 'courseOfferingId is required.');
+    }
+
+    const offeringSnap = await firestore.collection('courseOfferings').doc(courseOfferingId).get();
+    if (!offeringSnap.exists) {
+      throw new HttpsError('not-found', 'Course offering was not found.');
+    }
+    const offering = offeringSnap.data()!;
+    if (offering.lecturerUid !== caller.uid) {
+      throw new HttpsError(
+        'permission-denied',
+        'You can only view grades for courses assigned to you.',
+      );
+    }
+
+    const snap = await firestore
+      .collection('academicResults')
+      .where('semesterId', '==', offering.semesterId)
+      .where('courseId', '==', offering.courseId)
+      .get();
+
+    const results = snap.docs.map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        studentUid: d.studentUid ?? '',
+        semesterId: d.semesterId ?? offering.semesterId,
+        courseId: d.courseId ?? offering.courseId,
+        courseOfferingId: d.courseOfferingId ?? courseOfferingId,
+        grade: d.grade ?? '',
+        gradePoint: typeof d.gradePoint === 'number' ? d.gradePoint : 0,
+        status: d.status ?? 'draft',
+        gradedByName: d.gradedByName ?? null,
+      };
+    });
+
+    return { courseOfferingId, results };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const upsertLecturerAcademicResult = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, ['lecturer']);
+    const input = validateLecturerAcademicResultInput(request.data);
+
+    const offeringSnap = await firestore
+      .collection('courseOfferings')
+      .doc(input.courseOfferingId)
+      .get();
+    if (!offeringSnap.exists) {
+      throw new HttpsError('not-found', 'Course offering was not found.');
+    }
+    const offering = offeringSnap.data()!;
+    if (offering.lecturerUid !== caller.uid) {
+      throw new HttpsError(
+        'permission-denied',
+        'You can only grade students in courses assigned to you.',
+      );
+    }
+
+    const semesterId = String(offering.semesterId ?? '');
+    const courseId = String(offering.courseId ?? '');
+    const enrollmentId = `${input.courseOfferingId}_${input.studentUid}`;
+
+    const [enrollmentSnap, studentDoc, semesterDoc, courseDoc] = await Promise.all([
+      firestore.collection('enrollments').doc(enrollmentId).get(),
       firestore.collection('users').doc(input.studentUid).get(),
-      firestore.collection('semesters').doc(input.semesterId).get(),
-      firestore.collection('courses').doc(input.courseId).get(),
+      firestore.collection('semesters').doc(semesterId).get(),
+      firestore.collection('courses').doc(courseId).get(),
     ]);
+
+    if (!enrollmentSnap.exists || enrollmentSnap.data()?.status !== 'enrolled') {
+      throw new HttpsError(
+        'failed-precondition',
+        'Student is not actively enrolled in this course offering.',
+      );
+    }
     if (!studentDoc.exists || studentDoc.data()?.role !== 'student') {
       throw new HttpsError('not-found', 'Student account was not found.');
     }
@@ -397,7 +488,17 @@ export const upsertAcademicResult = onCall(async (request) => {
 
     const course = courseDoc.data()!;
     const semester = semesterDoc.data()!;
-    const resultId = academicResultDocumentId(input.semesterId, input.courseId, input.studentUid);
+    const student = studentDoc.data()!;
+    const studentName =
+      typeof student.displayName === 'string' && student.displayName.trim()
+        ? student.displayName.trim()
+        : input.studentUid;
+    const lecturerName =
+      typeof caller.profile.displayName === 'string' && caller.profile.displayName.trim()
+        ? caller.profile.displayName.trim()
+        : caller.uid;
+
+    const resultId = academicResultDocumentId(semesterId, courseId, input.studentUid);
     const ref = firestore.collection('academicResults').doc(resultId);
     const existing = await ref.get();
     const now = FieldValue.serverTimestamp();
@@ -405,15 +506,18 @@ export const upsertAcademicResult = onCall(async (request) => {
     await ref.set(
       {
         studentUid: input.studentUid,
-        semesterId: input.semesterId,
+        semesterId,
         academicSession: semester.academicSession ?? '2026/2027',
-        courseId: input.courseId,
+        courseId,
+        courseOfferingId: input.courseOfferingId,
         courseCode: course.courseCode ?? null,
-        courseName: course.courseName ?? input.courseId,
+        courseName: course.courseName ?? courseId,
         creditHours: course.creditHours ?? null,
         grade: input.grade,
         gradePoint: input.gradePoint,
         status: input.status,
+        gradedByUid: caller.uid,
+        gradedByName: lecturerName,
         updatedByUid: caller.uid,
         dataClassification: 'synthetic_demo',
         ...(existing.exists ? {} : { createdAt: now }),
@@ -424,11 +528,20 @@ export const upsertAcademicResult = onCall(async (request) => {
 
     await recordAuditLog(caller, {
       action: 'upsert_academic_result',
+      category: 'academics',
       targetType: 'academicResult',
       targetId: resultId,
-      summary: `Recorded grade ${input.grade} (${input.status}) for ${resultId}`,
+      summary: `Graded ${studentName} in ${course.courseCode ?? courseId}: ${input.grade} (${input.gradePoint.toFixed(2)}, ${input.status})`,
     });
-    return { resultId, status: input.status, created: !existing.exists };
+
+    return {
+      resultId,
+      studentUid: input.studentUid,
+      grade: input.grade,
+      gradePoint: input.gradePoint,
+      status: input.status,
+      gradedByName: lecturerName,
+    };
   } catch (error) {
     return rethrow(error);
   }

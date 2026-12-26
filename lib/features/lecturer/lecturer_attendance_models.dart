@@ -165,3 +165,29 @@ class LecturerQrTokenResult {
   final String token;
   final int? validUntilMs;
 }
+
+class LecturerCourseGrade {
+  const LecturerCourseGrade({
+    required this.studentUid,
+    required this.grade,
+    required this.gradePoint,
+    required this.status,
+    this.gradedByName,
+  });
+
+  final String studentUid;
+  final String grade;
+  final double gradePoint;
+  final String status;
+  final String? gradedByName;
+
+  factory LecturerCourseGrade.fromMap(Map<String, dynamic> map) {
+    return LecturerCourseGrade(
+      studentUid: (map['studentUid'] as String?) ?? '',
+      grade: (map['grade'] as String?) ?? '',
+      gradePoint: (map['gradePoint'] as num?)?.toDouble() ?? 0.0,
+      status: (map['status'] as String?) ?? 'draft',
+      gradedByName: map['gradedByName'] as String?,
+    );
+  }
+}
