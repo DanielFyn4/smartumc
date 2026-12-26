@@ -241,7 +241,14 @@ export function indicatorForSubmission(
 ): AttendanceIndicator {
   if (mode === 'online' || evidence.status === 'not_required') return null;
   if (evidence.status === 'captured') return 'green';
-  if (evidence.status === 'not_opened') return 'yellow';
+  if (
+    evidence.status === 'not_opened' ||
+    evidence.status === 'permission_denied' ||
+    evidence.status === 'unavailable' ||
+    evidence.status === 'unreliable'
+  ) {
+    return 'yellow';
+  }
   return null;
 }
 

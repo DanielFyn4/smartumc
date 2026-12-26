@@ -110,6 +110,30 @@ function sendJson(res: http.ServerResponse, statusCode: number, body: unknown): 
   res.end(JSON.stringify(body));
 }
 
+function decodeCallableValue(value: unknown): unknown {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(decodeCallableValue);
+  }
+  const obj = value as Record<string, unknown>;
+  const protoType = obj['@type'];
+  if (
+    (protoType === 'type.googleapis.com/google.protobuf.Int64Value' ||
+      protoType === 'type.googleapis.com/google.protobuf.UInt64Value') &&
+    (typeof obj.value === 'string' || typeof obj.value === 'number')
+  ) {
+    const parsed = Number(obj.value);
+    if (Number.isSafeInteger(parsed)) return parsed;
+  }
+  const decoded: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    decoded[k] = decodeCallableValue(v);
+  }
+  return decoded;
+}
+
 function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let totalBytes = 0;
@@ -197,7 +221,8 @@ export function createSmartUmcServer(options: {
 
     try {
       const body = await readJsonBody(req);
-      const data = Object.prototype.hasOwnProperty.call(body, 'data') ? body.data : body;
+      const rawData = Object.prototype.hasOwnProperty.call(body, 'data') ? body.data : body;
+      const data = decodeCallableValue(rawData);
 
       let authContext: { uid: string; token: Record<string, unknown> } | undefined;
       const authHeader = req.headers.authorization;

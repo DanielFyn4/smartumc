@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/academics/academic_models.dart';
 import '../../core/authentication/auth_user.dart';
@@ -49,18 +50,56 @@ String _weekdayName(int weekday) {
   };
 }
 
-String _formatCoords(Map<String, dynamic>? loc) {
-  if (loc == null) return '-';
+({double lat, double lng})? _extractCoords(Map<String, dynamic>? loc) {
+  if (loc == null) return null;
   final lat = loc['latitude'];
   final lng = loc['longitude'];
-  if (lat is num && lng is num) {
-    final ns = lat >= 0 ? 'N' : 'S';
-    final ew = lng >= 0 ? 'E' : 'W';
-    return '${lat.abs().toStringAsFixed(4)}°$ns, ${lng.abs().toStringAsFixed(4)}°$ew';
+  if (lat is num && lng is num && lat.isFinite && lng.isFinite) {
+    return (lat: lat.toDouble(), lng: lng.toDouble());
   }
-  final status = loc['status'];
-  if (status is String && status.trim().isNotEmpty) return status;
-  return '-';
+  return null;
+}
+
+String _formatLocationReason(Map<String, dynamic>? loc) {
+  final status = (loc?['status'] as String?)?.trim();
+  return switch (status) {
+    'permission_denied' => 'Location permission denied',
+    'not_opened' => 'GPS turned off',
+    'unavailable' => 'Location unavailable',
+    'unreliable' => 'GPS signal unreliable',
+    'not_required' => 'Online session',
+    'captured' => 'Location captured',
+    null || '' => '-',
+    _ => status,
+  };
+}
+
+String _formatCoords(Map<String, dynamic>? loc) {
+  final coords = _extractCoords(loc);
+  if (coords != null) {
+    final ns = coords.lat >= 0 ? 'N' : 'S';
+    final ew = coords.lng >= 0 ? 'E' : 'W';
+    return '${coords.lat.abs().toStringAsFixed(4)}°$ns, ${coords.lng.abs().toStringAsFixed(4)}°$ew';
+  }
+  return _formatLocationReason(loc);
+}
+
+Future<void> _openCoordinatesInMaps(
+  BuildContext context,
+  double lat,
+  double lng,
+) async {
+  final uri = Uri.parse(
+    'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+  );
+  final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!launched && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not open map link in a new tab.'),
+      ),
+    );
+  }
 }
 
 String _formatScanTime(String? isoOrTime) {
@@ -731,7 +770,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
               _DialogDetailRow('Coordinates', _formatCoords(loc)),
               _DialogDetailRow(
                 'Evidence Status',
-                (loc?['status'] as String?) ?? 'Not available',
+                _formatLocationReason(loc),
               ),
               if (loc?['accuracyMeters'] != null)
                 _DialogDetailRow(
@@ -747,6 +786,14 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
           ),
         ),
         actions: [
+          if (_extractCoords(loc) case final coords?)
+            OutlinedButton.icon(
+              style: lecturerOutlinedButtonStyle(),
+              onPressed: () =>
+                  _openCoordinatesInMaps(ctx, coords.lat, coords.lng),
+              icon: const Icon(LucideIcons.externalLink, size: 15),
+              label: const Text('Open in Google Maps'),
+            ),
           FilledButton(
             style: lecturerPrimaryButtonStyle(),
             onPressed: () => Navigator.pop(ctx),
@@ -1379,7 +1426,6 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                         DataColumn(label: Text('Student ID')),
                         DataColumn(label: Text('Name')),
                         DataColumn(label: Text('Scan Time')),
-                        DataColumn(label: Text('Location Status')),
                         DataColumn(label: Text('Status')),
                         DataColumn(label: Text('Location / Coordinates')),
                         DataColumn(label: Text('Actions')),
@@ -1497,41 +1543,42 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
   }
 
   DataRow _rosterRow(int index, LecturerRosterStudent student) {
-    final (locColor, locIcon, locLabel, statusBg, statusFg, statusLabel) =
+    final (statusIcon, statusBg, statusFg, statusLabel) =
         switch (student.displayIndicator) {
           'green' => (
-            kLecturerGreen,
-            LucideIcons.mapPin,
-            'Location Verified',
+            LucideIcons.circleCheck,
             kLecturerGreenBg,
             const Color(0xFF15803D),
-            'Present',
+            'Present (Verified)',
           ),
           'yellow' => (
-            kLecturerYellow,
             LucideIcons.triangleAlert,
-            'Location not shared',
             kLecturerYellowBg,
             const Color(0xFFB45309),
-            'Present (Unverified)',
+            'Scanned (No Location)',
           ),
           'red' => (
-            kLecturerRed,
             LucideIcons.circleX,
-            'No scan recorded',
             kLecturerRedBg,
             const Color(0xFFB91C1C),
             'Absent / No Scan',
           ),
-          _ => (
-            AppColors.slate,
-            LucideIcons.helpCircle,
-            'No scan recorded',
-            const Color(0xFFF1F5F9),
-            const Color(0xFF475569),
-            student.attendanceSubmissionStatus,
-          ),
+          _ =>
+            student.attendanceSubmissionStatus == 'submitted'
+                ? (
+                    LucideIcons.circleCheck,
+                    const Color(0xFFEFF6FF),
+                    kLecturerPrimaryBlue,
+                    'Present (Online)',
+                  )
+                : (
+                    LucideIcons.circleX,
+                    kLecturerRedBg,
+                    const Color(0xFFB91C1C),
+                    'Absent / No Scan',
+                  ),
         };
+    final coords = _extractCoords(student.locationEvidence);
 
     return DataRow(
       cells: [
@@ -1550,44 +1597,74 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
         ),
         DataCell(Text(_formatScanTime(student.scanAt))),
         DataCell(
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(locIcon, size: 15, color: locColor),
-              const SizedBox(width: 5),
-              Text(
-                locLabel,
-                style: TextStyle(
-                  color: locColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        DataCell(
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: statusBg,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: Text(
-              statusLabel,
-              style: TextStyle(
-                color: statusFg,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(statusIcon, size: 13, color: statusFg),
+                const SizedBox(width: 5),
+                Text(
+                  statusLabel,
+                  style: TextStyle(
+                    color: statusFg,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
         DataCell(
-          Text(
-            _formatCoords(student.locationEvidence),
-            style: const TextStyle(color: AppColors.slate, fontSize: 12),
-          ),
+          coords != null
+              ? Tooltip(
+                  message: 'Open student location in Google Maps',
+                  child: InkWell(
+                    key: ValueKey('roster-coords-link-${student.studentUid}'),
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => _openCoordinatesInMaps(
+                      context,
+                      coords.lat,
+                      coords.lng,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            LucideIcons.mapPin,
+                            size: 14,
+                            color: kLecturerPrimaryBlue,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            _formatCoords(student.locationEvidence),
+                            style: const TextStyle(
+                              color: kLecturerPrimaryBlue,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                              decorationColor: kLecturerPrimaryBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : Text(
+                  _formatLocationReason(student.locationEvidence),
+                  style: const TextStyle(color: AppColors.slate, fontSize: 12),
+                ),
         ),
         DataCell(
           Row(

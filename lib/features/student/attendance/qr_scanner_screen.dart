@@ -81,23 +81,25 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         rawQrToken: rawValue,
         locationEvidence: locationEvidence,
       );
+      final scannedAt = DateTime.now();
 
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       final isYellow =
           result.locationEvidenceStatus != 'captured' &&
           result.locationEvidenceStatus != 'not_required';
-      await _showOutcomeSheet(
+      await _showOutcomeDialog(
         success: true,
         isWarning: isYellow,
         title: 'Attendance Recorded',
         message: _successSummary(result),
+        scannedAt: scannedAt,
         detail: 'Session: ${result.sessionId}',
       );
     } on FormatException catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      await _showOutcomeSheet(
+      await _showOutcomeDialog(
         success: false,
         title: 'Invalid QR Code',
         message: error.message,
@@ -105,7 +107,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     } on AttendanceSubmissionException catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      await _showOutcomeSheet(
+      await _showOutcomeDialog(
         success: false,
         title: error.code == 'already-exists'
             ? 'Already Submitted'
@@ -115,7 +117,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      await _showOutcomeSheet(
+      await _showOutcomeDialog(
         success: false,
         title: 'Submission Failed',
         message: 'Unable to submit attendance right now. Please try again.',
@@ -145,21 +147,42 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     };
   }
 
-  Future<void> _showOutcomeSheet({
+  String _formatScannedAt(DateTime timestamp) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final local = timestamp.toLocal();
+    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final min = local.minute.toString().padLeft(2, '0');
+    final period = local.hour >= 12 ? 'PM' : 'AM';
+    final month = months[local.month - 1];
+    return '$hour:$min $period · ${local.day} $month ${local.year}';
+  }
+
+  Future<void> _showOutcomeDialog({
     required bool success,
     required String title,
     required String message,
     bool isWarning = false,
+    DateTime? scannedAt,
     String? detail,
   }) {
-    return showModalBottomSheet<void>(
+    return showDialog<void>(
       context: context,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        final isDark = AppColors.isDark(sheetContext);
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        final isDark = AppColors.isDark(dialogContext);
         final iconData = !success
             ? LucideIcons.circleAlert
             : isWarning
@@ -170,65 +193,130 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             : isWarning
             ? (isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706))
             : (isDark ? const Color(0xFF34D399) : const Color(0xFF15803D));
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(iconData, color: iconColor, size: 24),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.inkOf(sheetContext),
-                        ),
+        final metaBg = isDark
+            ? const Color(0xFF1E293B)
+            : const Color(0xFFF8FAFC);
+        final metaBorder = AppColors.borderOf(dialogContext);
+
+        return Dialog(
+          key: const ValueKey('qr-outcome-dialog'),
+          backgroundColor: AppColors.surfaceOf(dialogContext),
+          surfaceTintColor: Colors.transparent,
+          elevation: 8,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: isDark
+                ? BorderSide(color: AppColors.borderOf(dialogContext))
+                : BorderSide.none,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Icon(iconData, color: iconColor, size: 44),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(dialogContext),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.bodyOf(dialogContext),
+                      height: 1.45,
+                    ),
+                  ),
+                  if (scannedAt != null || detail != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: metaBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: metaBorder),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (scannedAt != null)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  LucideIcons.clock,
+                                  size: 15,
+                                  color: AppColors.mutedOf(dialogContext),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Scanned at ${_formatScannedAt(scannedAt)}',
+                                    key: const ValueKey(
+                                      'qr-outcome-scanned-time',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.inkOf(dialogContext),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          if (scannedAt != null && detail != null)
+                            const SizedBox(height: 6),
+                          if (detail != null)
+                            Text(
+                              detail,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.mutedOf(dialogContext),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  message,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.bodyOf(sheetContext),
-                    height: 1.4,
-                  ),
-                ),
-                if (detail != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    detail,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.mutedOf(sheetContext),
+                  const SizedBox(height: 22),
+                  FilledButton(
+                    key: const ValueKey('qr-outcome-action'),
+                    onPressed: () => Navigator.pop(dialogContext),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.brandCyan,
+                      foregroundColor: AppColors.white,
+                      minimumSize: const Size.fromHeight(46),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
+                    child: Text(success ? 'Done' : 'Scan Again'),
                   ),
                 ],
-                const SizedBox(height: 20),
-                FilledButton(
-                  key: const ValueKey('qr-outcome-action'),
-                  onPressed: () => Navigator.pop(sheetContext),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandCyan,
-                    foregroundColor: AppColors.white,
-                    minimumSize: const Size.fromHeight(46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(success ? 'Done' : 'Scan Again'),
-                ),
-              ],
+              ),
             ),
           ),
         );

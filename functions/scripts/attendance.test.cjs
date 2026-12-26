@@ -83,10 +83,12 @@ test('physical location outcomes remain separate and validate supplied measureme
     accuracyMeters: 10_000, capturedAt: 1_000,
   }, 2_000);
   assert.equal(unreliable.reliability, 'reported_unreliable');
-  assert.equal(indicatorForSubmission('physical', unreliable), null);
+  assert.equal(indicatorForSubmission('physical', unreliable), 'yellow');
   assert.equal(indicatorForSubmission('physical', buildLocationEvidence('physical', { status: 'not_opened' }, 2_000)), 'yellow');
   for (const status of ['permission_denied', 'unavailable']) {
-    assert.equal(buildLocationEvidence('physical', { status }, 2_000).status, status);
+    const ev = buildLocationEvidence('physical', { status }, 2_000);
+    assert.equal(ev.status, status);
+    assert.equal(indicatorForSubmission('physical', ev), 'yellow');
   }
 });
 

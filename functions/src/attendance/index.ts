@@ -257,11 +257,19 @@ export const getLecturerSessionAttendance = onCall(async (request) => {
             : session.status === 'closed'
               ? 'not_submitted'
               : 'pending';
-      const displayIndicator = record
+      const rawStoredIndicator = record
         ? ((record.displayIndicator as 'green' | 'yellow' | 'red' | null) ?? null)
         : session.status === 'closed'
           ? 'red'
           : null;
+      const displayIndicator =
+        rawStoredIndicator ??
+        (record &&
+        recordSubmissionStatus === 'submitted' &&
+        session.attendanceMode === 'physical' &&
+        record.locationEvidence
+          ? indicatorForSubmission('physical', record.locationEvidence)
+          : null);
       const indicatorContext = record
         ? recordSubmissionStatus === 'not_submitted'
           ? 'marked_absent_by_lecturer'
@@ -604,10 +612,20 @@ export const getStudentAttendanceHistory = onCall(async (request) => {
     const rawRecords: StudentHistoryRawRecord[] = recordsSnapshot.docs.map((doc) => {
       const data = doc.data();
       const judgement = data.lecturerJudgement as Record<string, unknown> | undefined;
+      const submissionStatus =
+        typeof data.submissionStatus === 'string' ? data.submissionStatus : 'submitted';
+      const storedIndicator = (data.displayIndicator as AttendanceIndicator) ?? null;
+      const resolvedIndicator =
+        storedIndicator ??
+        (submissionStatus === 'submitted' &&
+        data.attendanceMode === 'physical' &&
+        data.locationEvidence
+          ? indicatorForSubmission('physical', data.locationEvidence)
+          : null);
       return {
         sessionId: typeof data.sessionId === 'string' ? data.sessionId : '',
-        displayIndicator: (data.displayIndicator as AttendanceIndicator) ?? null,
-        submissionStatus: typeof data.submissionStatus === 'string' ? data.submissionStatus : 'submitted',
+        displayIndicator: resolvedIndicator,
+        submissionStatus,
         scanAt: data.scanAt?.toDate?.().toISOString() ?? null,
         lecturerJudgementStatus: typeof judgement?.status === 'string' ? judgement.status : 'pending',
       };

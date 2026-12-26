@@ -250,9 +250,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repo.calls, hasLength(1));
+      expect(find.byKey(const ValueKey('qr-outcome-dialog')), findsOneWidget);
       expect(find.text('Attendance Recorded'), findsOneWidget);
       expect(
         find.text('Attendance recorded with location verified.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('qr-outcome-scanned-time')),
         findsOneWidget,
       );
 

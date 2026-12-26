@@ -67,5 +67,38 @@ test('createSmartUmcServer serves health, verifies Bearer tokens, and formats ca
     assert.equal(ok.status, 200);
     const okJson = await ok.json();
     assert.deepEqual(okJson, { result: { uid: 'admin-1', received: { hello: 'world' } } });
+
+    // Android cloud_functions SDK encodes 64-bit ints (such as Unix ms timestamps)
+    // using Firebase Callable protobuf Int64Value / UInt64Value wrappers.
+    const int64Res = await fetch(`${base}/echoPing`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-token',
+      },
+      body: JSON.stringify({
+        data: {
+          qrToken: 'tok.sig',
+          locationEvidence: {
+            status: 'captured',
+            latitude: 4.7731,
+            longitude: 100.9412,
+            capturedAt: {
+              '@type': 'type.googleapis.com/google.protobuf.Int64Value',
+              value: '1798314600000',
+            },
+          },
+          extraCount: {
+            '@type': 'type.googleapis.com/google.protobuf.UInt64Value',
+            value: '42',
+          },
+        },
+      }),
+    });
+    assert.equal(int64Res.status, 200);
+    const int64Json = await int64Res.json();
+    assert.equal(typeof int64Json.result.received.locationEvidence.capturedAt, 'number');
+    assert.equal(int64Json.result.received.locationEvidence.capturedAt, 1798314600000);
+    assert.equal(int64Json.result.received.extraCount, 42);
   });
 });

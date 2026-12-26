@@ -351,6 +351,13 @@ class _StubLecturerAttendanceRepo implements LecturerAttendanceRepository {
             attendanceSubmissionStatus: studentAttended ? 'submitted' : 'not_submitted',
             displayIndicator: studentAttended ? 'green' : 'red',
             scanAt: studentAttended ? '2026-10-13T09:02:00Z' : null,
+            locationEvidence: studentAttended
+                ? const {
+                    'status': 'captured',
+                    'latitude': 4.7731,
+                    'longitude': 100.9412,
+                  }
+                : null,
             lecturerJudgementStatus: studentAttended ? 'pending' : 'marked_absent',
           ),
         ],
@@ -596,6 +603,8 @@ void main() {
     expect(find.text('Student Attendance List (1 students)'), findsOneWidget);
     expect(find.text('Aina Sofea'), findsOneWidget);
     expect(find.text('Location Verified'), findsWidgets);
+    expect(find.text('Location Status'), findsNothing);
+    expect(find.byKey(const ValueKey('roster-coords-link-stu-1')), findsOneWidget);
     expect(find.text('Create Session'), findsNothing);
 
     // Student Roster screen (full subject list + manual attendance toggle)
