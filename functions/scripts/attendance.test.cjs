@@ -91,8 +91,10 @@ test('physical location outcomes remain separate and validate supplied measureme
 });
 
 test('location validation rejects malformed coordinates and implausible future timestamps', () => {
-  const base = { status: 'captured', latitude: 1, longitude: 2, accuracyMeters: 1, capturedAt: 2_001 };
+  const base = { status: 'captured', latitude: 1, longitude: 2, accuracyMeters: 1, capturedAt: 2_000 + 5 * 60 * 1000 + 1 };
   assert.throws(() => buildLocationEvidence('physical', base, 2_000), /timestamp/);
+  const slightSkew = buildLocationEvidence('physical', { ...base, capturedAt: 2_500 }, 2_000);
+  assert.equal(slightSkew.capturedAt, 2_000);
   assert.throws(() => buildLocationEvidence('physical', { ...base, capturedAt: 1, latitude: 91 }, 2_000), /latitude/);
   assert.throws(() => buildLocationEvidence('physical', { ...base, capturedAt: 1, longitude: 181 }, 2_000), /longitude/);
   assert.throws(() => buildLocationEvidence('physical', { ...base, capturedAt: 1, accuracyMeters: -1 }, 2_000), /accuracyMeters/);

@@ -54,7 +54,7 @@ class GeolocatorAttendanceLocationService implements AttendanceLocationService {
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();
       if (!enabled) {
-        return const PhysicalLocationEvidence.unavailable();
+        return const PhysicalLocationEvidence.notOpened();
       }
 
       var permission = await Geolocator.checkPermission();

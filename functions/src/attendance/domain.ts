@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const QR_ROTATION_MS = 60_000;
+export const LOCATION_CLOCK_SKEW_TOLERANCE_MS = 5 * 60 * 1000;
 
 export type AttendanceMode = 'physical' | 'online';
 export type QrMode = 'static' | 'dynamic';
@@ -218,13 +219,18 @@ export function buildLocationEvidence(
     if (typeof accuracyMeters !== 'number' || !Number.isFinite(accuracyMeters) || accuracyMeters < 0) {
       return invalid('accuracyMeters must be a finite non-negative number.');
     }
-    if (typeof capturedAt !== 'number' || !Number.isSafeInteger(capturedAt) || capturedAt < 0 || capturedAt > nowMs) {
+    if (
+      typeof capturedAt !== 'number' ||
+      !Number.isSafeInteger(capturedAt) ||
+      capturedAt < 0 ||
+      capturedAt > nowMs + LOCATION_CLOCK_SKEW_TOLERANCE_MS
+    ) {
       return invalid('capturedAt must be a plausible non-future Unix timestamp in milliseconds.');
     }
     evidence.latitude = latitude;
     evidence.longitude = longitude;
     evidence.accuracyMeters = accuracyMeters;
-    evidence.capturedAt = capturedAt;
+    evidence.capturedAt = Math.min(capturedAt, nowMs);
   }
   return evidence;
 }
