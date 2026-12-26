@@ -3,9 +3,12 @@
  * 1. Builds & starts the SmartUMC Real-Firebase Node Callable API server
  *    connected directly to Firebase Console (`smartumc-2cdc4`).
  * 2. Waits until `/health` responds OK.
- * 3. Launches the Admin & Lecturer Web Portal in Chrome wired to real Firebase.
+ * 3. Launches the Admin & Lecturer Web Portal in Brave (falling back to Chrome)
+ *    wired to real Firebase.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import process from 'node:process';
 
 const PORT = Number(process.env.SMARTUMC_API_PORT || 8787);
@@ -13,6 +16,36 @@ const API_URL = `http://127.0.0.1:${PORT}`;
 const isWin = process.platform === 'win32';
 const npmCmd = isWin ? 'npm.cmd' : 'npm';
 const flutterCmd = isWin ? 'flutter.bat' : 'flutter';
+
+function detectBraveExecutable() {
+  if (process.env.CHROME_EXECUTABLE) return process.env.CHROME_EXECUTABLE;
+  const candidates = isWin
+    ? [
+        path.join(
+          process.env.ProgramFiles || 'C:\\Program Files',
+          'BraveSoftware',
+          'Brave-Browser',
+          'Application',
+          'brave.exe',
+        ),
+        path.join(
+          process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
+          'BraveSoftware',
+          'Brave-Browser',
+          'Application',
+          'brave.exe',
+        ),
+        path.join(
+          process.env.LOCALAPPDATA || '',
+          'BraveSoftware',
+          'Brave-Browser',
+          'Application',
+          'brave.exe',
+        ),
+      ]
+    : ['/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', '/usr/bin/brave-browser'];
+  return candidates.find((p) => p && fs.existsSync(p));
+}
 
 console.log('[SmartUMC] Building trusted backend handlers...');
 const build = spawnSync(npmCmd, ['--prefix', 'functions', 'run', 'build'], {
@@ -58,9 +91,16 @@ process.on('SIGTERM', () => shutdown(0));
 
 try {
   const health = await waitForHealth();
+  const braveExe = detectBraveExecutable();
+  const browserLabel = braveExe ? 'Brave' : 'Chrome';
   console.log(
-    `[SmartUMC] Connected to real Firebase project "${health.projectId}" (${health.functions} functions). Launching Chrome...`,
+    `[SmartUMC] Connected to real Firebase project "${health.projectId}" (${health.functions} functions). Launching ${browserLabel}...`,
   );
+
+  const webEnv = {
+    ...process.env,
+    ...(braveExe ? { CHROME_EXECUTABLE: braveExe } : {}),
+  };
 
   const webProc = spawn(
     flutterCmd,
@@ -73,6 +113,7 @@ try {
     {
       stdio: 'inherit',
       shell: isWin,
+      env: webEnv,
     },
   );
 
