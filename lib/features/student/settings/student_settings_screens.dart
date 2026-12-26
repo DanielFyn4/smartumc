@@ -1008,8 +1008,8 @@ class HelpSupportScreen extends StatelessWidget {
     final muted = AppColors.mutedOf(context);
     final accent = AppColors.accentOf(context);
     final faqTitleStyle = TextStyle(
-      fontSize: 13.5,
-      fontWeight: FontWeight.w600,
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
       color: ink,
       height: 1.4,
     );

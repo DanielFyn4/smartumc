@@ -816,126 +816,181 @@ class SecurityPasswordScreen extends StatelessWidget {
     final ink = AppColors.inkOf(context);
     final muted = AppColors.mutedOf(context);
 
+    final border = AppColors.borderOf(context);
+    final divider = AppColors.dividerOf(context);
+
     return StudentPageScaffold(
       title: 'Security & Password',
       body: _scroll([
-        StudentCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  LucideIcons.shieldCheck,
-                  color: accent,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Keep your account secure',
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Having trouble signing in? Contact the university administrator to reset your password.',
-                      style: TextStyle(color: muted, fontSize: 13, height: 1.45),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        ShadCard(
+          padding: const EdgeInsets.all(18),
+          radius: BorderRadius.circular(20),
+          backgroundColor: AppColors.surfaceOf(context),
+          border: ShadBorder.all(
+            color: accent.withValues(alpha: isDark ? 0.35 : 0.25),
+            width: 1,
           ),
-        ),
-        StudentCard(
-          borderColor: accent.withValues(alpha: isDark ? 0.35 : 0.25),
+          shadows: isDark
+              ? const []
+              : [
+                  BoxShadow(
+                    color: AppColors.ink.withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(
-                    LucideIcons.keyRound,
-                    color: accent,
-                    size: 21,
-                  ),
-                  const SizedBox(width: 12),
+                  Icon(LucideIcons.keyRound, color: accent, size: 20),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Password Reset Assistance',
                       style: TextStyle(
                         color: ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: 8),
               Text(
-                'For account security, password resets are handled by the university administrator. Reach out to support if you need a reset.',
+                'Password resets are handled by the university administrator. Reach out if you need help signing in.',
                 style: TextStyle(color: muted, fontSize: 13, height: 1.45),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 14),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.brandCyan,
                   foregroundColor: AppColors.white,
-                  minimumSize: const Size.fromHeight(48),
+                  minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 onPressed: onContactAdministrator,
-                icon: const Icon(LucideIcons.phone, size: 18),
+                icon: const Icon(LucideIcons.phone, size: 17),
                 label: const Text('Contact Administrator'),
               ),
             ],
           ),
         ),
-        StudentCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Text(
+          'ACCOUNT SAFETY',
+          style: TextStyle(
+            color: muted,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+          ),
+        ),
+        ShadCard(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          radius: BorderRadius.circular(20),
+          backgroundColor: AppColors.surfaceOf(context),
+          border: ShadBorder.all(
+            color: isDark
+                ? AppColors.darkBorder
+                : border.withValues(alpha: 0.8),
+            width: 1,
+          ),
+          shadows: isDark
+              ? const []
+              : [
+                  BoxShadow(
+                    color: AppColors.ink.withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+          child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  LucideIcons.shieldAlert,
-                  color: isDark
-                      ? const Color(0xFFFB923C)
-                      : const Color(0xFFEA580C),
-                  size: 22,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      LucideIcons.shieldCheck,
+                      color: accent,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Keep your password private',
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Never share your matric password with anyone.',
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Protect your account',
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1, color: divider),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      LucideIcons.shieldAlert,
+                      color: isDark
+                          ? const Color(0xFFFB923C)
+                          : const Color(0xFFEA580C),
+                      size: 19,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      "Never share your password with anyone. Follow the university's official account recovery instructions.",
-                      style: TextStyle(color: muted, fontSize: 13, height: 1.45),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Official recovery only',
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Follow the university support desk for account recovery.',
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1065,11 +1120,11 @@ class AboutScreen extends StatelessWidget {
           ),
         ),
         Text(
-          'INFORMATION & CREDITS',
+          'LEGAL & INFORMATION',
           style: TextStyle(
             color: muted,
             fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: 0.6,
           ),
         ),
@@ -1115,17 +1170,6 @@ class AboutScreen extends StatelessWidget {
                     context,
                     onOpenTermsOfUse,
                     const TermsOfUseScreen(),
-                  ),
-                ),
-                Divider(height: 1, indent: 52, color: divider),
-                _AboutLinkRow(
-                  key: const ValueKey('about-credits'),
-                  icon: LucideIcons.users,
-                  title: 'Development Team & Credits',
-                  onTap: () => _openPage(
-                    context,
-                    onOpenCredits,
-                    const CreditsScreen(),
                   ),
                 ),
               ],

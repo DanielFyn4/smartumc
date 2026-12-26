@@ -86,9 +86,9 @@ void main() {
       ),
     );
 
-    expect(find.text('Keep your account secure'), findsOneWidget);
     expect(find.text('Password Reset Assistance'), findsOneWidget);
-    expect(find.text('Protect your account'), findsOneWidget);
+    expect(find.text('Keep your password private'), findsOneWidget);
+    expect(find.text('Official recovery only'), findsOneWidget);
     expect(find.text('Sign out'), findsNothing);
 
     await tester.tap(find.text('Contact Administrator'));
@@ -103,10 +103,10 @@ void main() {
 
     expect(find.text('SmartUMC'), findsOneWidget);
     expect(find.text('Version 1.0.0'), findsOneWidget);
-    expect(find.text('INFORMATION & CREDITS'), findsOneWidget);
+    expect(find.text('LEGAL & INFORMATION'), findsOneWidget);
     expect(find.text('Privacy & Policy'), findsOneWidget);
     expect(find.text('Terms of Use'), findsOneWidget);
-    expect(find.text('Development Team & Credits'), findsOneWidget);
+    expect(find.text('Development Team & Credits'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('about-privacy-policy')));
     await tester.pumpAndSettle();
@@ -125,16 +125,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('SmartUMC Usage Guidelines'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('student-back')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('about-credits')));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('student-screen-credits')),
-      findsOneWidget,
-    );
-    expect(find.text('Mobile & UI/UX Engineering'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('student-back')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
