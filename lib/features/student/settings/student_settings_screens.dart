@@ -89,7 +89,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 Divider(
                   height: 1,
-                  indent: 72,
+                  indent: 52,
                   color: AppColors.dividerOf(context),
                 ),
                 _SettingsMenuRow(
@@ -130,7 +130,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 Divider(
                   height: 1,
-                  indent: 72,
+                  indent: 52,
                   color: AppColors.dividerOf(context),
                 ),
                 _SettingsMenuRow(
@@ -169,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 Divider(
                   height: 1,
-                  indent: 72,
+                  indent: 52,
                   color: AppColors.dividerOf(context),
                 ),
                 _SettingsMenuRow(
@@ -249,16 +249,13 @@ class _SettingsMenuRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconBackground,
-                  borderRadius: BorderRadius.circular(12),
+              SizedBox(
+                width: 24,
+                child: Center(
+                  child: Icon(icon, size: 20, color: iconColor),
                 ),
-                child: Icon(icon, size: 20, color: iconColor),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -587,15 +584,8 @@ class _ThemeOptionCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.surfaceOf(context)
-                      : AppColors.backgroundOf(context),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              SizedBox(
+                width: 24,
                 child: Center(
                   child: SvgPicture.asset(
                     iconAsset,
@@ -609,7 +599,7 @@ class _ThemeOptionCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -790,7 +780,7 @@ class _LocationPrivacyScreenState extends State<LocationPrivacyScreen> {
                       tooltip: 'Refresh status',
                       onPressed: _checking ? null : _refreshStatus,
                       icon: Icon(
-                        Icons.refresh,
+                        LucideIcons.refreshCw,
                         size: 20,
                         color: AppColors.accentOf(context),
                       ),
@@ -877,21 +867,21 @@ class _LocationPrivacyScreenState extends State<LocationPrivacyScreen> {
             child: Column(
               children: [
                 _LocationInfoRow(
-                  icon: Icons.qr_code_scanner,
+                  icon: LucideIcons.scanQrCode,
                   title: 'Supports physical-class check-in',
                   subtitle:
                       'When you scan a QR code in a physical class, SmartUMC checks your location if available to help your lecturer verify attendance.',
                 ),
                 Divider(height: 24, color: AppColors.dividerOf(context)),
                 _LocationInfoRow(
-                  icon: Icons.verified_user_outlined,
+                  icon: LucideIcons.shieldCheck,
                   title: 'No automatic rejection',
                   subtitle:
                       'If GPS is off or unavailable, your scan still goes through for your lecturer to review.',
                 ),
                 Divider(height: 24, color: AppColors.dividerOf(context)),
                 _LocationInfoRow(
-                  icon: Icons.lock_clock_outlined,
+                  icon: LucideIcons.clock,
                   title: 'Checked only when scanning',
                   subtitle:
                       'SmartUMC only checks your location when you scan a QR code, never in the background.',
@@ -921,14 +911,11 @@ class _LocationInfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.paleSurfaceOf(context),
-            borderRadius: BorderRadius.circular(10),
+        SizedBox(
+          width: 24,
+          child: Center(
+            child: Icon(icon, size: 19, color: AppColors.accentOf(context)),
           ),
-          child: Icon(icon, size: 18, color: AppColors.accentOf(context)),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1387,7 +1374,6 @@ class _HelpActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -1395,18 +1381,13 @@ class _HelpActionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF172B44)
-                    : const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(12),
+            SizedBox(
+              width: 24,
+              child: Center(
+                child: Icon(icon, size: 19, color: AppColors.accentOf(context)),
               ),
-              child: Icon(icon, size: 18, color: AppColors.accentOf(context)),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
@@ -1520,7 +1501,7 @@ class ContactAdministratorScreen extends StatelessWidget {
                   child: FilledButton.icon(
                     key: const ValueKey('contact-admin-call'),
                     onPressed: () => _callSupport(context),
-                    icon: const Icon(Icons.phone_outlined, size: 18),
+                    icon: const Icon(LucideIcons.phone, size: 18),
                     label: const Text('Call Support'),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.brandCyan,
@@ -1536,7 +1517,7 @@ class ContactAdministratorScreen extends StatelessWidget {
                   child: OutlinedButton.icon(
                     key: const ValueKey('contact-admin-copy'),
                     onPressed: () => _copyNumber(context),
-                    icon: const Icon(Icons.copy_outlined, size: 18),
+                    icon: const Icon(LucideIcons.copy, size: 18),
                     label: const Text('Copy Number'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(44),
@@ -1749,15 +1730,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                         return Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceOf(context),
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              child: Icon(meta.icon, size: 16, color: accent),
-                            ),
+                            Icon(meta.icon, size: 17, color: accent),
                             const SizedBox(width: 10),
                             Flexible(
                               child: Text(
@@ -1783,15 +1756,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                           ),
                           child: Row(
                             children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: AppColors.paleSurfaceOf(context),
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: Icon(cat.icon, size: 16, color: accent),
-                              ),
+                              Icon(cat.icon, size: 17, color: accent),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(

@@ -104,7 +104,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   const StudentEmptyState(
                     title: 'No classes available',
                     message: 'No classes found in your timetable yet.',
-                    icon: Icons.event_busy_outlined,
+                    icon: LucideIcons.calendarX,
                   )
                 else
                   ..._buildGroupedSchedule(templates),
@@ -193,7 +193,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
         StudentEmptyState(
           title: 'No classes available',
           message: 'No classes found in your timetable yet.',
-          icon: Icons.event_busy_outlined,
+          icon: LucideIcons.calendarX,
         ),
       ];
     }
@@ -233,7 +233,7 @@ class _WeekStrip extends StatelessWidget {
               tooltip: 'Previous week',
               onPressed: onPreviousWeek,
               icon: const Icon(
-                Icons.chevron_left,
+                LucideIcons.chevronLeft,
                 color: AppColors.brandCyan,
               ),
             ),
@@ -254,7 +254,7 @@ class _WeekStrip extends StatelessWidget {
               tooltip: 'Next week',
               onPressed: onNextWeek,
               icon: const Icon(
-                Icons.chevron_right,
+                LucideIcons.chevronRight,
                 color: AppColors.brandCyan,
               ),
             ),
@@ -863,7 +863,7 @@ class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
                       tooltip: 'Previous month',
                       onPressed: () => _shiftMonth(-1),
                       icon: const Icon(
-                        Icons.chevron_left,
+                        LucideIcons.chevronLeft,
                         color: AppColors.brandCyan,
                       ),
                     ),
@@ -884,7 +884,7 @@ class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
                       tooltip: 'Next month',
                       onPressed: () => _shiftMonth(1),
                       icon: const Icon(
-                        Icons.chevron_right,
+                        LucideIcons.chevronRight,
                         color: AppColors.brandCyan,
                       ),
                     ),
@@ -1606,7 +1606,7 @@ class _FilterDropdownPill<T> extends StatelessWidget {
           dropdownColor: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(14),
           icon: Icon(
-            Icons.keyboard_arrow_down,
+            LucideIcons.chevronDown,
             size: 18,
             color: AppColors.accentOf(context),
           ),
@@ -1653,7 +1653,7 @@ class _DropdownPill extends StatelessWidget {
             ),
           ),
           Icon(
-            Icons.keyboard_arrow_down,
+            LucideIcons.chevronDown,
             size: 18,
             color: AppColors.accentOf(context),
           ),

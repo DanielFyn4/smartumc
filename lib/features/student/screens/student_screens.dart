@@ -823,17 +823,10 @@ class SecurityPasswordScreen extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF172B44)
-                      : const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
                 child: Icon(
-                  Icons.verified_user_outlined,
+                  LucideIcons.shieldCheck,
                   color: accent,
                   size: 22,
                 ),
@@ -869,20 +862,12 @@ class SecurityPasswordScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.paleSurfaceOf(context),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.lock_reset_outlined,
-                      color: accent,
-                      size: 22,
-                    ),
+                  Icon(
+                    LucideIcons.keyRound,
+                    color: accent,
+                    size: 21,
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Password Reset Assistance',
@@ -911,7 +896,7 @@ class SecurityPasswordScreen extends StatelessWidget {
                   ),
                 ),
                 onPressed: onContactAdministrator,
-                icon: const Icon(Icons.phone_outlined, size: 18),
+                icon: const Icon(LucideIcons.phone, size: 18),
                 label: const Text('Contact Administrator'),
               ),
             ],
@@ -921,17 +906,10 @@ class SecurityPasswordScreen extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF3A2416)
-                      : const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
                 child: Icon(
-                  Icons.privacy_tip_outlined,
+                  LucideIcons.shieldAlert,
                   color: isDark
                       ? const Color(0xFFFB923C)
                       : const Color(0xFFEA580C),
@@ -1128,7 +1106,7 @@ class AboutScreen extends StatelessWidget {
                     const PrivacyPolicyScreen(),
                   ),
                 ),
-                Divider(height: 1, indent: 68, color: divider),
+                Divider(height: 1, indent: 52, color: divider),
                 _AboutLinkRow(
                   key: const ValueKey('about-terms-of-use'),
                   icon: LucideIcons.fileText,
@@ -1139,7 +1117,7 @@ class AboutScreen extends StatelessWidget {
                     const TermsOfUseScreen(),
                   ),
                 ),
-                Divider(height: 1, indent: 68, color: divider),
+                Divider(height: 1, indent: 52, color: divider),
                 _AboutLinkRow(
                   key: const ValueKey('about-credits'),
                   icon: LucideIcons.users,
@@ -1243,16 +1221,13 @@ class _LinkCard extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: iconBackground,
-                    borderRadius: BorderRadius.circular(14),
+                SizedBox(
+                  width: 28,
+                  child: Center(
+                    child: Icon(icon, color: iconColor, size: 22),
                   ),
-                  child: Icon(icon, color: iconColor, size: 22),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1305,7 +1280,6 @@ class _AboutLinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1317,22 +1291,17 @@ class _AboutLinkRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF172B44)
-                      : const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  icon,
-                  color: AppColors.accentOf(context),
-                  size: 19,
+              SizedBox(
+                width: 24,
+                child: Center(
+                  child: Icon(
+                    icon,
+                    color: AppColors.accentOf(context),
+                    size: 19,
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   title,
@@ -1393,15 +1362,7 @@ class _ProfileSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: AppColors.paleSurfaceOf(context),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, color: AppColors.accentOf(context), size: 15),
-              ),
+              Icon(icon, color: AppColors.accentOf(context), size: 18),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

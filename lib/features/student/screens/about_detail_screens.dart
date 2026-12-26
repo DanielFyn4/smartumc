@@ -422,16 +422,8 @@ class _AboutHeroCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 20, color: iconColor),
-              ),
-              const SizedBox(width: 12),
+              Icon(icon, size: 22, color: iconColor),
+              const SizedBox(width: 10),
               Flexible(
                 child: ShadBadge.secondary(
                   backgroundColor: iconBg,
@@ -523,15 +515,7 @@ class _PolicySectionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, size: 16, color: iconColor),
-              ),
+              Icon(icon, size: 18, color: iconColor),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -603,14 +587,11 @@ class _CreditRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(10),
+          SizedBox(
+            width: 24,
+            child: Center(
+              child: Icon(icon, size: 19, color: iconColor),
             ),
-            child: Icon(icon, size: 17, color: iconColor),
           ),
           const SizedBox(width: 12),
           Expanded(

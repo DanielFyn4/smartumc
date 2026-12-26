@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -146,7 +147,7 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
           key: const ValueKey('document-preview-back'),
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(Icons.arrow_back, color: AppColors.inkOf(context)),
+          icon: Icon(LucideIcons.arrowLeft, color: AppColors.inkOf(context)),
         ),
         title: Text(
           'Document Preview',
@@ -183,8 +184,8 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
                       ),
                       child: Icon(
                         isPdf
-                            ? Icons.description_outlined
-                            : Icons.image_outlined,
+                            ? LucideIcons.fileText
+                            : LucideIcons.image,
                         color: accent,
                         size: 20,
                       ),
@@ -255,7 +256,7 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
                       onPressed: _currentPage > 0
                           ? () => setState(() => _currentPage -= 1)
                           : null,
-                      icon: const Icon(Icons.chevron_left),
+                      icon: const Icon(LucideIcons.chevronLeft),
                     ),
                     Text(
                       'Page ${_currentPage + 1} of ${_pdfPages.length}',
@@ -269,7 +270,7 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
                       onPressed: _currentPage < _pdfPages.length - 1
                           ? () => setState(() => _currentPage += 1)
                           : null,
-                      icon: const Icon(Icons.chevron_right),
+                      icon: const Icon(LucideIcons.chevronRight),
                     ),
                   ],
                 ),
@@ -297,7 +298,7 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.description_outlined,
+                LucideIcons.fileText,
                 size: 40,
                 color: AppColors.mutedOf(context),
               ),
@@ -376,7 +377,7 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.open_in_new_rounded, size: 40, color: accent),
+            Icon(LucideIcons.externalLink, size: 40, color: accent),
             const SizedBox(height: 12),
             Text(
               widget.bulletin.attachmentName ?? 'External Document',
@@ -396,7 +397,7 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: _openExternalLink,
-              icon: const Icon(Icons.open_in_new, size: 18),
+              icon: const Icon(LucideIcons.externalLink, size: 18),
               label: const Text('Open Document'),
             ),
           ],

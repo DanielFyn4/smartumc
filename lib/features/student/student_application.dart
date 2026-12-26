@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/academics/academic_models.dart';
@@ -390,7 +391,7 @@ class _StudentApplicationState extends State<StudentApplication> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.logout, color: Color(0xFFDC2626), size: 22),
+                    Icon(LucideIcons.logOut, color: Color(0xFFDC2626), size: 22),
                     SizedBox(width: 10),
                     Text(
                       'Sign Out',
@@ -478,7 +479,7 @@ class _StudentApplicationState extends State<StudentApplication> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.exit_to_app_rounded, color: accent, size: 22),
+                      Icon(LucideIcons.logOut, color: accent, size: 22),
                       const SizedBox(width: 10),
                       Text(
                         'Exit SmartUMC',

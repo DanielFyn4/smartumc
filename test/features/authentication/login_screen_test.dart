@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:smartumc/core/authentication/auth_repository.dart';
 import 'package:smartumc/core/authentication/auth_service.dart';
 import 'package:smartumc/core/authentication/auth_state.dart';
@@ -106,8 +107,8 @@ void main() {
         find.byKey(const ValueKey('login-debug-student-demo')),
         findsNothing,
       );
-      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(find.byIcon(LucideIcons.lock), findsOneWidget);
+      expect(find.byIcon(LucideIcons.eyeOff), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -148,14 +149,14 @@ void main() {
   ) async {
     await pumpLogin(tester);
 
-    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    expect(find.byIcon(LucideIcons.eyeOff), findsOneWidget);
+    expect(find.byIcon(LucideIcons.eye), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+    await tester.tap(find.byIcon(LucideIcons.eyeOff));
     await tester.pump();
 
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+    expect(find.byIcon(LucideIcons.eye), findsOneWidget);
+    expect(find.byIcon(LucideIcons.eyeOff), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

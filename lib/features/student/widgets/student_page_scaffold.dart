@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../core/design_system/app_colors.dart';
 import '../../../core/design_system/app_spacing.dart';
@@ -62,7 +63,7 @@ class StudentPageScaffold extends StatelessWidget {
                           key: const ValueKey('student-back'),
                           tooltip: 'Back',
                           onPressed: backAction,
-                          icon: Icon(Icons.arrow_back, color: ink),
+                          icon: Icon(LucideIcons.arrowLeft, color: ink),
                         )),
               actions: actions,
               bottom: PreferredSize(
@@ -175,7 +176,7 @@ class StudentEmptyState extends StatelessWidget {
   const StudentEmptyState({
     required this.title,
     required this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = LucideIcons.inbox,
     super.key,
   });
 
@@ -228,6 +229,6 @@ class StudentErrorState extends StatelessWidget {
   Widget build(BuildContext context) => StudentEmptyState(
     title: 'Information unavailable',
     message: message,
-    icon: Icons.cloud_off_outlined,
+    icon: LucideIcons.cloudOff,
   );
 }

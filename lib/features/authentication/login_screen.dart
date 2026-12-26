@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/authentication/auth_service.dart';
@@ -204,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 hint: 'Enter your password',
                 controller: _passwordController,
                 leadingIcon: const Icon(
-                  Icons.lock_outline_rounded,
+                  LucideIcons.lock,
                   size: 20,
                   color: Color(0xFF5A7A9A),
                 ),
@@ -219,8 +220,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   }),
                   icon: Icon(
                     _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
+                        ? LucideIcons.eyeOff
+                        : LucideIcons.eye,
                     size: 20,
                     color: const Color(0xFF5A7A9A),
                   ),

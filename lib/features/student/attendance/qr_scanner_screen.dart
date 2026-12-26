@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/design_system/app_colors.dart';
@@ -180,8 +180,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                       ),
                       child: Icon(
                         success
-                            ? Icons.check_circle_outline
-                            : Icons.error_outline,
+                            ? LucideIcons.circleCheck
+                            : LucideIcons.circleAlert,
                         color: success
                             ? (isDark
                                   ? const Color(0xFF34D399)
@@ -446,7 +446,7 @@ class _LiveCameraScannerState extends State<_LiveCameraScanner> {
               tooltip: _torchEnabled ? 'Turn off flash' : 'Turn on flash',
               onPressed: _toggleTorch,
               icon: Icon(
-                _torchEnabled ? Icons.flash_on : Icons.flash_off,
+                _torchEnabled ? LucideIcons.zap : LucideIcons.zapOff,
                 color: AppColors.white,
                 size: 20,
               ),
@@ -477,7 +477,7 @@ class _CameraErrorFallback extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.videocam_off_outlined,
+                LucideIcons.videoOff,
                 size: 40,
                 color: AppColors.accentOf(context),
               ),
