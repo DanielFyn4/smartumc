@@ -107,11 +107,19 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
 
   void _selectSection(int index) {
     if (_selectedSection == index) return;
+    final isFirstVisit = !_mountedSections.contains(index);
     setState(() {
       _mountedSections.add(index);
       _selectedSection = index;
     });
-    _transitionCtrl.forward(from: 0);
+    if (isFirstVisit) {
+      _transitionCtrl.value = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _transitionCtrl.forward(from: 0);
+      });
+    } else {
+      _transitionCtrl.forward(from: 0);
+    }
   }
 
   Future<void> _loadOfferingsAndSessions() async {

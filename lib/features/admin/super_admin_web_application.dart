@@ -60,8 +60,19 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
 
   int _selectedSection = 0;
   final Set<int> _mountedSections = {0};
+  final Map<int, Widget> _sectionCache = {};
   bool _addingStudent = false;
   String? _selectedStudentUid;
+
+  void _invalidateSections([Iterable<int>? indices]) {
+    if (indices == null) {
+      _sectionCache.clear();
+    } else {
+      for (final i in indices) {
+        _sectionCache.remove(i);
+      }
+    }
+  }
 
   late final AnimationController _transitionCtrl = AnimationController(
     vsync: this,
@@ -133,6 +144,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         setState(() {
           _overview = value;
           _loading = false;
+          _invalidateSections([0]);
         });
       });
 
@@ -140,18 +152,27 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
           .listUsers(role: 'student')
           .then((value) {
         if (!mounted) return;
-        setState(() => _studentsResult = value);
+        setState(() {
+          _studentsResult = value;
+          _invalidateSections([0, 1, 4, 5]);
+        });
       });
 
       final lecturersFuture =
           _repository.listUsers(role: 'lecturer').then((value) {
         if (!mounted) return;
-        setState(() => _lecturers = value.users);
+        setState(() {
+          _lecturers = value.users;
+          _invalidateSections([0, 2, 6]);
+        });
       });
 
       final catalogFuture = _repository.loadPortalCatalog().then((value) {
         if (!mounted) return;
-        setState(() => _catalog = value);
+        setState(() {
+          _catalog = value;
+          _invalidateSections([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+        });
       });
 
       final extraFutures = <Future<void>>[
@@ -162,12 +183,18 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         if (_isSuperAdmin)
           _repository.listUsers(role: 'admin').then((value) {
             if (!mounted) return;
-            setState(() => _admins = value.users);
+            setState(() {
+              _admins = value.users;
+              _invalidateSections([9]);
+            });
           }),
         if (_isSuperAdmin)
           _repository.listAuditLogs().then((value) {
             if (!mounted) return;
-            setState(() => _auditLogs = value);
+            setState(() {
+              _auditLogs = value;
+              _invalidateSections([10]);
+            });
           }),
       ];
 
@@ -193,13 +220,26 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         _selectedStudentUid == null) {
       return;
     }
+    final isFirstVisit = !_mountedSections.contains(index);
+    final studentSubViewChanged =
+        _addingStudent != addStudent || _selectedStudentUid != null;
     setState(() {
       _mountedSections.add(index);
       _selectedSection = index;
       _addingStudent = addStudent;
       _selectedStudentUid = null;
+      if (studentSubViewChanged) {
+        _sectionCache.remove(1);
+      }
     });
-    _transitionCtrl.forward(from: 0);
+    if (isFirstVisit) {
+      _transitionCtrl.value = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _transitionCtrl.forward(from: 0);
+      });
+    } else {
+      _transitionCtrl.forward(from: 0);
+    }
   }
 
   @override
@@ -278,12 +318,12 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             children: [
               for (var i = 0; i < _navItems.length; i++)
                 _mountedSections.contains(i)
-                    ? RepaintBoundary(
+                    ? (_sectionCache[i] ??= RepaintBoundary(
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.all(28),
                           child: _buildSection(i),
                         ),
-                      )
+                      ))
                     : const SizedBox.shrink(),
             ],
           ),
@@ -532,9 +572,15 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         return AdminAddStudentView(
           repository: _repository,
           semesters: _catalog.semesters,
-          onCancel: () => setState(() => _addingStudent = false),
+          onCancel: () => setState(() {
+            _addingStudent = false;
+            _sectionCache.remove(1);
+          }),
           onSaved: (created) async {
-            setState(() => _addingStudent = false);
+            setState(() {
+              _addingStudent = false;
+              _sectionCache.remove(1);
+            });
             await _loadAll();
             if (!mounted) return;
             await showAdminFormModal<void>(
@@ -581,7 +627,10 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               cachedMatches.isNotEmpty ? cachedMatches.first : null,
           initialEnrollments: initialEnrollments,
           onBack: () {
-            setState(() => _selectedStudentUid = null);
+            setState(() {
+              _selectedStudentUid = null;
+              _sectionCache.remove(1);
+            });
             _loadAll();
           },
         );
@@ -743,7 +792,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               hintText: 'Filter logs by actor, action, or summary...',
               prefixIcon: const Icon(Icons.search, size: 20),
             ),
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() => _sectionCache.remove(10)),
           ),
         ),
         const SizedBox(height: 16),
@@ -1130,7 +1179,10 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             FilledButton.icon(
               key: const ValueKey('admin-add-student-cta'),
               style: adminPrimaryButtonStyle(),
-              onPressed: () => setState(() => _addingStudent = true),
+              onPressed: () => setState(() {
+                _addingStudent = true;
+                _sectionCache.remove(1);
+              }),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Add New Student'),
             ),
@@ -1181,7 +1233,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                     hintText: 'Search by student name or matric number...',
                     prefixIcon: const Icon(Icons.search, size: 20),
                   ),
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => _sectionCache.remove(1)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1199,8 +1251,10 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                       child: Text('Inactive'),
                     ),
                   ],
-                  onChanged: (v) =>
-                      setState(() => _studentStatusFilter = v ?? 'all'),
+                  onChanged: (v) => setState(() {
+                    _studentStatusFilter = v ?? 'all';
+                    _sectionCache.remove(1);
+                  }),
                 ),
               ),
             ],
@@ -1243,8 +1297,10 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                         DataCell(adminStatusBadge(s.status)),
                         DataCell(
                           TextButton(
-                            onPressed: () =>
-                                setState(() => _selectedStudentUid = s.uid),
+                            onPressed: () => setState(() {
+                              _selectedStudentUid = s.uid;
+                              _sectionCache.remove(1);
+                            }),
                             child: const Text('View Profile'),
                           ),
                         ),
