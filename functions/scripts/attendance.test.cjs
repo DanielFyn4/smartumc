@@ -5,6 +5,7 @@ const {
   AttendanceDomainError,
   buildLocationEvidence,
   createQrToken,
+  hasActiveAttendanceSubmission,
   indicatorForSubmission,
   summarizeStudentAttendanceHistory,
   validateOccurrence,
@@ -234,4 +235,24 @@ test('summarizeStudentAttendanceHistory reflects lecturer manual absent override
   assert.equal(summary.records[0].submissionStatus, 'not_submitted');
   assert.equal(summary.records[0].displayIndicator, 'red');
   assert.equal(summary.records[0].lecturerJudgementStatus, 'marked_absent');
+});
+
+test('hasActiveAttendanceSubmission blocks duplicate scans but allows rescanning after lecturer marks absent', () => {
+  assert.equal(hasActiveAttendanceSubmission(null), false);
+  assert.equal(hasActiveAttendanceSubmission(undefined), false);
+  assert.equal(
+    hasActiveAttendanceSubmission({
+      submissionStatus: 'submitted',
+      displayIndicator: 'green',
+    }),
+    true,
+  );
+  assert.equal(
+    hasActiveAttendanceSubmission({
+      submissionStatus: 'not_submitted',
+      displayIndicator: 'red',
+      lecturerJudgement: { status: 'marked_absent' },
+    }),
+    false,
+  );
 });

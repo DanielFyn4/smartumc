@@ -8,6 +8,7 @@ import {
   AttendanceIndicator,
   buildLocationEvidence,
   createQrToken,
+  hasActiveAttendanceSubmission,
   indicatorForSubmission,
   StudentHistoryRawRecord,
   StudentHistorySessionMeta,
@@ -189,11 +190,14 @@ export const submitAttendance = onCall({ secrets: [qrSigningSecret] }, async (re
       ) {
         throw new HttpsError('permission-denied', 'The student is not eligible for this session.');
       }
-      if (recordSnapshot.exists) throw new HttpsError('already-exists', 'Attendance has already been submitted for this session.');
+      const existingRecord = recordSnapshot.exists ? recordSnapshot.data()! : null;
+      if (hasActiveAttendanceSubmission(existingRecord)) {
+        throw new HttpsError('already-exists', 'Attendance has already been submitted for this session.');
+      }
 
       const attendanceMode = validateSessionMode(session.attendanceMode);
       const locationEvidence = buildLocationEvidence(attendanceMode, request.data?.locationEvidence, now);
-      transaction.create(recordReference, {
+      const recordPayload = {
         sessionId,
         courseOfferingId: offeringId,
         semesterId: session.semesterId,
@@ -207,7 +211,12 @@ export const submitAttendance = onCall({ secrets: [qrSigningSecret] }, async (re
         locationEvidence,
         displayIndicator: indicatorForSubmission(attendanceMode, locationEvidence),
         lecturerJudgement: { status: 'pending', reviewedByUid: null, reviewedAt: null },
-      });
+      };
+      if (recordSnapshot.exists) {
+        transaction.update(recordReference, recordPayload);
+      } else {
+        transaction.create(recordReference, recordPayload);
+      }
       return { sessionId, submissionStatus: 'submitted', locationEvidenceStatus: locationEvidence.status };
     });
     return outcome;
@@ -281,14 +290,15 @@ export const getLecturerSessionAttendance = onCall(async (request) => {
         : session.status === 'closed'
           ? 'closed_without_submission'
           : 'awaiting_submission';
+      const isAbsent = recordSubmissionStatus === 'not_submitted';
       return {
         studentUid,
         displayName: typeof profile?.displayName === 'string' ? profile.displayName : null,
         matricNumber: typeof profile?.matricNumber === 'string' ? profile.matricNumber : null,
         enrollmentEligible: enrollment.status === 'enrolled',
         attendanceSubmissionStatus: recordSubmissionStatus,
-        scanAt: record?.scanAt?.toDate?.().toISOString() ?? null,
-        locationEvidence: record?.locationEvidence ?? null,
+        scanAt: isAbsent ? null : (record?.scanAt?.toDate?.().toISOString() ?? null),
+        locationEvidence: isAbsent ? null : (record?.locationEvidence ?? null),
         displayIndicator,
         indicatorContext,
         lecturerJudgement: record?.lecturerJudgement ?? null,
@@ -500,8 +510,9 @@ export const setLecturerStudentAttendance = onCall(async (request) => {
         submissionStatus: 'not_submitted',
         scanAt: null,
         qrMode: session.qrMode,
+        qrTokenDigest: null,
         attendanceMode,
-        locationEvidence: existing?.locationEvidence ?? null,
+        locationEvidence: null,
         displayIndicator: 'red',
         lecturerJudgement: {
           status: 'marked_absent',

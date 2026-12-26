@@ -318,6 +318,21 @@ export function validateQrToken(
   return Number.isSafeInteger(data.bucket) && data.bucket === Math.floor(nowMs / QR_ROTATION_MS);
 }
 
+/**
+ * Returns true only when an existing attendance record represents an active
+ * submission. A record reset to `not_submitted` by a lecturer marking the
+ * student absent allows the student to scan again while the session is open.
+ */
+export function hasActiveAttendanceSubmission(
+  existingRecord: Record<string, unknown> | null | undefined,
+): boolean {
+  if (!existingRecord) return false;
+  if (typeof existingRecord.submissionStatus === 'string') {
+    return existingRecord.submissionStatus === 'submitted';
+  }
+  return existingRecord.displayIndicator !== 'red';
+}
+
 export interface StudentHistorySessionMeta {
   sessionId: string;
   courseOfferingId: string;
