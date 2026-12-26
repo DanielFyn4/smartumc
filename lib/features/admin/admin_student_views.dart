@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/design_system/app_colors.dart';
 import '../../core/media/web_file_picker.dart';
@@ -279,7 +280,7 @@ class _AdminAddStudentViewState extends State<AdminAddStudentView> {
             children: [
               TextButton.icon(
                 onPressed: widget.onCancel,
-                icon: const Icon(Icons.arrow_back, size: 18),
+                icon: const Icon(LucideIcons.arrowLeft, size: 18),
                 label: const Text('Back to Student Management'),
               ),
             ],
@@ -761,7 +762,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
         title: 'Reset Student Password',
         subtitle:
             'Set a new sign-in password for ${student.displayName} (${(student.matricNumber ?? '').toUpperCase()}).',
-        icon: Icons.lock_reset_outlined,
+        icon: LucideIcons.keySquare,
         primaryLabel: 'Reset Password',
         maxWidth: 500,
         onSubmit: () => Navigator.pop(ctx, true),
@@ -818,7 +819,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
           title: 'Edit Student Profile',
           subtitle:
               'Update student contact details, sponsor, and circular profile photo.',
-          icon: Icons.person_outline,
+          icon: LucideIcons.userRound,
           primaryLabel: 'Save Changes',
           onSubmit: () => Navigator.pop(context, true),
           child: Column(
@@ -936,7 +937,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
             children: [
               TextButton.icon(
                 onPressed: widget.onBack,
-                icon: const Icon(Icons.arrow_back, size: 18),
+                icon: const Icon(LucideIcons.arrowLeft, size: 18),
                 label: const Text('Back to Student Management'),
               ),
               Wrap(
@@ -945,13 +946,13 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
                 children: [
                   OutlinedButton.icon(
                     onPressed: _uploadAvatar,
-                    icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                    icon: const Icon(LucideIcons.camera, size: 16),
                     label: const Text('Upload Photo'),
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey('admin-reset-student-password'),
                     onPressed: _resetStudentPassword,
-                    icon: const Icon(Icons.lock_reset_outlined, size: 16),
+                    icon: const Icon(LucideIcons.keySquare, size: 16),
                     label: const Text('Reset Password'),
                   ),
                   OutlinedButton(
@@ -965,7 +966,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
                   FilledButton.icon(
                     onPressed: _editProfile,
                     style: adminPrimaryButtonStyle(),
-                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    icon: const Icon(LucideIcons.pencil, size: 16),
                     label: const Text('Edit Profile'),
                   ),
                 ],
@@ -1198,7 +1199,7 @@ class _AdminAvatarPickerRow extends StatelessWidget {
           const SizedBox(width: 8),
           OutlinedButton.icon(
             onPressed: onPick,
-            icon: const Icon(Icons.upload_outlined, size: 16),
+            icon: const Icon(LucideIcons.upload, size: 16),
             label: Text(avatarDataUrl != null ? 'Change' : 'Upload'),
           ),
           if (onClear != null) ...[
@@ -1206,7 +1207,7 @@ class _AdminAvatarPickerRow extends StatelessWidget {
             IconButton(
               tooltip: 'Remove photo',
               onPressed: onClear,
-              icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
+              icon: const Icon(LucideIcons.trash2, size: 18, color: Color(0xFFDC2626)),
             ),
           ],
         ],

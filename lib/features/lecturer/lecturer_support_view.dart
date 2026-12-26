@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/authentication/auth_user.dart';
 import '../../core/design_system/app_colors.dart';
@@ -152,7 +153,7 @@ class _LecturerSupportViewState extends State<LecturerSupportView> {
             const Row(
               children: [
                 Icon(
-                  Icons.support_agent_outlined,
+                  LucideIcons.lifeBuoy,
                   color: kLecturerPrimaryBlue,
                   size: 20,
                 ),
@@ -298,7 +299,7 @@ class _LecturerSupportViewState extends State<LecturerSupportView> {
                           color: AppColors.white,
                         ),
                       )
-                    : const Icon(Icons.send_rounded, size: 17),
+                    : const Icon(LucideIcons.send, size: 17),
                 label: Text(_submitting ? 'Submitting...' : 'Submit Ticket'),
               ),
             ),
@@ -316,7 +317,7 @@ class _LecturerSupportViewState extends State<LecturerSupportView> {
           const Row(
             children: [
               Icon(
-                Icons.confirmation_number_outlined,
+                LucideIcons.ticket,
                 color: kLecturerPrimaryBlue,
                 size: 20,
               ),
@@ -360,7 +361,7 @@ class _LecturerSupportViewState extends State<LecturerSupportView> {
                   child: const Column(
                     children: [
                       Icon(
-                        Icons.inbox_outlined,
+                        LucideIcons.inbox,
                         size: 32,
                         color: AppColors.slate,
                       ),

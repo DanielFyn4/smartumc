@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/academics/academic_models.dart';
 import '../../core/design_system/app_colors.dart';
@@ -156,7 +157,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                   label: 'Subject / Course Offering',
                   value: offering.id,
                   prefixIcon: const Icon(
-                    Icons.menu_book_outlined,
+                    LucideIcons.bookOpen,
                     size: 18,
                     color: AppColors.slate,
                   ),
@@ -188,7 +189,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                     label: 'Attendance Session',
                     value: session?.sessionId,
                     prefixIcon: const Icon(
-                      Icons.event_note_outlined,
+                      LucideIcons.calendarRange,
                       size: 18,
                       color: AppColors.slate,
                     ),
@@ -243,7 +244,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                 label: 'Enrolled Students',
                 value: '$totalEnrolled',
                 subtitle: '${_rosterOfferingCode(offering)} · ${offering.groupId}',
-                icon: Icons.groups_outlined,
+                icon: LucideIcons.users,
                 color: kLecturerPrimaryBlue,
                 tint: const Color(0xFFEFF6FF),
               ),
@@ -253,7 +254,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                 subtitle: session == null
                     ? 'Select or create a session'
                     : 'Marked present or scanned',
-                icon: Icons.check_circle_outline,
+                icon: LucideIcons.circleCheck,
                 color: kLecturerGreen,
                 tint: kLecturerGreenBg,
               ),
@@ -263,7 +264,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                 subtitle: session == null
                     ? 'Select or create a session'
                     : 'No scan or marked absent',
-                icon: Icons.cancel_outlined,
+                icon: LucideIcons.circleX,
                 color: kLecturerRed,
                 tint: kLecturerRedBg,
               ),
@@ -273,7 +274,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                 subtitle: session == null
                     ? 'No active session'
                     : '${session.classDate} (${session.status.toUpperCase()})',
-                icon: Icons.pie_chart_outline,
+                icon: LucideIcons.pieChart,
                 color: const Color(0xFF4F46E5),
                 tint: const Color(0xFFEEF2FF),
               ),
@@ -312,7 +313,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
             child: Row(
               children: const [
                 Icon(
-                  Icons.info_outline,
+                  LucideIcons.info,
                   color: kLecturerPrimaryBlue,
                   size: 20,
                 ),
@@ -373,7 +374,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                             controller: _searchCtrl,
                             decoration: adminInputDecoration(
                               hintText: 'Search name or matric no...',
-                              prefixIcon: const Icon(Icons.search, size: 18),
+                              prefixIcon: const Icon(LucideIcons.search, size: 18),
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -578,7 +579,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                     _AttendanceChoiceChip(
                       key: ValueKey('roster-attend-${row.studentUid}'),
                       label: 'Attended',
-                      icon: Icons.check_rounded,
+                      icon: LucideIcons.check,
                       selected: attended,
                       activeBg: kLecturerGreen,
                       activeBorder: kLecturerGreen,
@@ -591,7 +592,7 @@ class _LecturerStudentRosterViewState extends State<LecturerStudentRosterView> {
                     _AttendanceChoiceChip(
                       key: ValueKey('roster-absent-${row.studentUid}'),
                       label: 'Not Attended',
-                      icon: Icons.close_rounded,
+                      icon: LucideIcons.x,
                       selected: !attended,
                       activeBg: kLecturerRed,
                       activeBorder: kLecturerRed,

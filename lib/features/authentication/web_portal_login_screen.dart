@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/authentication/auth_service.dart';
 import '../../core/design_system/app_colors.dart';
@@ -303,19 +304,19 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
                   if (!compact) ...[
                     const Spacer(flex: 3),
                     const _PortalHighlightCard(
-                      icon: Icons.admin_panel_settings_outlined,
+                      icon: LucideIcons.shieldUser,
                       title: 'Secure Role-Based Access',
                       subtitle: 'Separate workspaces for Admins and Lecturers.',
                     ),
                     const SizedBox(height: 12),
                     const _PortalHighlightCard(
-                      icon: Icons.qr_code_2_outlined,
+                      icon: LucideIcons.qrCode,
                       title: 'Real-Time Attendance & Scheduling',
                       subtitle: 'Live QR attendance sessions and timetable updates.',
                     ),
                     const SizedBox(height: 12),
                     const _PortalHighlightCard(
-                      icon: Icons.storage_outlined,
+                      icon: LucideIcons.database,
                       title: 'Centralized Academic Records',
                       subtitle: 'Students, courses, and results in one place.',
                     ),
@@ -377,7 +378,7 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
                 Expanded(
                   child: _RoleTogglePill(
                     key: const ValueKey('portal-role-super-admin'),
-                    icon: Icons.shield_outlined,
+                    icon: LucideIcons.shield,
                     label: 'Admin',
                     selected: isAdmin,
                     onTap: () => setState(() {
@@ -390,7 +391,7 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
                 Expanded(
                   child: _RoleTogglePill(
                     key: const ValueKey('portal-role-lecturer'),
-                    icon: Icons.school_outlined,
+                    icon: LucideIcons.graduationCap,
                     label: 'Lecturer',
                     selected: !isAdmin,
                     onTap: () => setState(() {
@@ -428,7 +429,7 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
             autofillHints: const [AutofillHints.username, AutofillHints.email],
             decoration: InputDecoration(
               hintText: identifierHint,
-              prefixIcon: const Icon(Icons.mail_outline, size: 20),
+              prefixIcon: const Icon(LucideIcons.mail, size: 20),
               filled: true,
               fillColor: AppColors.white,
               border: OutlineInputBorder(
@@ -469,14 +470,14 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
             onFieldSubmitted: (_) => _submit(),
             decoration: InputDecoration(
               hintText: 'Enter your password',
-              prefixIcon: const Icon(Icons.lock_outline, size: 20),
+              prefixIcon: const Icon(LucideIcons.lock, size: 20),
               suffixIcon: IconButton(
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
                 icon: Icon(
                   _obscurePassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
+                      ? LucideIcons.eyeOff
+                      : LucideIcons.eye,
                   size: 20,
                   color: const Color(0xFF5A7A9A),
                 ),
@@ -560,7 +561,7 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(Icons.arrow_forward, size: 18),
+                        const Icon(LucideIcons.arrowRight, size: 18),
                       ],
                     ),
                   ),

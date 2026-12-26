@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/design_system/app_colors.dart';
 import 'admin_form_modal.dart';
@@ -154,7 +155,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              icon: const Icon(Icons.refresh, size: 17),
+              icon: const Icon(LucideIcons.refreshCw, size: 17),
               label: const Text('Refresh Tickets'),
             ),
           ],
@@ -168,7 +169,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                 label: 'Total Tickets',
                 value: '$totalCount',
                 subtitle: 'All student & lecturer tickets',
-                icon: Icons.support_agent_outlined,
+                icon: LucideIcons.lifeBuoy,
                 iconBg: const Color(0xFFEFF6FF),
                 iconColor: kAdminPrimaryBlue,
               ),
@@ -176,7 +177,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                 label: 'Open',
                 value: '$openCount',
                 subtitle: 'Awaiting initial response',
-                icon: Icons.mark_email_unread_outlined,
+                icon: LucideIcons.mailWarning,
                 iconBg: const Color(0xFFFEF2F2),
                 iconColor: const Color(0xFFDC2626),
               ),
@@ -184,7 +185,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                 label: 'In Progress',
                 value: '$inProgressCount',
                 subtitle: 'Currently being investigated',
-                icon: Icons.pending_actions_outlined,
+                icon: LucideIcons.clock,
                 iconBg: const Color(0xFFFFFBEB),
                 iconColor: const Color(0xFFD97706),
               ),
@@ -192,7 +193,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                 label: 'Resolved',
                 value: '$resolvedCount',
                 subtitle: 'Completed with reply',
-                icon: Icons.task_alt_rounded,
+                icon: LucideIcons.circleCheck,
                 iconBg: const Color(0xFFECFDF5),
                 iconColor: const Color(0xFF059669),
               ),
@@ -229,13 +230,13 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                   controller: _searchCtrl,
                   decoration: adminInputDecoration(
                     hintText: 'Search by code, subject, category, or sender...',
-                    prefixIcon: const Icon(Icons.search, size: 19),
+                    prefixIcon: const Icon(LucideIcons.search, size: 19),
                     suffixIcon: _searchCtrl.text.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Clear search',
                             onPressed: () => setState(_searchCtrl.clear),
-                            icon: const Icon(Icons.close, size: 17),
+                            icon: const Icon(LucideIcons.x, size: 17),
                           ),
                   ),
                   onChanged: (_) => setState(() {}),
@@ -417,7 +418,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
         builder: (ctx, setLocal) => AdminFormModal(
           title: 'Ticket $code',
           subtitle: '$subject · $category',
-          icon: Icons.support_agent_outlined,
+          icon: LucideIcons.lifeBuoy,
           primaryLabel: 'Save Update',
           maxWidth: 620,
           onSubmit: () => Navigator.pop(ctx, true),
@@ -428,7 +429,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                 title: 'Submitted by $requesterName',
                 subtitle:
                     '${_roleLabel(requesterRole)} · ${_formatDate(ticket['createdAt'])}',
-                icon: Icons.person_outline,
+                icon: LucideIcons.userRound,
                 child: Text(
                   description.isEmpty ? 'No description provided.' : description,
                   style: const TextStyle(

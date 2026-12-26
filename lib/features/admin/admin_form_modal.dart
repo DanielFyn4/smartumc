@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/design_system/app_colors.dart';
 
@@ -107,7 +108,7 @@ class PortalDropdownField<T> extends StatelessWidget {
             )
           : null,
       icon: const Icon(
-        Icons.keyboard_arrow_down_rounded,
+        LucideIcons.chevronDown,
         size: 20,
         color: AppColors.slate,
       ),
@@ -232,7 +233,7 @@ class PortalDropdownField<T> extends StatelessWidget {
                 if (isSelected) ...[
                   const SizedBox(width: 8),
                   const Icon(
-                    Icons.check_rounded,
+                    LucideIcons.check,
                     size: 16,
                     color: kPortalPrimaryBlue,
                   ),
@@ -492,7 +493,7 @@ class AdminFormModal extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      icon: const Icon(Icons.close, size: 20),
+                      icon: const Icon(LucideIcons.x, size: 20),
                     ),
                   ],
                 ),
@@ -635,7 +636,7 @@ Widget portalSignOutButton({
       ),
       textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
     ),
-    icon: const Icon(Icons.logout_rounded, size: 17),
+    icon: const Icon(LucideIcons.logOut, size: 17),
     label: const Text('Sign Out'),
   );
 }
@@ -673,7 +674,7 @@ Future<bool> showPortalSignOutDialog(BuildContext context) async {
                         border: Border.all(color: const Color(0xFFFECACA)),
                       ),
                       child: const Icon(
-                        Icons.logout_rounded,
+                        LucideIcons.logOut,
                         size: 22,
                         color: Color(0xFFDC2626),
                       ),
@@ -706,7 +707,7 @@ Future<bool> showPortalSignOutDialog(BuildContext context) async {
                       tooltip: 'Close',
                       onPressed: () => Navigator.pop(ctx, false),
                       icon: const Icon(
-                        Icons.close,
+                        LucideIcons.x,
                         size: 20,
                         color: AppColors.slate,
                       ),

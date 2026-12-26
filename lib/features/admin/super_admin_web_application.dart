@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/authentication/auth_service.dart';
 import '../../core/authentication/auth_user.dart';
@@ -35,21 +36,21 @@ class SuperAdminWebApplication extends StatefulWidget {
 class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     with SingleTickerProviderStateMixin {
   static const _baseNavItems = <(String, IconData)>[
-    ('Dashboard Overview', Icons.grid_view_rounded),
-    ('Student Management', Icons.people_outline),
-    ('Lecturer Management', Icons.school_outlined),
-    ('Academic Management', Icons.menu_book_outlined),
-    ('Course Registration', Icons.assignment_outlined),
-    ('Academic Results', Icons.bar_chart_outlined),
-    ('Class Scheduling', Icons.calendar_today_outlined),
-    ('Bulletin Management', Icons.campaign_outlined),
-    ('Academic Calendar', Icons.event_note_outlined),
-    ('Support Tickets', Icons.support_agent_outlined),
+    ('Dashboard Overview', LucideIcons.layoutGrid),
+    ('Student Management', LucideIcons.users),
+    ('Lecturer Management', LucideIcons.graduationCap),
+    ('Academic Management', LucideIcons.bookOpen),
+    ('Course Registration', LucideIcons.clipboardList),
+    ('Academic Results', LucideIcons.chartColumn),
+    ('Class Scheduling', LucideIcons.calendarDays),
+    ('Bulletin Management', LucideIcons.megaphone),
+    ('Academic Calendar', LucideIcons.calendarRange),
+    ('Support Tickets', LucideIcons.lifeBuoy),
   ];
 
   static const _superAdminOnlyNavItems = <(String, IconData)>[
-    ('Admin Management', Icons.admin_panel_settings_outlined),
-    ('Audit Logs', Icons.history_outlined),
+    ('Admin Management', LucideIcons.shieldUser),
+    ('Audit Logs', LucideIcons.history),
   ];
 
   bool get _isSuperAdmin => widget.user.role.isSuperAdmin;
@@ -393,7 +394,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                const Icon(Icons.verified_user_outlined, size: 18, color: kAdminPrimaryBlue),
+                const Icon(LucideIcons.shieldCheck, size: 18, color: kAdminPrimaryBlue),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -533,7 +534,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               IconButton(
                 tooltip: 'Refresh data',
                 onPressed: _loadAll,
-                icon: const Icon(Icons.refresh, size: 20),
+                icon: const Icon(LucideIcons.refreshCw, size: 20),
               ),
               const SizedBox(width: 8),
               Column(
@@ -590,7 +591,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 title: 'Student Account Created',
                 subtitle:
                     'Save these initial login credentials before closing this dialog.',
-                icon: Icons.verified_user_outlined,
+                icon: LucideIcons.shieldCheck,
                 primaryLabel: 'Done',
                 cancelLabel: 'Close',
                 maxWidth: 520,
@@ -599,7 +600,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                   title:
                       '${created['displayName']} (${created['matricNumber']})',
                   subtitle: 'Initial password shown once only',
-                  icon: Icons.key_outlined,
+                  icon: LucideIcons.keyRound,
                   child: SelectableText(
                     'Initial Password: ${created['initialPassword']}',
                     style: const TextStyle(
@@ -699,7 +700,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               key: const ValueKey('admin-create-admin-cta'),
               style: adminPrimaryButtonStyle(),
               onPressed: _openCreateAdminDialog,
-              icon: const Icon(Icons.person_add_outlined, size: 18),
+              icon: const Icon(LucideIcons.userPlus, size: 18),
               label: const Text('Add New Admin'),
             ),
           ],
@@ -776,7 +777,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         title: 'Add New Admin',
         subtitle:
             'Create a managed university administrator account with portal access.',
-        icon: Icons.admin_panel_settings_outlined,
+        icon: LucideIcons.shieldUser,
         primaryLabel: 'Create Admin',
         onSubmit: () => Navigator.pop(ctx, true),
         child: Column(
@@ -847,7 +848,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
       builder: (ctx) => AdminFormModal(
         title: 'Reset Admin Password',
         subtitle: 'Set a new password for ${admin.displayName}.',
-        icon: Icons.lock_reset_outlined,
+        icon: LucideIcons.keySquare,
         primaryLabel: 'Reset Password',
         maxWidth: 500,
         onSubmit: () => Navigator.pop(ctx, true),
@@ -910,7 +911,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 label: 'Total Students',
                 value: '${overview.totalStudents}',
                 subtitle: '${overview.activeStudents} active accounts',
-                icon: Icons.people_outline,
+                icon: LucideIcons.users,
               ),
             ),
             SizedBox(
@@ -919,7 +920,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 label: 'Total Lecturers',
                 value: '${overview.totalLecturers}',
                 subtitle: '${overview.activeLecturers} active teaching staff',
-                icon: Icons.school_outlined,
+                icon: LucideIcons.graduationCap,
               ),
             ),
             SizedBox(
@@ -928,7 +929,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 label: 'Active Courses',
                 value: '${overview.activeCourses}',
                 subtitle: '${overview.totalOfferings} scheduled offerings',
-                icon: Icons.menu_book_outlined,
+                icon: LucideIcons.bookOpen,
               ),
             ),
             SizedBox(
@@ -937,7 +938,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 label: 'Current Semester',
                 value: overview.currentSemester?.academicSession ?? 'Not set',
                 subtitle: overview.currentSemester?.displayName ?? 'No semesters seeded',
-                icon: Icons.calendar_today_outlined,
+                icon: LucideIcons.calendarDays,
               ),
             ),
           ],
@@ -967,7 +968,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 runSpacing: 14,
                 children: [
                   _AdminQuickActionButton(
-                    icon: Icons.person_add_outlined,
+                    icon: LucideIcons.userPlus,
                     title: 'Add New Student',
                     subtitle: 'Provision student account',
                     primary: true,
@@ -976,7 +977,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                     onTap: () => _selectSection(1, addStudent: true),
                   ),
                   _AdminQuickActionButton(
-                    icon: Icons.school_outlined,
+                    icon: LucideIcons.graduationCap,
                     title: 'Manage Lecturers',
                     subtitle: 'Faculty & staff records',
                     accentColor: const Color(0xFF4F46E5),
@@ -984,7 +985,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                     onTap: () => _selectSection(2),
                   ),
                   _AdminQuickActionButton(
-                    icon: Icons.menu_book_outlined,
+                    icon: LucideIcons.bookOpen,
                     title: 'Manage Courses',
                     subtitle: 'DIT course catalogue',
                     accentColor: const Color(0xFF059669),
@@ -992,7 +993,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                     onTap: () => _selectSection(3),
                   ),
                   _AdminQuickActionButton(
-                    icon: Icons.campaign_outlined,
+                    icon: LucideIcons.megaphone,
                     title: 'Publish Announcement',
                     subtitle: 'University & club bulletins',
                     accentColor: const Color(0xFFEA580C),
@@ -1112,7 +1113,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 _addingStudent = true;
                 _sectionCache.remove(1);
               }),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: const Text('Add New Student'),
             ),
           ],
@@ -1128,7 +1129,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 label: 'Total Students',
                 value: '${_studentsResult.total}',
                 subtitle: 'Registered student records',
-                icon: Icons.people_outline,
+                icon: LucideIcons.users,
               ),
             ),
             SizedBox(
@@ -1137,7 +1138,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 label: 'Active Students',
                 value: '${_studentsResult.active}',
                 subtitle: 'Active student accounts',
-                icon: Icons.check_circle_outline,
+                icon: LucideIcons.circleCheck,
               ),
             ),
             SizedBox(
@@ -1146,7 +1147,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 label: 'Inactive Students',
                 value: '${_studentsResult.inactive}',
                 subtitle: 'Deactivated accounts',
-                icon: Icons.block_outlined,
+                icon: LucideIcons.ban,
               ),
             ),
           ],
@@ -1160,7 +1161,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                   controller: _studentSearchCtrl,
                   decoration: adminInputDecoration(
                     hintText: 'Search by student name or matric number...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                   ),
                   onChanged: (_) => setState(() => _sectionCache.remove(1)),
                 ),
@@ -1273,7 +1274,7 @@ class _AdminQuickActionButton extends StatelessWidget {
         primary ? const Color(0xFFDCEBFF) : AppColors.slate;
 
     return SizedBox(
-      width: 236,
+      width: 256,
       child: Material(
         color: bg,
         borderRadius: BorderRadius.circular(12),

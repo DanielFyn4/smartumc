@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/academics/academic_models.dart';
 import '../../core/academics/academic_repository.dart';
@@ -47,14 +48,14 @@ class LecturerWebApplication extends StatefulWidget {
 class _LecturerWebApplicationState extends State<LecturerWebApplication>
     with SingleTickerProviderStateMixin {
   static const _navItems = <(String, IconData)>[
-    ('Dashboard Overview', Icons.grid_view_rounded),
-    ('Attendance', Icons.qr_code_2_outlined),
-    ('Student Roster', Icons.people_outline),
-    ('My Courses', Icons.menu_book_outlined),
-    ('QR Session Details', Icons.qr_code_scanner_outlined),
-    ('Class Schedule', Icons.calendar_today_outlined),
-    ('My Profile', Icons.person_outline),
-    ('Help & Support', Icons.support_agent_outlined),
+    ('Dashboard Overview', LucideIcons.layoutGrid),
+    ('Attendance', LucideIcons.qrCode),
+    ('Student Roster', LucideIcons.users),
+    ('My Courses', LucideIcons.bookOpen),
+    ('QR Session Details', LucideIcons.scanQrCode),
+    ('Class Schedule', LucideIcons.calendarDays),
+    ('My Profile', LucideIcons.userRound),
+    ('Help & Support', LucideIcons.lifeBuoy),
   ];
 
   late final LecturerAttendanceRepository _attendanceRepo =
@@ -374,7 +375,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
           title: 'Create Attendance Session',
           subtitle:
               'Configure the class slot, attendance mode, and QR rotation policy.',
-          icon: Icons.qr_code_2_outlined,
+          icon: LucideIcons.qrCode,
           primaryLabel: 'Create Session',
           maxWidth: 580,
           onSubmit: () => Navigator.pop(ctx, true),
@@ -557,7 +558,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
         title: 'Close Attendance Session',
         subtitle:
             'Immediately end scanning for ${s.classDate} (${s.startTime}-${s.endTime}).',
-        icon: Icons.stop_circle_outlined,
+        icon: LucideIcons.circleStop,
         primaryLabel: 'Close Session',
         maxWidth: 480,
         onSubmit: () => Navigator.pop(ctx, true),
@@ -812,7 +813,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
                       ),
                       IconButton(
                         onPressed: () => setState(() => _error = null),
-                        icon: const Icon(Icons.close, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                       ),
                     ],
                   ),
@@ -964,7 +965,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
             child: Row(
               children: [
                 Icon(
-                  Icons.verified_user_outlined,
+                  LucideIcons.shieldCheck,
                   size: 18,
                   color: kLecturerPrimaryBlue,
                 ),
@@ -1017,7 +1018,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
           if (compact) ...[
             PopupMenuButton<int>(
               tooltip: 'Navigation',
-              icon: const Icon(Icons.menu),
+              icon: const Icon(LucideIcons.menu),
               onSelected: _selectSection,
               itemBuilder: (_) => [
                 for (var i = 0; i < _navItems.length; i++)
@@ -1051,7 +1052,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
           IconButton(
             tooltip: 'Refresh data',
             onPressed: _loadOfferingsAndSessions,
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
           ),
           const SizedBox(width: 8),
           if (!compact) ...[

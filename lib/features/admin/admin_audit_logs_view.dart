@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/design_system/app_colors.dart';
 import 'admin_form_modal.dart';
@@ -139,7 +140,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              icon: const Icon(Icons.refresh, size: 17),
+              icon: const Icon(LucideIcons.refreshCw, size: 17),
               label: const Text('Refresh Logs'),
             ),
           ],
@@ -153,7 +154,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
                 label: 'Total Events',
                 value: '$totalCount',
                 subtitle: 'Latest 200 recorded entries',
-                icon: Icons.history_rounded,
+                icon: LucideIcons.history,
                 iconBg: const Color(0xFFEFF6FF),
                 iconColor: kAdminPrimaryBlue,
               ),
@@ -161,7 +162,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
                 label: 'Admin Changes',
                 value: '$mutationCount',
                 subtitle: 'Creates, edits & deletions',
-                icon: Icons.edit_note_rounded,
+                icon: LucideIcons.filePen,
                 iconBg: const Color(0xFFEEF2FF),
                 iconColor: const Color(0xFF4F46E5),
               ),
@@ -169,7 +170,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
                 label: 'Sign-Ins & Sign-Outs',
                 value: '$authSuccessCount',
                 subtitle: 'Verified portal sessions',
-                icon: Icons.login_rounded,
+                icon: LucideIcons.logIn,
                 iconBg: const Color(0xFFECFDF5),
                 iconColor: const Color(0xFF059669),
               ),
@@ -179,7 +180,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
                 subtitle: failedLoginCount > 0
                     ? 'Review rejected sign-in attempts'
                     : 'No failed attempts recorded',
-                icon: Icons.gpp_maybe_outlined,
+                icon: LucideIcons.shieldAlert,
                 iconBg: failedLoginCount > 0
                     ? const Color(0xFFFEF2F2)
                     : const Color(0xFFF1F5F9),
@@ -221,13 +222,13 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
                   controller: _searchCtrl,
                   decoration: adminInputDecoration(
                     hintText: 'Search actor, event, or summary...',
-                    prefixIcon: const Icon(Icons.search, size: 19),
+                    prefixIcon: const Icon(LucideIcons.search, size: 19),
                     suffixIcon: _searchCtrl.text.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Clear search',
                             onPressed: () => setState(_searchCtrl.clear),
-                            icon: const Icon(Icons.close, size: 17),
+                            icon: const Icon(LucideIcons.x, size: 17),
                           ),
                   ),
                   onChanged: (_) => setState(() {}),
@@ -515,7 +516,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
             AdminFormSection(
               title: 'Event Summary',
               subtitle: _formatLocalTimestamp(log['createdAt'] as String?),
-              icon: Icons.description_outlined,
+              icon: LucideIcons.fileText,
               child: Text(
                 (log['summary'] as String?) ?? '-',
                 style: const TextStyle(
@@ -528,7 +529,7 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
             const SizedBox(height: 14),
             AdminFormSection(
               title: 'Metadata',
-              icon: Icons.info_outline,
+              icon: LucideIcons.info,
               child: Column(
                 children: [
                   _detailRow('Actor', (log['actorName'] as String?) ?? '-'),
@@ -621,56 +622,56 @@ _AuditEventMeta _eventMeta(String action) {
     case 'auth_sign_in':
       return const _AuditEventMeta(
         label: 'Sign In',
-        icon: Icons.login_rounded,
+        icon: LucideIcons.logIn,
         bg: Color(0xFFECFDF5),
         fg: Color(0xFF047857),
       );
     case 'auth_sign_out':
       return const _AuditEventMeta(
         label: 'Sign Out',
-        icon: Icons.logout_rounded,
+        icon: LucideIcons.logOut,
         bg: Color(0xFFF1F5F9),
         fg: Color(0xFF475569),
       );
     case 'auth_login_failed':
       return const _AuditEventMeta(
         label: 'Login Failed',
-        icon: Icons.gpp_bad_outlined,
+        icon: LucideIcons.shieldX,
         bg: Color(0xFFFEF2F2),
         fg: Color(0xFFB91C1C),
       );
     case 'create_student':
       return const _AuditEventMeta(
         label: 'Student Created',
-        icon: Icons.person_add_outlined,
+        icon: LucideIcons.userPlus,
         bg: Color(0xFFEFF6FF),
         fg: kAdminPrimaryBlue,
       );
     case 'update_student_profile':
       return const _AuditEventMeta(
         label: 'Student Updated',
-        icon: Icons.edit_outlined,
+        icon: LucideIcons.pencil,
         bg: Color(0xFFEFF6FF),
         fg: kAdminPrimaryBlue,
       );
     case 'create_lecturer':
       return const _AuditEventMeta(
         label: 'Lecturer Created',
-        icon: Icons.school_outlined,
+        icon: LucideIcons.graduationCap,
         bg: Color(0xFFEEF2FF),
         fg: Color(0xFF4338CA),
       );
     case 'create_admin':
       return const _AuditEventMeta(
         label: 'Admin Created',
-        icon: Icons.admin_panel_settings_outlined,
+        icon: LucideIcons.shieldUser,
         bg: Color(0xFFEEF2FF),
         fg: Color(0xFF4338CA),
       );
     case 'delete_admin':
       return const _AuditEventMeta(
         label: 'Admin Deleted',
-        icon: Icons.person_remove_outlined,
+        icon: LucideIcons.userMinus,
         bg: Color(0xFFFEF2F2),
         fg: Color(0xFFB91C1C),
       );
@@ -678,28 +679,28 @@ _AuditEventMeta _eventMeta(String action) {
     case 'reset_user_password':
       return const _AuditEventMeta(
         label: 'Password Reset',
-        icon: Icons.key_outlined,
+        icon: LucideIcons.keyRound,
         bg: Color(0xFFFFFBEB),
         fg: Color(0xFFB45309),
       );
     case 'update_user_status':
       return const _AuditEventMeta(
         label: 'Status Updated',
-        icon: Icons.toggle_on_outlined,
+        icon: LucideIcons.toggleRight,
         bg: Color(0xFFFFFBEB),
         fg: Color(0xFFB45309),
       );
     case 'upsert_course':
       return const _AuditEventMeta(
         label: 'Course Saved',
-        icon: Icons.menu_book_outlined,
+        icon: LucideIcons.bookOpen,
         bg: Color(0xFFECFDF5),
         fg: Color(0xFF047857),
       );
     case 'upsert_course_offering':
       return const _AuditEventMeta(
         label: 'Class Slot Saved',
-        icon: Icons.calendar_today_outlined,
+        icon: LucideIcons.calendarDays,
         bg: Color(0xFFECFDF5),
         fg: Color(0xFF047857),
       );
@@ -707,35 +708,35 @@ _AuditEventMeta _eventMeta(String action) {
     case 'update_enrollment_status':
       return const _AuditEventMeta(
         label: 'Enrollment Updated',
-        icon: Icons.assignment_turned_in_outlined,
+        icon: LucideIcons.clipboardCheck,
         bg: Color(0xFFEFF6FF),
         fg: kAdminPrimaryBlue,
       );
     case 'upsert_academic_result':
       return const _AuditEventMeta(
         label: 'Result Saved',
-        icon: Icons.bar_chart_outlined,
+        icon: LucideIcons.chartColumn,
         bg: Color(0xFFEEF2FF),
         fg: Color(0xFF4338CA),
       );
     case 'upsert_bulletin':
       return const _AuditEventMeta(
         label: 'Bulletin Saved',
-        icon: Icons.campaign_outlined,
+        icon: LucideIcons.megaphone,
         bg: Color(0xFFF5F3FF),
         fg: Color(0xFF6D28D9),
       );
     case 'upsert_calendar_event':
       return const _AuditEventMeta(
         label: 'Calendar Saved',
-        icon: Icons.event_note_outlined,
+        icon: LucideIcons.calendarRange,
         bg: Color(0xFFF5F3FF),
         fg: Color(0xFF6D28D9),
       );
     case 'update_support_ticket':
       return const _AuditEventMeta(
         label: 'Ticket Updated',
-        icon: Icons.support_agent_outlined,
+        icon: LucideIcons.lifeBuoy,
         bg: Color(0xFFF0FDFA),
         fg: Color(0xFF0F766E),
       );
@@ -743,7 +744,7 @@ _AuditEventMeta _eventMeta(String action) {
       if (action.startsWith('delete_')) {
         return const _AuditEventMeta(
           label: 'Record Deleted',
-          icon: Icons.delete_outline,
+          icon: LucideIcons.trash2,
           bg: Color(0xFFFEF2F2),
           fg: Color(0xFFB91C1C),
         );
@@ -756,7 +757,7 @@ _AuditEventMeta _eventMeta(String action) {
           .join(' ');
       return _AuditEventMeta(
         label: fallback.isEmpty ? 'Activity' : fallback,
-        icon: Icons.history_outlined,
+        icon: LucideIcons.history,
         bg: const Color(0xFFF1F5F9),
         fg: const Color(0xFF475569),
       );

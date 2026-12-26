@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/design_system/app_colors.dart';
 
@@ -282,7 +283,7 @@ class LecturerQrPreviewFrame extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.qr_code_2_rounded,
+                  LucideIcons.qrCode,
                   size: size >= 240 ? 32 : 24,
                   color: isActive ? kLecturerPrimaryBlue : AppColors.slate,
                 ),

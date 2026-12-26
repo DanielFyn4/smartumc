@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/design_system/app_colors.dart';
 import '../../core/media/web_file_picker.dart';
@@ -158,13 +159,13 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           controller: _searchCtrl,
           decoration: adminInputDecoration(
             hintText: hint,
-            prefixIcon: const Icon(Icons.search, size: 20),
+            prefixIcon: const Icon(LucideIcons.search, size: 20),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'Clear search',
                     onPressed: () => setState(_searchCtrl.clear),
-                    icon: const Icon(Icons.close, size: 18),
+                    icon: const Icon(LucideIcons.x, size: 18),
                   ),
           ),
           onChanged: (_) => setState(() {}),
@@ -184,7 +185,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
       builder: (ctx) => AdminFormModal(
         title: 'Delete Record',
         subtitle: 'Permanently remove "$displayLabel"?',
-        icon: Icons.delete_outline,
+        icon: LucideIcons.trash2,
         primaryLabel: 'Delete',
         maxWidth: 460,
         onSubmit: () => Navigator.pop(ctx, true),
@@ -224,7 +225,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         title: 'Reset Lecturer Password',
         subtitle:
             'Set a new password for ${lecturer.displayName} (${lecturer.staffId ?? lecturer.email}).',
-        icon: Icons.lock_reset_outlined,
+        icon: LucideIcons.keySquare,
         primaryLabel: 'Reset Password',
         maxWidth: 500,
         onSubmit: () => Navigator.pop(ctx, true),
@@ -1007,7 +1008,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         title: 'Add New Lecturer',
         subtitle:
             'Provision a faculty profile and login credentials for the Lecturer Portal.',
-        icon: Icons.school_outlined,
+        icon: LucideIcons.graduationCap,
         primaryLabel: 'Save Lecturer',
         onSubmit: () => Navigator.pop(ctx, true),
         child: Column(
@@ -1095,7 +1096,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         title: isEdit ? 'Edit Course' : 'Add Course',
         subtitle:
             'Register or update a Diploma in Information Technology course.',
-        icon: Icons.menu_book_outlined,
+        icon: LucideIcons.bookOpen,
         primaryLabel: isEdit ? 'Save Changes' : 'Save Course',
         onSubmit: () => Navigator.pop(ctx, true),
         child: Column(
@@ -1160,7 +1161,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           title: 'Assign Student Enrollment',
           subtitle:
               'Enroll a student into an active course offering and timetable group.',
-          icon: Icons.assignment_outlined,
+          icon: LucideIcons.clipboardList,
           primaryLabel: 'Assign Enrollment',
           onSubmit: () => Navigator.pop(ctx, true),
           child: Column(
@@ -1280,7 +1281,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           title: isEdit ? 'Edit Class Slot' : 'Add Class Slot',
           subtitle:
               'Schedule a recurring weekly lecture or lab slot for a course offering.',
-          icon: Icons.calendar_today_outlined,
+          icon: LucideIcons.calendarDays,
           primaryLabel: isEdit ? 'Save Changes' : 'Save Class Slot',
           maxWidth: 640,
           onSubmit: () => Navigator.pop(ctx, true),
@@ -1517,7 +1518,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
             title: isEdit ? 'Edit Announcement' : 'New Announcement',
             subtitle:
                 'Published announcements appear right away in the Student app Events tab.',
-            icon: Icons.campaign_outlined,
+            icon: LucideIcons.megaphone,
             primaryLabel: isEdit ? 'Save Changes' : 'Publish Announcement',
             maxWidth: 660,
             onSubmit: () => Navigator.pop(ctx, true),
@@ -1613,7 +1614,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                   title: 'Optional Event Details',
                   subtitle:
                       'Shown in the structured highlight card inside the Student app.',
-                  icon: Icons.event_outlined,
+                  icon: LucideIcons.calendar,
                   child: Column(
                     children: [
                       AdminModalRow(
@@ -1669,7 +1670,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                   title: 'Document Attachment (Optional)',
                   subtitle:
                       'Upload a PDF or image (max 700 KB) that students can preview in the app.',
-                  icon: Icons.attach_file,
+                  icon: LucideIcons.paperclip,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1711,7 +1712,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              icon: const Icon(Icons.upload_file, size: 16),
+                              icon: const Icon(LucideIcons.fileUp, size: 16),
                               label: const Text('Choose PDF / Image'),
                             ),
                             const SizedBox(width: 14),
@@ -1746,7 +1747,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                   externalUrlCtrl.clear();
                                 }),
                                 icon: const Icon(
-                                  Icons.close,
+                                  LucideIcons.x,
                                   size: 18,
                                   color: Color(0xFFDC2626),
                                 ),
@@ -1867,7 +1868,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           title: isEdit ? 'Edit Academic Event' : 'Add Academic Event',
           subtitle:
               'Add or update an examination window, semester break, or holiday.',
-          icon: Icons.event_note_outlined,
+          icon: LucideIcons.calendarRange,
           primaryLabel: isEdit ? 'Save Changes' : 'Save Event',
           onSubmit: () => Navigator.pop(ctx, true),
           child: Column(
@@ -1990,7 +1991,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           title: isEdit ? 'Edit Academic Result' : 'Record Academic Result',
           subtitle:
               'Publish or update an official course grade and grade point for a student.',
-          icon: Icons.bar_chart_outlined,
+          icon: LucideIcons.chartColumn,
           primaryLabel: isEdit ? 'Save Changes' : 'Publish Result',
           onSubmit: () => Navigator.pop(ctx, true),
           child: Column(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/academics/academic_models.dart';
@@ -205,7 +206,7 @@ class LecturerOverviewView extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(
-                                    Icons.mail_outline,
+                                    LucideIcons.mail,
                                     size: 14,
                                     color: AppColors.slate,
                                   ),
@@ -227,13 +228,13 @@ class LecturerOverviewView extends StatelessWidget {
                           runSpacing: 6,
                           children: [
                             _InfoChip(
-                              icon: Icons.calendar_today_outlined,
+                              icon: LucideIcons.calendarDays,
                               label: 'Semester: $semesterLabel',
                               bg: const Color(0xFFEFF6FF),
                               fg: kLecturerPrimaryBlue,
                             ),
                             _InfoChip(
-                              icon: Icons.menu_book_outlined,
+                              icon: LucideIcons.bookOpen,
                               label: '${offerings.length} Assigned Courses',
                               bg: const Color(0xFFF1F5F9),
                               fg: const Color(0xFF334155),
@@ -249,7 +250,7 @@ class LecturerOverviewView extends StatelessWidget {
               final profileBtn = OutlinedButton.icon(
                 style: lecturerOutlinedButtonStyle(),
                 onPressed: onOpenProfile,
-                icon: const Icon(Icons.person_outline, size: 17),
+                icon: const Icon(LucideIcons.userRound, size: 17),
                 label: const Text('View Full Profile'),
               );
 
@@ -276,7 +277,7 @@ class LecturerOverviewView extends StatelessWidget {
           builder: (context, constraints) {
             final cards = [
               _OverviewKpiCard(
-                icon: Icons.calendar_today_outlined,
+                icon: LucideIcons.calendarDays,
                 iconBg: const Color(0xFFEFF6FF),
                 iconColor: kLecturerPrimaryBlue,
                 label: "Today's Classes",
@@ -290,7 +291,7 @@ class LecturerOverviewView extends StatelessWidget {
                     : AppColors.slate,
               ),
               _OverviewKpiCard(
-                icon: Icons.trending_up_rounded,
+                icon: LucideIcons.trendingUp,
                 iconBg: kLecturerGreenBg,
                 iconColor: kLecturerGreen,
                 label: 'Average Attendance Rate',
@@ -304,7 +305,7 @@ class LecturerOverviewView extends StatelessWidget {
                     : AppColors.slate,
               ),
               _OverviewKpiCard(
-                icon: Icons.people_outline,
+                icon: LucideIcons.users,
                 iconBg: const Color(0xFFFFF7ED),
                 iconColor: const Color(0xFFEA580C),
                 label: 'Enrolled Students (Latest)',
@@ -374,7 +375,7 @@ class LecturerOverviewView extends StatelessWidget {
                 ),
               ),
               label: const Icon(
-                Icons.arrow_forward,
+                LucideIcons.arrowRight,
                 size: 16,
                 color: kLecturerPrimaryBlue,
               ),
@@ -452,7 +453,7 @@ class LecturerOverviewView extends StatelessWidget {
                       onPressed: offerings.isEmpty
                           ? null
                           : () => onOpenAttendance(offerings.first),
-                      icon: const Icon(Icons.description_outlined, size: 16),
+                      icon: const Icon(LucideIcons.fileText, size: 16),
                       label: const Text('View All Reports'),
                     ),
                   ],
@@ -591,7 +592,7 @@ class LecturerOverviewView extends StatelessWidget {
                               ),
                               onPressed: () => onOpenSessionReport(s),
                               icon: const Icon(
-                                Icons.description_outlined,
+                                LucideIcons.fileText,
                                 size: 14,
                               ),
                               label: const Text(
@@ -821,7 +822,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                   label: 'Assigned Course Offering',
                   value: offering?.id,
                   prefixIcon: const Icon(
-                    Icons.menu_book_outlined,
+                    LucideIcons.bookOpen,
                     size: 18,
                     color: AppColors.slate,
                   ),
@@ -852,7 +853,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                     label: 'Attendance Session',
                     value: session?.sessionId,
                     prefixIcon: const Icon(
-                      Icons.event_note_outlined,
+                      LucideIcons.calendarRange,
                       size: 18,
                       color: AppColors.slate,
                     ),
@@ -883,7 +884,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                 FilledButton.icon(
                   style: lecturerPrimaryButtonStyle(),
                   onPressed: widget.busy ? null : widget.onOpenSession,
-                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  icon: const Icon(LucideIcons.play, size: 18),
                   label: const Text('Open Session'),
                 ),
               if (session?.status == 'open')
@@ -907,7 +908,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                     ),
                   ),
                   onPressed: widget.busy ? null : widget.onCloseSession,
-                  icon: const Icon(Icons.stop_circle_outlined, size: 17),
+                  icon: const Icon(LucideIcons.circleStop, size: 17),
                   label: const Text('Close Session'),
                 ),
             ],
@@ -938,7 +939,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                           child: Row(
                             children: [
                               Icon(
-                                Icons.qr_code_2_outlined,
+                                LucideIcons.qrCode,
                                 size: 18,
                                 color: AppColors.slate,
                               ),
@@ -995,7 +996,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                     TextButton.icon(
                       onPressed: widget.onOpenQrDetails,
                       icon: const Icon(
-                        Icons.open_in_full,
+                        LucideIcons.maximize2,
                         size: 15,
                         color: kLecturerPrimaryBlue,
                       ),
@@ -1069,22 +1070,22 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                             ),
                             const SizedBox(height: 12),
                             _MetaIconLine(
-                              Icons.groups_outlined,
+                              LucideIcons.users,
                               'Group',
                               session.groupId,
                             ),
                             _MetaIconLine(
-                              Icons.calendar_today_outlined,
+                              LucideIcons.calendarDays,
                               'Date',
                               '${session.classDate} (${session.scheduleDay})',
                             ),
                             _MetaIconLine(
-                              Icons.schedule_outlined,
+                              LucideIcons.clock,
                               'Time',
                               '${session.startTime} - ${session.endTime}',
                             ),
                             _MetaIconLine(
-                              Icons.location_on_outlined,
+                              LucideIcons.mapPin,
                               'Location',
                               session.venue.isNotEmpty ? session.venue : '-',
                             ),
@@ -1183,7 +1184,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                           label: 'Location Verified',
                           count: verified,
                           percentage: verifiedPct,
-                          icon: Icons.check_circle_outline,
+                          icon: LucideIcons.circleCheck,
                           fgColor: kLecturerGreen,
                           bgColor: kLecturerGreenBg,
                           borderColor: kLecturerGreenBorder,
@@ -1192,7 +1193,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                           label: 'Scanned (Location Not Shared)',
                           count: unverified,
                           percentage: unverifiedPct,
-                          icon: Icons.warning_amber_rounded,
+                          icon: LucideIcons.triangleAlert,
                           fgColor: kLecturerYellow,
                           bgColor: kLecturerYellowBg,
                           borderColor: kLecturerYellowBorder,
@@ -1201,7 +1202,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                           label: 'No Scan Recorded',
                           count: noScan,
                           percentage: noScanPct,
-                          icon: Icons.cancel_outlined,
+                          icon: LucideIcons.circleX,
                           fgColor: kLecturerRed,
                           bgColor: kLecturerRedBg,
                           borderColor: kLecturerRedBorder,
@@ -1286,7 +1287,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                               controller: _searchCtrl,
                               decoration: adminInputDecoration(
                                 hintText: 'Search by name or student ID...',
-                                prefixIcon: const Icon(Icons.search, size: 18),
+                                prefixIcon: const Icon(LucideIcons.search, size: 18),
                               ),
                               onChanged: (_) => setState(() => _pageIndex = 0),
                             ),
@@ -1327,7 +1328,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                             onPressed: filtered.isEmpty
                                 ? null
                                 : () => _exportCsv(filtered),
-                            icon: const Icon(Icons.download_outlined, size: 16),
+                            icon: const Icon(LucideIcons.download, size: 16),
                             label: const Text('Export'),
                           ),
                         ],
@@ -1427,7 +1428,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                               onPressed: safePage > 0
                                   ? () => setState(() => _pageIndex--)
                                   : null,
-                              icon: const Icon(Icons.chevron_left, size: 18),
+                              icon: const Icon(LucideIcons.chevronLeft, size: 18),
                             ),
                             for (var p = 0; p < pageCount; p++)
                               Padding(
@@ -1466,7 +1467,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                               onPressed: safePage < pageCount - 1
                                   ? () => setState(() => _pageIndex++)
                                   : null,
-                              icon: const Icon(Icons.chevron_right, size: 18),
+                              icon: const Icon(LucideIcons.chevronRight, size: 18),
                             ),
                           ],
                         ),
@@ -1487,7 +1488,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
         switch (student.displayIndicator) {
           'green' => (
             kLecturerGreen,
-            Icons.location_on_outlined,
+            LucideIcons.mapPin,
             'Location Verified',
             kLecturerGreenBg,
             const Color(0xFF15803D),
@@ -1495,7 +1496,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
           ),
           'yellow' => (
             kLecturerYellow,
-            Icons.warning_amber_rounded,
+            LucideIcons.triangleAlert,
             'Location not shared',
             kLecturerYellowBg,
             const Color(0xFFB45309),
@@ -1503,7 +1504,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
           ),
           'red' => (
             kLecturerRed,
-            Icons.cancel_outlined,
+            LucideIcons.circleX,
             'No scan recorded',
             kLecturerRedBg,
             const Color(0xFFB91C1C),
@@ -1511,7 +1512,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
           ),
           _ => (
             AppColors.slate,
-            Icons.help_outline,
+            LucideIcons.helpCircle,
             'No scan recorded',
             const Color(0xFFF1F5F9),
             const Color(0xFF475569),
@@ -1613,7 +1614,7 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                 tooltip: 'View location evidence',
                 onPressed: () => _showStudentLocationDialog(student),
                 icon: const Icon(
-                  Icons.map_outlined,
+                  LucideIcons.map,
                   size: 18,
                   color: kLecturerPrimaryBlue,
                 ),
@@ -1675,7 +1676,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                   minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
                 ),
                 onPressed: onBackToDashboard,
-                icon: const Icon(Icons.arrow_back, size: 16),
+                icon: const Icon(LucideIcons.arrowLeft, size: 16),
                 label: const Text('Back to Dashboard'),
               ),
               if (offerings.isNotEmpty && onSelectOffering != null)
@@ -1686,7 +1687,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                     label: 'Subject / Course',
                     value: offering?.id,
                     prefixIcon: const Icon(
-                      Icons.menu_book_outlined,
+                      LucideIcons.bookOpen,
                       size: 18,
                       color: AppColors.slate,
                     ),
@@ -1716,7 +1717,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                     label: 'Session',
                     value: session?.sessionId,
                     prefixIcon: const Icon(
-                      Icons.event_note_outlined,
+                      LucideIcons.calendarRange,
                       size: 18,
                       color: AppColors.slate,
                     ),
@@ -1746,7 +1747,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                 FilledButton.icon(
                   style: lecturerPrimaryButtonStyle(),
                   onPressed: busy ? null : onOpenSession,
-                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  icon: const Icon(LucideIcons.play, size: 18),
                   label: const Text('Open Session'),
                 ),
               if (session?.status == 'open')
@@ -1770,7 +1771,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                     ),
                   ),
                   onPressed: busy ? null : onCloseSession,
-                  icon: const Icon(Icons.stop_circle_outlined, size: 17),
+                  icon: const Icon(LucideIcons.circleStop, size: 17),
                   label: const Text('Close Session'),
                 ),
             ],
@@ -1801,8 +1802,8 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                         ),
                         child: Icon(
                           session?.status == 'closed'
-                              ? Icons.lock_outline_rounded
-                              : Icons.qr_code_2_outlined,
+                              ? LucideIcons.lock
+                              : LucideIcons.qrCode,
                           size: 32,
                           color: session?.status == 'closed'
                               ? kLecturerRed
@@ -1839,7 +1840,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                           style: lecturerOutlinedButtonStyle(),
                           onPressed: onViewAttendance,
                           icon: const Icon(
-                            Icons.people_outline,
+                            LucideIcons.users,
                             size: 17,
                           ),
                           label: const Text('Review Student Roster'),
@@ -1860,7 +1861,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.qr_code_2_outlined,
+                              LucideIcons.qrCode,
                               size: 20,
                               color: AppColors.slate,
                             ),
@@ -1885,7 +1886,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                                 style: lecturerPrimaryButtonStyle(),
                                 onPressed: busy ? null : onOpenSession,
                                 icon: const Icon(
-                                  Icons.play_arrow_rounded,
+                                  LucideIcons.play,
                                   size: 18,
                                 ),
                                 label: const Text('Open Session'),
@@ -1915,7 +1916,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                                 ),
                                 onPressed: busy ? null : onCloseSession,
                                 icon: const Icon(
-                                  Icons.stop_circle_outlined,
+                                  LucideIcons.circleStop,
                                   size: 17,
                                 ),
                                 label: const Text('Close Session Early'),
@@ -1974,7 +1975,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                         child: const Row(
                           children: [
                             Icon(
-                              Icons.lock_outline,
+                              LucideIcons.lock,
                               color: kLecturerRed,
                               size: 18,
                             ),
@@ -2056,7 +2057,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.shield_outlined,
+                                  LucideIcons.shield,
                                   size: 18,
                                   color: AppColors.slate,
                                 ),
@@ -2089,7 +2090,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                               ),
                               onPressed: busy ? null : onCloseSession,
                               icon: const Icon(
-                                Icons.stop_circle_outlined,
+                                LucideIcons.circleStop,
                                 size: 17,
                               ),
                               label: const Text('End Class & Close Session'),
@@ -2419,24 +2420,24 @@ class LecturerProfileView extends StatelessWidget {
             ],
           ),
           const Divider(height: 28, color: kLecturerBorder),
-          _ProfileInfoItem(Icons.badge_outlined, 'Role', 'Lecturer'),
+          _ProfileInfoItem(LucideIcons.idCard, 'Role', 'Lecturer'),
           _ProfileInfoItem(
-            Icons.perm_identity_outlined,
+            LucideIcons.idCard,
             'Staff ID',
             user.staffId ?? 'Assigned Faculty',
           ),
           _ProfileInfoItem(
-            Icons.apartment_outlined,
+            LucideIcons.building2,
             'Department',
             user.department ?? 'Information Technology',
           ),
           _ProfileInfoItem(
-            Icons.mail_outline,
+            LucideIcons.mail,
             'University Email',
             user.email ?? 'Not set',
           ),
           _ProfileInfoItem(
-            Icons.calendar_today_outlined,
+            LucideIcons.calendarDays,
             'Active Semester',
             semesterLabel,
           ),
@@ -2451,7 +2452,7 @@ class LecturerProfileView extends StatelessWidget {
             ),
             child: const Row(
               children: [
-                Icon(Icons.info_outline, size: 16, color: AppColors.slate),
+                Icon(LucideIcons.info, size: 16, color: AppColors.slate),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -2492,7 +2493,7 @@ class LecturerProfileView extends StatelessWidget {
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: const Icon(
-                            Icons.menu_book_outlined,
+                            LucideIcons.bookOpen,
                             color: kLecturerPrimaryBlue,
                             size: 18,
                           ),
@@ -2642,7 +2643,7 @@ class LecturerProfileView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: const Icon(
-                      Icons.settings_outlined,
+                      LucideIcons.settings,
                       color: kLecturerPrimaryBlue,
                       size: 18,
                     ),
@@ -2973,7 +2974,7 @@ class _CourseOfferingCard extends StatelessWidget {
             child: Row(
               children: [
                 const Icon(
-                  Icons.calendar_today_outlined,
+                  LucideIcons.calendarDays,
                   size: 13,
                   color: AppColors.slate,
                 ),
@@ -3009,7 +3010,7 @@ class _CourseOfferingCard extends StatelessWidget {
                     ),
                   ),
                   onPressed: onOpenAttendance,
-                  icon: const Icon(Icons.fact_check_outlined, size: 15),
+                  icon: const Icon(LucideIcons.clipboardCheck, size: 15),
                   label: const Text(
                     'Attendance',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -3029,7 +3030,7 @@ class _CourseOfferingCard extends StatelessWidget {
                     ),
                   ),
                   onPressed: onStartQrSession,
-                  icon: const Icon(Icons.qr_code_2_outlined, size: 15),
+                  icon: const Icon(LucideIcons.qrCode, size: 15),
                   label: const Text(
                     'Start QR',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
