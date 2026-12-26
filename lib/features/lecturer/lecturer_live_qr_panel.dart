@@ -235,34 +235,6 @@ class _LecturerLiveQrPanelState extends State<LecturerLiveQrPanel> {
           ),
           child: _buildQrContent(),
         ),
-        if (!widget.compact) ...[
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                key: const ValueKey('lecturer-qr-refresh-btn'),
-                onPressed: _loading ? null : () => _fetchToken(),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.ink,
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const Icon(LucideIcons.refreshCw, size: 15),
-                label: const Text(
-                  'Sync QR Now',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }

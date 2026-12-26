@@ -1842,30 +1842,6 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                   icon: const Icon(LucideIcons.play, size: 18),
                   label: const Text('Open Session'),
                 ),
-              if (session?.status == 'open')
-                TextButton.icon(
-                  key: const ValueKey('qr-top-close-session-btn'),
-                  style: TextButton.styleFrom(
-                    backgroundColor: kLecturerRedBg,
-                    foregroundColor: kLecturerRed,
-                    minimumSize: const Size(0, 46),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: const BorderSide(color: kLecturerRedBorder),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onPressed: busy ? null : onCloseSession,
-                  icon: const Icon(LucideIcons.circleStop, size: 17),
-                  label: const Text('Close Session'),
-                ),
             ],
           ),
         ),
@@ -1982,36 +1958,6 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                                   size: 18,
                                 ),
                                 label: const Text('Open Session'),
-                              ),
-                            ],
-                            if (session.status == 'open') ...[
-                              const SizedBox(width: 10),
-                              FilledButton.icon(
-                                key: const ValueKey(
-                                  'qr-card-close-session-btn',
-                                ),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: kLecturerRed,
-                                  foregroundColor: AppColors.white,
-                                  minimumSize: const Size(0, 40),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 10,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                onPressed: busy ? null : onCloseSession,
-                                icon: const Icon(
-                                  LucideIcons.circleStop,
-                                  size: 17,
-                                ),
-                                label: const Text('Close Session Early'),
                               ),
                             ],
                           ],
@@ -2174,6 +2120,9 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                               ],
                             ),
                             FilledButton.icon(
+                              key: const ValueKey(
+                                'qr-bottom-close-session-btn',
+                              ),
                               style: FilledButton.styleFrom(
                                 backgroundColor: kLecturerRed,
                                 foregroundColor: AppColors.white,
@@ -2601,25 +2550,13 @@ class LecturerProfileView extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Teaching Load & Subjects',
-                              style: TextStyle(
-                                color: AppColors.ink,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              '$semesterLabel · Assigned courses',
-                              style: const TextStyle(
-                                color: AppColors.slate,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
+                        const Text(
+                          'Teaching Load & Subjects',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
@@ -2751,22 +2688,13 @@ class LecturerProfileView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Attendance Session Defaults',
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'Pre-selected options when creating a new QR session',
-                        style: TextStyle(color: AppColors.slate, fontSize: 12),
-                      ),
-                    ],
+                  const Text(
+                    'Attendance Session Defaults',
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),

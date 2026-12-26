@@ -622,25 +622,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Start QR'), findsWidgets);
 
-    // QR Session Details screen (live scannable QR + 60s countdown + Close Session Early)
+    // QR Session Details screen (live scannable QR + 60s countdown + single bottom Close Session button)
     await tester.tap(find.byKey(const ValueKey('lecturer-nav-4')));
     await tester.pumpAndSettle();
     expect(find.text('QR Attendance Code'), findsOneWidget);
     expect(find.byType(QrImageView), findsWidgets);
     expect(find.byKey(const ValueKey('lecturer-live-qr-countdown')), findsOneWidget);
-    final beforeRefresh = attendanceRepo.qrFetchCount;
-    final refreshBtn = find.byKey(const ValueKey('lecturer-qr-refresh-btn'));
-    await tester.ensureVisible(refreshBtn);
-    await tester.pumpAndSettle();
-    await tester.tap(refreshBtn);
-    await tester.pumpAndSettle();
-    expect(attendanceRepo.qrFetchCount, greaterThan(beforeRefresh));
+    expect(find.text('Sync QR Now'), findsNothing);
+    expect(find.text('Close Session'), findsNothing);
+    expect(find.text('Close Session Early'), findsNothing);
+    expect(attendanceRepo.qrFetchCount, greaterThanOrEqualTo(1));
     final qrBox = tester.getSize(
       find.byKey(const ValueKey('qr-details-large-frame')),
     );
     expect(qrBox.width, greaterThanOrEqualTo(400));
 
-    final closeBtn = find.byKey(const ValueKey('qr-card-close-session-btn'));
+    final closeBtn = find.byKey(const ValueKey('qr-bottom-close-session-btn'));
     await tester.ensureVisible(closeBtn);
     await tester.pumpAndSettle();
     await tester.tap(closeBtn);
@@ -661,6 +658,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('lecturer-nav-6')));
     await tester.pumpAndSettle();
     expect(find.text('Attendance Session Defaults'), findsOneWidget);
+    expect(
+      find.text('Pre-selected options when creating a new QR session'),
+      findsNothing,
+    );
     expect(find.text('Staff ID'), findsOneWidget);
     expect(find.text('Account UID'), findsNothing);
     expect(
@@ -668,6 +669,7 @@ void main() {
       findsNothing,
     );
     expect(find.text('Teaching Load & Subjects'), findsOneWidget);
+    expect(find.textContaining('Assigned courses'), findsNothing);
 
     // Help & Technical Support screen
     await tester.tap(find.byKey(const ValueKey('lecturer-nav-7')));
