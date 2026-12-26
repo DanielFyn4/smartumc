@@ -28,6 +28,7 @@ export {
   getStudentProfile,
   listAuditLogs,
   listUsers,
+  recordAdminAuthEvent,
   resetAdminPassword,
   resetUserPassword,
   updateStudentProfile,

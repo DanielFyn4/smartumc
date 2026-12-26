@@ -20,7 +20,7 @@ abstract interface class StudentPortalRepository {
     required String subject,
     required String description,
     required String category,
-    String priority = 'normal',
+    String priority = 'medium',
   });
 }
 
@@ -293,7 +293,7 @@ class FirebaseStudentPortalRepository implements StudentPortalRepository {
     required String subject,
     required String description,
     required String category,
-    String priority = 'normal',
+    String priority = 'medium',
   }) async {
     final callable = smartUmcCallable(_functions, 'submitSupportTicket');
     final result = await callable.call<dynamic>({
@@ -348,6 +348,6 @@ class EmptyStudentPortalRepository implements StudentPortalRepository {
     required String subject,
     required String description,
     required String category,
-    String priority = 'normal',
+    String priority = 'medium',
   }) async => 'DEMO-LOCAL';
 }

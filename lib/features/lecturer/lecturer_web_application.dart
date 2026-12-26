@@ -10,9 +10,11 @@ import '../../core/design_system/app_colors.dart';
 import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
 import '../admin/admin_form_modal.dart';
+import '../student/portal/student_portal_repository.dart';
 import 'lecturer_attendance_models.dart';
 import 'lecturer_attendance_repository.dart';
 import 'lecturer_student_roster_view.dart';
+import 'lecturer_support_view.dart';
 import 'lecturer_views.dart';
 import 'lecturer_widgets.dart';
 
@@ -26,6 +28,7 @@ class LecturerWebApplication extends StatefulWidget {
     required this.authService,
     required this.academicRepository,
     this.attendanceRepository,
+    this.portalRepository,
     this.initialSection = 0,
     super.key,
   });
@@ -34,6 +37,7 @@ class LecturerWebApplication extends StatefulWidget {
   final AuthService authService;
   final AcademicRepository academicRepository;
   final LecturerAttendanceRepository? attendanceRepository;
+  final StudentPortalRepository? portalRepository;
   final int initialSection;
 
   @override
@@ -50,10 +54,16 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     ('QR Session Details', Icons.qr_code_scanner_outlined),
     ('Class Schedule', Icons.calendar_today_outlined),
     ('My Profile', Icons.person_outline),
+    ('Help & Support', Icons.support_agent_outlined),
   ];
 
   late final LecturerAttendanceRepository _attendanceRepo =
       widget.attendanceRepository ?? FirebaseLecturerAttendanceRepository();
+  late final StudentPortalRepository _portalRepo =
+      widget.portalRepository ??
+      (widget.attendanceRepository != null
+          ? const EmptyStudentPortalRepository()
+          : FirebaseStudentPortalRepository());
 
   late int _selectedSection = widget.initialSection.clamp(
     0,
@@ -1134,6 +1144,10 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
         onToggleDynamicQr: (v) => setState(() => _defaultDynamicQr = v),
         onToggleRequireLocation: (v) =>
             setState(() => _defaultRequireLocation = v),
+      ),
+      7 => LecturerSupportView(
+        user: widget.user,
+        portalRepository: _portalRepo,
       ),
       _ => const SizedBox.shrink(),
     };

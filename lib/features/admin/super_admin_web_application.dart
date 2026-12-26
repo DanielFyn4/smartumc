@@ -5,11 +5,13 @@ import '../../core/authentication/auth_user.dart';
 import '../../core/design_system/app_colors.dart';
 import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
+import 'admin_audit_logs_view.dart';
 import 'admin_form_modal.dart';
 import 'admin_models.dart';
 import 'admin_portal_views.dart';
 import 'admin_repository.dart';
 import 'admin_student_views.dart';
+import 'admin_support_tickets_view.dart';
 
 /// Super Admin Web Workspace matching the 16-page SmartUMC Administration Portal
 /// reference with crisp SmartUMC primary blue (#1A6EBF) active states and CTAs.
@@ -42,6 +44,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     ('Class Scheduling', Icons.calendar_today_outlined),
     ('Bulletin Management', Icons.campaign_outlined),
     ('Academic Calendar', Icons.event_note_outlined),
+    ('Support Tickets', Icons.support_agent_outlined),
   ];
 
   static const _superAdminOnlyNavItems = <(String, IconData)>[
@@ -89,7 +92,6 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
   ).animate(CurvedAnimation(parent: _transitionCtrl, curve: Curves.easeOutCubic));
 
   final _studentSearchCtrl = TextEditingController();
-  final _auditSearchCtrl = TextEditingController();
   String _studentStatusFilter = 'all';
 
   AdminDashboardOverview? _overview;
@@ -127,7 +129,6 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
   void dispose() {
     _transitionCtrl.dispose();
     _studentSearchCtrl.dispose();
-    _auditSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -171,7 +172,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         if (!mounted) return;
         setState(() {
           _catalog = value;
-          _invalidateSections([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+          _invalidateSections([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
         });
       });
 
@@ -185,7 +186,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             if (!mounted) return;
             setState(() {
               _admins = value.users;
-              _invalidateSections([9]);
+              _invalidateSections([10]);
             });
           }),
         if (_isSuperAdmin)
@@ -193,7 +194,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             if (!mounted) return;
             setState(() {
               _auditLogs = value;
-              _invalidateSections([10]);
+              _invalidateSections([11]);
             });
           }),
       ];
@@ -638,11 +639,21 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
       return _buildStudentManagement();
     }
 
-    if (_isSuperAdmin && sectionIndex == 9) {
-      return _buildAdminManagement();
+    if (sectionIndex == 9) {
+      return AdminSupportTicketsView(
+        tickets: _catalog.supportTickets,
+        repository: _repository,
+        onRefresh: _loadAll,
+      );
     }
     if (_isSuperAdmin && sectionIndex == 10) {
-      return _buildAuditLogs();
+      return _buildAdminManagement();
+    }
+    if (_isSuperAdmin && sectionIndex == 11) {
+      return AdminAuditLogsView(
+        logs: _auditLogs,
+        onRefresh: _loadAll,
+      );
     }
 
     return AdminPortalSectionView(
@@ -745,89 +756,6 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                             ],
                           ),
                         ),
-                      ],
-                    );
-                  }).toList(),
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAuditLogs() {
-    final query = _auditSearchCtrl.text.trim().toLowerCase();
-    final filteredLogs = query.isEmpty
-        ? _auditLogs
-        : _auditLogs.where((log) {
-            final hay = [
-              log['actorName'],
-              log['actorRole'],
-              log['action'],
-              log['summary'],
-            ].whereType<String>().join(' ').toLowerCase();
-            return hay.contains(query);
-          }).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Audit Logs',
-          style: TextStyle(
-            color: AppColors.ink,
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Immutable activity trail of administrative actions across the portal (Super Admin only).',
-          style: TextStyle(color: AppColors.slate, fontSize: 14),
-        ),
-        const SizedBox(height: 20),
-        adminSurfaceCard(
-          child: TextField(
-            controller: _auditSearchCtrl,
-            decoration: adminInputDecoration(
-              hintText: 'Filter logs by actor, action, or summary...',
-              prefixIcon: const Icon(Icons.search, size: 20),
-            ),
-            onChanged: (_) => setState(() => _sectionCache.remove(10)),
-          ),
-        ),
-        const SizedBox(height: 16),
-        adminSurfaceCard(
-          padding: EdgeInsets.zero,
-          child: filteredLogs.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('No administrative actions match your filter.'),
-                )
-              : adminFullWidthTable(
-                  columns: const [
-                    DataColumn(label: Text('Timestamp')),
-                    DataColumn(label: Text('Actor')),
-                    DataColumn(label: Text('Role')),
-                    DataColumn(label: Text('Action')),
-                    DataColumn(label: Text('Summary')),
-                  ],
-                  rows: filteredLogs.map((log) {
-                    return DataRow(
-                      cells: [
-                        DataCell(Text((log['createdAt'] as String?) ?? '-')),
-                        DataCell(
-                          Text(
-                            (log['actorName'] as String?) ?? '-',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        DataCell(
-                          adminStatusBadge(
-                            (log['actorRole'] as String?) ?? 'admin',
-                          ),
-                        ),
-                        DataCell(Text((log['action'] as String?) ?? '-')),
-                        DataCell(Text((log['summary'] as String?) ?? '-')),
                       ],
                     );
                   }).toList(),
@@ -948,6 +876,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
   Future<void> _confirmSignOut() async {
     final confirmed = await showPortalSignOutDialog(context);
     if (confirmed) {
+      await _repository.recordAdminAuthEvent(eventType: 'sign_out');
       await widget.authService.logout();
     }
   }

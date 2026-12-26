@@ -134,7 +134,21 @@ class _StubAdminRepo implements AdminRepository {
         bulletins: [],
         calendarEvents: [],
         academicResults: [],
-        supportTickets: [],
+        supportTickets: [
+          {
+            'id': 'tck-1',
+            'ticketCode': 'TCK-A1B2',
+            'subject': 'QR scanner fails in Block B',
+            'category': 'QR Attendance',
+            'description': 'Camera screen stays blank during morning lecture.',
+            'priority': 'high',
+            'status': 'open',
+            'requesterUid': 'lec-1',
+            'requesterName': 'Dr. Amir Hassan',
+            'requesterRole': 'lecturer',
+            'createdAt': '2026-12-26T15:00:00.000Z',
+          },
+        ],
       );
 
   @override
@@ -170,7 +184,42 @@ class _StubAdminRepo implements AdminRepository {
   Future<void> deletePortalRecord({required String entityType, required String recordId}) async {}
 
   @override
-  Future<List<Map<String, dynamic>>> listAuditLogs() async => const [];
+  Future<List<Map<String, dynamic>>> listAuditLogs() async => const [
+    {
+      'id': 'log-1',
+      'actorUid': 'sa-1',
+      'actorName': 'Nadzz67',
+      'actorRole': 'super_admin',
+      'action': 'auth_sign_in',
+      'category': 'authentication',
+      'outcome': 'success',
+      'targetType': 'session',
+      'targetId': 'sa-1',
+      'summary': 'Super Admin signed in to the Administration Portal',
+      'createdAt': '2026-12-26T15:30:00.000Z',
+    },
+    {
+      'id': 'log-2',
+      'actorUid': 'unauthenticated',
+      'actorName': 'bad_admin',
+      'actorRole': 'admin',
+      'action': 'auth_login_failed',
+      'category': 'authentication',
+      'outcome': 'failure',
+      'targetType': 'session',
+      'targetId': 'bad_admin',
+      'summary':
+          'Failed admin sign-in attempt for "bad_admin" (Invalid credentials)',
+      'createdAt': '2026-12-26T15:25:00.000Z',
+    },
+  ];
+
+  @override
+  Future<void> recordAdminAuthEvent({
+    required String eventType,
+    String? identifier,
+    String? reasonCode,
+  }) async {}
 
   @override
   Future<void> updateUserStatus({required String targetUid, required String status}) async {}
@@ -416,6 +465,20 @@ void main() {
       find.text('ITC1013 · Programming Fundamentals (G01)'),
       findsOneWidget,
     );
+
+    // Support Tickets section (restored for Admin & Super Admin)
+    await tester.tap(find.byKey(const ValueKey('admin-nav-9')));
+    await tester.pumpAndSettle();
+    expect(find.text('TCK-A1B2'), findsOneWidget);
+    expect(find.text('QR scanner fails in Block B'), findsOneWidget);
+    expect(find.text('Review & Reply'), findsOneWidget);
+
+    // Remastered Audit Logs section (Super Admin only, index 11)
+    await tester.tap(find.byKey(const ValueKey('admin-nav-11')));
+    await tester.pumpAndSettle();
+    expect(find.text('Failed Logins'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Login Failed'), findsOneWidget);
   });
 
   testWidgets('LecturerWebApplication renders Figma sidebar, Overview, Attendance, QR Details, and Profile', (
@@ -510,5 +573,12 @@ void main() {
       findsNothing,
     );
     expect(find.text('Teaching Load & Subjects'), findsOneWidget);
+
+    // Help & Technical Support screen
+    await tester.tap(find.byKey(const ValueKey('lecturer-nav-7')));
+    await tester.pumpAndSettle();
+    expect(find.text('Help & Technical Support'), findsOneWidget);
+    expect(find.text('File a Support Ticket'), findsOneWidget);
+    expect(find.text('My Submitted Tickets'), findsOneWidget);
   });
 }

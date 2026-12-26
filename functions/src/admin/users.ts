@@ -3,7 +3,11 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { normalizeStaffId, staffEmailAlias } from '../authentication';
 import { requireActiveIdentity } from '../authorization/guard';
-import { recordAuditLog } from './audit';
+import {
+  inferAuditCategory,
+  recordAuditLog,
+  recordSystemAuditLog,
+} from './audit';
 import {
   AdminDomainError,
   canResetTargetRole,
@@ -297,12 +301,26 @@ export const updateStudentProfile = onCall(async (request) => {
     if (typeof fields.displayName === 'string') {
       await getAuth().updateUser(studentUid, { displayName: fields.displayName });
     }
+    const existingData = snapshot.data() ?? {};
+    const displayName =
+      typeof fields.displayName === 'string' && fields.displayName.trim() !== ''
+        ? fields.displayName.trim()
+        : typeof existingData.displayName === 'string' && existingData.displayName.trim() !== ''
+          ? existingData.displayName.trim()
+          : studentUid;
+    const matric =
+      typeof existingData.matricNumber === 'string' && existingData.matricNumber.trim() !== ''
+        ? existingData.matricNumber.trim().toUpperCase()
+        : '';
+
     await ref.update({ ...fields, updatedAt: FieldValue.serverTimestamp() });
     await recordAuditLog(caller, {
       action: 'update_student_profile',
       targetType: 'student',
       targetId: studentUid,
-      summary: `Updated student profile (${studentUid})`,
+      summary: matric
+        ? `Updated student profile for ${displayName} (${matric})`
+        : `Updated student profile for ${displayName}`,
     });
     const updated = await ref.get();
     return { student: serializeUserDoc(updated.id, updated.data()!) };
@@ -601,6 +619,115 @@ export const deleteAdminAccount = onCall(async (request) => {
   }
 });
 
+const FAILED_LOGIN_WINDOW_MS = 60_000;
+const FAILED_LOGIN_MAX_PER_WINDOW = 10;
+const failedLoginBuckets = new Map<string, number[]>();
+
+const ALLOWED_LOGIN_FAIL_REASONS: Record<string, string> = {
+  invalid_credentials: 'Invalid credentials',
+  account_disabled: 'Account disabled',
+  role_mismatch: 'Unauthorized role',
+  too_many_requests: 'Too many attempts',
+  unknown: 'Sign-in rejected',
+};
+
+function isFailedLoginRateLimited(key: string): boolean {
+  const now = Date.now();
+  const recent = (failedLoginBuckets.get(key) ?? []).filter(
+    (ts) => now - ts < FAILED_LOGIN_WINDOW_MS,
+  );
+  if (recent.length >= FAILED_LOGIN_MAX_PER_WINDOW) {
+    failedLoginBuckets.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  failedLoginBuckets.set(key, recent);
+  return false;
+}
+
+export const recordAdminAuthEvent = onCall(async (request) => {
+  try {
+    const raw =
+      request.data && typeof request.data === 'object' && !Array.isArray(request.data)
+        ? (request.data as Record<string, unknown>)
+        : {};
+    const eventType = typeof raw.eventType === 'string' ? raw.eventType.trim() : '';
+
+    if (eventType === 'sign_in' || eventType === 'sign_out') {
+      const caller = await requireActiveIdentity(request, ADMIN_ROLES);
+      const isSignIn = eventType === 'sign_in';
+      const roleLabel = caller.role === 'super_admin' ? 'Super Admin' : 'Admin';
+      await recordAuditLog(caller, {
+        action: isSignIn ? 'auth_sign_in' : 'auth_sign_out',
+        category: 'authentication',
+        outcome: 'success',
+        targetType: 'session',
+        targetId: caller.uid,
+        summary: isSignIn
+          ? `${roleLabel} signed in to the Administration Portal`
+          : `${roleLabel} signed out of the Administration Portal`,
+      });
+      return { recorded: true };
+    }
+
+    if (eventType === 'login_failed') {
+      const rawIdentifier =
+        typeof raw.identifier === 'string' ? raw.identifier.trim().slice(0, 120) : '';
+      const sanitizedIdentifier = rawIdentifier.replace(/[\r\n\t]+/g, ' ').trim() || 'Unknown ID';
+      const rateKey = sanitizedIdentifier.toLowerCase();
+      if (isFailedLoginRateLimited(rateKey)) {
+        return { recorded: false };
+      }
+
+      const reasonKey =
+        typeof raw.reasonCode === 'string' && raw.reasonCode in ALLOWED_LOGIN_FAIL_REASONS
+          ? raw.reasonCode
+          : 'unknown';
+      const reasonLabel = ALLOWED_LOGIN_FAIL_REASONS[reasonKey];
+
+      // Resolve matching staff profile server-side (never exposed back to client).
+      let actorUid = 'unauthenticated';
+      let actorName = sanitizedIdentifier;
+      let actorRole = 'admin';
+      try {
+        const lookupEmail = sanitizedIdentifier.includes('@')
+          ? sanitizedIdentifier.toLowerCase()
+          : `${sanitizedIdentifier.toLowerCase()}@staff.smartumc.invalid`;
+        const authUser = await getAuth().getUserByEmail(lookupEmail);
+        const profileSnap = await firestore.collection('users').doc(authUser.uid).get();
+        const profile = profileSnap.data();
+        if (profile && (profile.role === 'admin' || profile.role === 'super_admin')) {
+          actorUid = authUser.uid;
+          actorName =
+            typeof profile.displayName === 'string' && profile.displayName.trim() !== ''
+              ? profile.displayName.trim()
+              : sanitizedIdentifier;
+          actorRole = profile.role as string;
+        }
+      } catch {
+        // Keep sanitized identifier when no matching staff account exists.
+      }
+
+      await recordSystemAuditLog({
+        actorUid,
+        actorName,
+        actorRole,
+        action: 'auth_login_failed',
+        category: 'authentication',
+        outcome: 'failure',
+        targetType: 'session',
+        targetId: sanitizedIdentifier,
+        summary: `Failed admin sign-in attempt for "${sanitizedIdentifier}" (${reasonLabel})`,
+      });
+      return { recorded: true };
+    }
+
+    throw new HttpsError('invalid-argument', 'Unsupported authentication audit event.');
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
 export const listAuditLogs = onCall(async (request) => {
   try {
     await requireActiveIdentity(request, ['super_admin']);
@@ -608,12 +735,18 @@ export const listAuditLogs = onCall(async (request) => {
     const logs = snap.docs
       .map((doc) => {
         const d = doc.data();
+        const action = typeof d.action === 'string' ? d.action : '';
         return {
           id: doc.id,
           actorUid: d.actorUid ?? '',
           actorName: d.actorName ?? 'Admin',
           actorRole: d.actorRole ?? 'admin',
-          action: d.action ?? '',
+          action,
+          category:
+            typeof d.category === 'string' && d.category.trim() !== ''
+              ? d.category
+              : inferAuditCategory(action),
+          outcome: d.outcome === 'failure' ? 'failure' : 'success',
           targetType: d.targetType ?? '',
           targetId: d.targetId ?? '',
           summary: d.summary ?? '',
@@ -621,7 +754,7 @@ export const listAuditLogs = onCall(async (request) => {
         };
       })
       .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-      .slice(0, 100);
+      .slice(0, 200);
     return { logs };
   } catch (error) {
     return rethrow(error);

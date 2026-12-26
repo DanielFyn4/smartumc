@@ -470,6 +470,16 @@ export const deletePortalRecord = onCall(async (request) => {
       }
     }
 
+    const existingData = existing.data() ?? {};
+    const readableLabel =
+      (typeof existingData.title === 'string' && existingData.title.trim()) ||
+      (typeof existingData.courseName === 'string' &&
+        (typeof existingData.courseCode === 'string' && existingData.courseCode.trim()
+          ? `${existingData.courseCode.trim()} - ${existingData.courseName.trim()}`
+          : existingData.courseName.trim())) ||
+      (typeof existingData.groupId === 'string' && existingData.groupId.trim()) ||
+      recordId;
+
     await ref.delete();
     if (entityType === 'bulletin') {
       await firestore.collection('bulletinAttachments').doc(recordId).delete().catch(() => {});
@@ -479,7 +489,7 @@ export const deletePortalRecord = onCall(async (request) => {
       action: `delete_${entityType}`,
       targetType: entityType,
       targetId: recordId,
-      summary: `Deleted ${entityType} (${recordId})`,
+      summary: `Deleted ${entityType} "${readableLabel}"`,
     });
 
     return { entityType, recordId, deleted: true };
@@ -534,12 +544,25 @@ export const updateSupportTicket = onCall(async (request) => {
     if (input.priority !== undefined) updates.priority = input.priority;
     if (input.resolutionNote !== undefined) updates.resolutionNote = input.resolutionNote;
 
+    const existingData = existing.data() ?? {};
+    const ticketCode =
+      typeof existingData.ticketCode === 'string' && existingData.ticketCode.trim()
+        ? existingData.ticketCode.trim()
+        : input.ticketId;
+    const ticketSubject =
+      typeof existingData.subject === 'string' && existingData.subject.trim()
+        ? existingData.subject.trim()
+        : '';
+
     await ref.update(updates);
     await recordAuditLog(caller, {
       action: 'update_support_ticket',
+      category: 'support',
       targetType: 'supportTicket',
       targetId: input.ticketId,
-      summary: `Updated support ticket ${input.ticketId} to ${input.status}`,
+      summary: ticketSubject
+        ? `Updated ticket ${ticketCode} ("${ticketSubject}") to ${input.status}`
+        : `Updated ticket ${ticketCode} to ${input.status}`,
     });
     return { ticketId: input.ticketId, status: input.status };
   } catch (error) {

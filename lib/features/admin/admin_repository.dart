@@ -21,6 +21,11 @@ abstract interface class AdminRepository {
   Future<void> deleteAdminAccount(String targetUid);
   Future<void> deletePortalRecord({required String entityType, required String recordId});
   Future<List<Map<String, dynamic>>> listAuditLogs();
+  Future<void> recordAdminAuthEvent({
+    required String eventType,
+    String? identifier,
+    String? reasonCode,
+  });
   Future<void> updateUserStatus({required String targetUid, required String status});
   Future<AdminPortalCatalog> loadPortalCatalog();
   Future<Map<String, dynamic>> upsertCourse(Map<String, dynamic> payload);
@@ -250,5 +255,48 @@ class FirebaseAdminRepository implements AdminRepository {
   @override
   Future<void> updateSupportTicket(Map<String, dynamic> payload) async {
     await _call('updateSupportTicket', payload);
+  }
+
+  @override
+  Future<void> recordAdminAuthEvent({
+    required String eventType,
+    String? identifier,
+    String? reasonCode,
+  }) async {
+    try {
+      await _call('recordAdminAuthEvent', {
+        'eventType': eventType,
+        if (identifier != null && identifier.trim().isNotEmpty)
+          'identifier': identifier.trim(),
+        if (reasonCode != null && reasonCode.trim().isNotEmpty)
+          'reasonCode': reasonCode.trim(),
+      });
+    } catch (_) {
+      // Best-effort security telemetry; never block sign-in or sign-out.
+    }
+  }
+
+  /// Best-effort helper used by [WebPortalLoginScreen] when no injected
+  /// [AdminRepository] instance is present.
+  static Future<void> logAdminAuthEventBestEffort({
+    required String eventType,
+    String? identifier,
+    String? reasonCode,
+  }) async {
+    try {
+      final callable = smartUmcCallable(
+        FirebaseFunctions.instance,
+        'recordAdminAuthEvent',
+      );
+      await callable.call<dynamic>({
+        'eventType': eventType,
+        if (identifier != null && identifier.trim().isNotEmpty)
+          'identifier': identifier.trim(),
+        if (reasonCode != null && reasonCode.trim().isNotEmpty)
+          'reasonCode': reasonCode.trim(),
+      });
+    } catch (_) {
+      // Never block authentication UI if Firebase isn't initialized in tests.
+    }
   }
 }

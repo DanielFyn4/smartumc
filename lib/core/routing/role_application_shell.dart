@@ -59,6 +59,7 @@ class RoleApplicationShell extends StatelessWidget {
         authService: authService,
         academicRepository: academicRepository,
         attendanceRepository: lecturerAttendanceRepository,
+        portalRepository: portalRepository,
       ),
       UserRole.admin || UserRole.superAdmin => SuperAdminWebApplication(
         user: user,

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/authentication/auth_service.dart';
 import '../../core/design_system/app_colors.dart';
 import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
+import '../admin/admin_repository.dart';
 
 enum WebPortalRoleTab { superAdmin, lecturer }
 
@@ -57,6 +60,26 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     super.dispose();
   }
 
+  String _classifyLoginFailure(Object error) {
+    final msg = error.toString().toLowerCase();
+    if (msg.contains('user-disabled') || msg.contains('disabled')) {
+      return 'account_disabled';
+    }
+    if (msg.contains('too-many-requests') || msg.contains('too many')) {
+      return 'too_many_requests';
+    }
+    if (msg.contains('wrong-password') ||
+        msg.contains('invalid-credential') ||
+        msg.contains('user-not-found') ||
+        msg.contains('invalid-email')) {
+      return 'invalid_credentials';
+    }
+    if (msg.contains('role') || msg.contains('permission')) {
+      return 'role_mismatch';
+    }
+    return 'invalid_credentials';
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -66,12 +89,31 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
       _errorMessage = null;
     });
 
+    final rawIdentifier = _identifierController.text.trim();
+    final isAdminTab = _selectedRole == WebPortalRoleTab.superAdmin;
+
     try {
       await widget.authService.loginStaff(
-        email: _identifierController.text,
+        email: rawIdentifier,
         password: _passwordController.text,
       );
-    } catch (_) {
+      if (isAdminTab) {
+        unawaited(
+          FirebaseAdminRepository.logAdminAuthEventBestEffort(
+            eventType: 'sign_in',
+          ),
+        );
+      }
+    } catch (error) {
+      if (isAdminTab) {
+        unawaited(
+          FirebaseAdminRepository.logAdminAuthEventBestEffort(
+            eventType: 'login_failed',
+            identifier: rawIdentifier,
+            reasonCode: _classifyLoginFailure(error),
+          ),
+        );
+      }
       if (!mounted) return;
       setState(() {
         _errorMessage = 'Unable to sign in with those credentials.';
