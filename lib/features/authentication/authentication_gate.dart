@@ -26,6 +26,7 @@ class AuthenticationGate extends StatefulWidget {
     this.portalRepository,
     this.initialTimetable,
     this.initialTimetableFuture,
+    this.initialStudentRoute,
     this.statusTransitionDuration = Duration.zero,
     super.key,
   });
@@ -37,6 +38,7 @@ class AuthenticationGate extends StatefulWidget {
   final StudentPortalRepository? portalRepository;
   final AcademicLoadState<List<TimetableEntry>>? initialTimetable;
   final Future<AcademicLoadState<List<TimetableEntry>>>? initialTimetableFuture;
+  final String? initialStudentRoute;
   final Duration statusTransitionDuration;
 
   @override
@@ -152,6 +154,8 @@ class _AuthenticationGateState extends State<AuthenticationGate> {
           initialTimetable: usePrewarmed ? widget.initialTimetable : null,
           initialTimetableFuture:
               usePrewarmed ? widget.initialTimetableFuture : null,
+          initialStudentRoute:
+              usePrewarmed ? widget.initialStudentRoute : null,
         );
       } else if (state is Unauthenticated) {
         childKey = const ValueKey('gate-unauthenticated');

@@ -27,6 +27,7 @@ Future<bool> _defaultDeviceSettingsOpener() async {
   try {
     final opened = await _deviceSettingsChannel.invokeMethod<bool>(
       'openAppSettings',
+      {'returnRoute': 'location_privacy'},
     );
     return opened ?? false;
   } on PlatformException {
@@ -652,7 +653,8 @@ class LocationPrivacyScreen extends StatefulWidget {
   State<LocationPrivacyScreen> createState() => _LocationPrivacyScreenState();
 }
 
-class _LocationPrivacyScreenState extends State<LocationPrivacyScreen> {
+class _LocationPrivacyScreenState extends State<LocationPrivacyScreen>
+    with WidgetsBindingObserver {
   late final AttendanceLocationService _locationService =
       widget.locationService ?? const GeolocatorAttendanceLocationService();
   LocationAccessState _locationState = LocationAccessState.unknown;
@@ -661,7 +663,21 @@ class _LocationPrivacyScreenState extends State<LocationPrivacyScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshStatus());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshStatus());
+    }
   }
 
   Future<void> _refreshStatus() async {

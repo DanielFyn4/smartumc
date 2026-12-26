@@ -27,6 +27,7 @@ class RoleApplicationShell extends StatelessWidget {
     this.portalRepository,
     this.initialTimetable,
     this.initialTimetableFuture,
+    this.initialStudentRoute,
     this.adminRepository,
     this.lecturerAttendanceRepository,
     super.key,
@@ -39,6 +40,7 @@ class RoleApplicationShell extends StatelessWidget {
   final StudentPortalRepository? portalRepository;
   final AcademicLoadState<List<TimetableEntry>>? initialTimetable;
   final Future<AcademicLoadState<List<TimetableEntry>>>? initialTimetableFuture;
+  final String? initialStudentRoute;
   final AdminRepository? adminRepository;
   final LecturerAttendanceRepository? lecturerAttendanceRepository;
 
@@ -52,6 +54,7 @@ class RoleApplicationShell extends StatelessWidget {
         portalRepository: portalRepository,
         initialTimetable: initialTimetable,
         initialTimetableFuture: initialTimetableFuture,
+        initialRoute: initialStudentRoute,
         settingsController: settingsController,
       ),
       UserRole.lecturer => LecturerWebApplication(

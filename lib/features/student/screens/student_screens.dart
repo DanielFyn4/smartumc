@@ -573,49 +573,32 @@ class _BulletinCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: circular org icon + ShadBadge organizer label + publish date
+          // Header: bare thin org icon + plain bold organizer label + publish date
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: accentTint,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isClub ? LucideIcons.users : LucideIcons.graduationCap,
-                  color: accent,
-                  size: 18,
-                ),
+              Icon(
+                isClub ? LucideIcons.users : LucideIcons.graduationCap,
+                color: accent,
+                size: 22,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ShadBadge.secondary(
-                      backgroundColor: accentTint,
-                      hoverBackgroundColor: accentTint,
-                      foregroundColor: accent,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        bulletin.authorLabel.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: accent,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
-                        ),
+                    Text(
+                      bulletin.authorLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
                       ),
                     ),
                     if (bulletin.publishDate != null) ...[
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
                         bulletin.publishDate!,
                         style: TextStyle(
@@ -742,20 +725,12 @@ class _BulletinCard extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceOf(context),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          bulletin.isPdfAttachment
-                              ? LucideIcons.fileText
-                              : LucideIcons.image,
-                          color: accent,
-                          size: 18,
-                        ),
+                      Icon(
+                        bulletin.isPdfAttachment
+                            ? LucideIcons.fileText
+                            : LucideIcons.image,
+                        color: accent,
+                        size: 22,
                       ),
                       const SizedBox(width: 12),
                       Expanded(

@@ -32,6 +32,7 @@ class StudentApplication extends StatefulWidget {
     this.portalRepository,
     this.initialTimetable,
     this.initialTimetableFuture,
+    this.initialRoute,
     this.locationService,
     this.qrCameraBuilder,
     this.settingsController,
@@ -46,6 +47,7 @@ class StudentApplication extends StatefulWidget {
   final StudentPortalRepository? portalRepository;
   final AcademicLoadState<List<TimetableEntry>>? initialTimetable;
   final Future<AcademicLoadState<List<TimetableEntry>>>? initialTimetableFuture;
+  final String? initialRoute;
   final AttendanceLocationService? locationService;
   final QrCameraViewBuilder? qrCameraBuilder;
   final StudentSettingsController? settingsController;
@@ -91,9 +93,29 @@ class _StudentApplicationState extends State<StudentApplication> {
   @override
   void initState() {
     super.initState();
+    _applyInitialRoute(widget.initialRoute);
     _cachedTimetable = widget.initialTimetable;
     _timetableFuture = widget.initialTimetableFuture;
     _prewarmData();
+  }
+
+  void _applyInitialRoute(String? route) {
+    if (route == null || route.isEmpty) return;
+    if (route == StudentRoutes.locationPrivacy || route == 'location_privacy') {
+      _selectedIndex = 4;
+      _routeStack
+        ..clear()
+        ..addAll([
+          StudentRoutes.profile,
+          StudentRoutes.settings,
+          StudentRoutes.locationPrivacy,
+        ]);
+    } else if (route == StudentRoutes.qrScanner || route == 'qr_scanner') {
+      _selectedIndex = 2;
+      _routeStack
+        ..clear()
+        ..add(StudentRoutes.qrScanner);
+    }
   }
 
   @override

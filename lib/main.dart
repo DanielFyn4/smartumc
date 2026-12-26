@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/academics/academic_models.dart';
 import 'core/academics/academic_repository.dart';
@@ -119,6 +120,7 @@ class _BootstrapData {
     this.portalRepository,
     this.initialTimetable,
     this.initialTimetableFuture,
+    this.initialStudentRoute,
   });
 
   final AuthService authService;
@@ -127,7 +129,10 @@ class _BootstrapData {
   final FirebaseStudentPortalRepository? portalRepository;
   final AcademicLoadState<List<TimetableEntry>>? initialTimetable;
   final Future<AcademicLoadState<List<TimetableEntry>>>? initialTimetableFuture;
+  final String? initialStudentRoute;
 }
+
+const _deviceSettingsBootstrapChannel = MethodChannel('smartumc/device_settings');
 
 class _SmartUMCBootstrapAppState extends State<SmartUMCBootstrapApp> {
   final StudentSettingsController _settingsController =
@@ -142,9 +147,29 @@ class _SmartUMCBootstrapAppState extends State<SmartUMCBootstrapApp> {
     unawaited(_bootstrap());
   }
 
+  Future<({bool restored, String? returnRoute})> _consumeResumeContext() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return (restored: false, returnRoute: null);
+    }
+    try {
+      final raw = await _deviceSettingsBootstrapChannel
+          .invokeMapMethod<String, dynamic>('consumeResumeContext');
+      if (raw == null) return (restored: false, returnRoute: null);
+      return (
+        restored: raw['restored'] == true,
+        returnRoute: raw['returnRoute'] as String?,
+      );
+    } catch (_) {
+      return (restored: false, returnRoute: null);
+    }
+  }
+
   Future<void> _bootstrap() async {
+    final resume = await _consumeResumeContext();
     final minSplash = Future<void>.delayed(
-      kIsWeb ? Duration.zero : const Duration(milliseconds: 2400),
+      kIsWeb || resume.restored
+          ? Duration.zero
+          : const Duration(milliseconds: 2400),
     );
     final prefsFuture = _settingsController.loadPreferences();
 
@@ -198,6 +223,7 @@ class _SmartUMCBootstrapAppState extends State<SmartUMCBootstrapApp> {
           portalRepository: portalRepository,
           initialTimetable: initialTimetable,
           initialTimetableFuture: timetableFuture,
+          initialStudentRoute: resume.returnRoute,
         );
         _failed = false;
       });
@@ -232,6 +258,7 @@ class _SmartUMCBootstrapAppState extends State<SmartUMCBootstrapApp> {
             portalRepository: data.portalRepository,
             initialTimetable: data.initialTimetable,
             initialTimetableFuture: data.initialTimetableFuture,
+            initialStudentRoute: data.initialStudentRoute,
             statusTransitionDuration: Duration.zero,
           );
         } else if (_failed) {
