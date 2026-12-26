@@ -44,6 +44,7 @@ dependencies:
   cloud_functions: ^7.0.1
   printing: ^5.14.2
   shadcn_ui: ^0.61.2
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:

@@ -116,6 +116,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   bool _refreshing = false;
   bool _busy = false;
   String? _error;
+  Timer? _liveRosterTimer;
 
   // Session default preferences (local to this browser session).
   bool _defaultDynamicQr = true;
@@ -125,12 +126,33 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   void initState() {
     super.initState();
     _loadOfferingsAndSessions();
+    _liveRosterTimer = Timer.periodic(
+      const Duration(seconds: 8),
+      (_) => _pollActiveSessionRoster(),
+    );
   }
 
   @override
   void dispose() {
+    _liveRosterTimer?.cancel();
     _transitionCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pollActiveSessionRoster() async {
+    if (!mounted || _busy || _loading) return;
+    if (_selectedSection != 1 && _selectedSection != 2 && _selectedSection != 4) {
+      return;
+    }
+    final session = _selectedSession;
+    if (session == null || session.status != 'open') return;
+    try {
+      final fresh = await _attendanceRepo.getSessionAttendance(session.sessionId);
+      if (!mounted || _selectedSession?.sessionId != session.sessionId) return;
+      setState(() => _rosterCache[session.sessionId] = fresh);
+    } catch (_) {
+      // Silent background poll; keep existing roster on transient network error.
+    }
   }
 
   void _selectSection(int index) {
@@ -1193,6 +1215,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
         onOpenSession: _openSelectedSession,
         onCloseSession: _closeSelectedSession,
         onOpenQrDetails: () => _selectSection(4),
+        attendanceRepository: _attendanceRepo,
         onSetAttendance: _setStudentAttendance,
         updatingStudentUids: _updatingStudentUids,
       ),
@@ -1236,6 +1259,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
         },
         onOpenSession: _openSelectedSession,
         onCloseSession: _closeSelectedSession,
+        attendanceRepository: _attendanceRepo,
         onViewAttendance: () => _selectSection(2),
       ),
       5 => LecturerScheduleView(offerings: _offerings),

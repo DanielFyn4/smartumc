@@ -84,8 +84,12 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
       if (!mounted) return;
       setState(() => _isSubmitting = false);
+      final isYellow =
+          result.locationEvidenceStatus != 'captured' &&
+          result.locationEvidenceStatus != 'not_required';
       await _showOutcomeSheet(
         success: true,
+        isWarning: isYellow,
         title: 'Attendance Recorded',
         message: _successSummary(result),
         detail: 'Session: ${result.sessionId}',
@@ -145,6 +149,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     required bool success,
     required String title,
     required String message,
+    bool isWarning = false,
     String? detail,
   }) {
     return showModalBottomSheet<void>(
@@ -155,6 +160,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       ),
       builder: (sheetContext) {
         final isDark = AppColors.isDark(sheetContext);
+        final iconData = !success
+            ? LucideIcons.circleAlert
+            : isWarning
+            ? LucideIcons.triangleAlert
+            : LucideIcons.circleCheck;
+        final iconColor = !success
+            ? (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626))
+            : isWarning
+            ? (isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706))
+            : (isDark ? const Color(0xFF34D399) : const Color(0xFF15803D));
         return SafeArea(
           top: false,
           child: Padding(
@@ -165,33 +180,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: success
-                            ? (isDark
-                                  ? const Color(0xFF123328)
-                                  : const Color(0xFFECFDF5))
-                            : (isDark
-                                  ? const Color(0xFF3A1A1E)
-                                  : const Color(0xFFFEF2F2)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        success
-                            ? LucideIcons.circleCheck
-                            : LucideIcons.circleAlert,
-                        color: success
-                            ? (isDark
-                                  ? const Color(0xFF34D399)
-                                  : const Color(0xFF15803D))
-                            : (isDark
-                                  ? const Color(0xFFF87171)
-                                  : const Color(0xFFDC2626)),
-                        size: 24,
-                      ),
-                    ),
+                    Icon(iconData, color: iconColor, size: 24),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(

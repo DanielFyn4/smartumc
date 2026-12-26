@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:smartumc/core/academics/academic_models.dart';
 import 'package:smartumc/core/academics/academic_repository.dart';
 import 'package:smartumc/core/authentication/auth_repository.dart';
@@ -426,9 +427,18 @@ class _StubLecturerAttendanceRepo implements LecturerAttendanceRepository {
     return saved;
   }
 
+  int qrFetchCount = 0;
+
   @override
-  Future<LecturerQrTokenResult> getAttendanceQr(String sessionId) async =>
-      const LecturerQrTokenResult(sessionId: 'sess-1', mode: 'dynamic', token: 'tok');
+  Future<LecturerQrTokenResult> getAttendanceQr(String sessionId) async {
+    qrFetchCount++;
+    return LecturerQrTokenResult(
+      sessionId: sessionId,
+      mode: 'dynamic',
+      token: 'eyJ2IjoxLCJzaWQiOiJzZXNzLTEiLCJtb2RlIjoiZHluYW1pYyJ9.sig$qrFetchCount',
+      validUntilMs: DateTime.now().millisecondsSinceEpoch + 45000,
+    );
+  }
 }
 
 void main() {
@@ -603,17 +613,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Start QR'), findsWidgets);
 
-    // QR Session Details screen (enlarged QR + Close Session Early)
+    // QR Session Details screen (live scannable QR + 60s countdown + Close Session Early)
     await tester.tap(find.byKey(const ValueKey('lecturer-nav-4')));
     await tester.pumpAndSettle();
     expect(find.text('QR Attendance Code'), findsOneWidget);
-    expect(find.text('QR Preview'), findsOneWidget);
+    expect(find.byType(QrImageView), findsWidgets);
+    expect(find.byKey(const ValueKey('lecturer-live-qr-countdown')), findsOneWidget);
+    final beforeRefresh = attendanceRepo.qrFetchCount;
+    final refreshBtn = find.byKey(const ValueKey('lecturer-qr-refresh-btn'));
+    await tester.ensureVisible(refreshBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(refreshBtn);
+    await tester.pumpAndSettle();
+    expect(attendanceRepo.qrFetchCount, greaterThan(beforeRefresh));
     final qrBox = tester.getSize(
       find.byKey(const ValueKey('qr-details-large-frame')),
     );
     expect(qrBox.width, greaterThanOrEqualTo(400));
 
-    await tester.tap(find.byKey(const ValueKey('qr-card-close-session-btn')));
+    final closeBtn = find.byKey(const ValueKey('qr-card-close-session-btn'));
+    await tester.ensureVisible(closeBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(closeBtn);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Close Session'));
     await tester.pumpAndSettle();

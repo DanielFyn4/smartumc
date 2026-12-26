@@ -7,6 +7,8 @@ import '../../core/authentication/auth_user.dart';
 import '../../core/design_system/app_colors.dart';
 import '../admin/admin_form_modal.dart';
 import 'lecturer_attendance_models.dart';
+import 'lecturer_attendance_repository.dart';
+import 'lecturer_live_qr_panel.dart';
 import 'lecturer_widgets.dart';
 
 (Color, Color, Color) _sessionStatusColors(String status) {
@@ -628,6 +630,7 @@ class LecturerAttendanceView extends StatefulWidget {
     required this.onOpenSession,
     required this.onCloseSession,
     required this.onOpenQrDetails,
+    this.attendanceRepository,
     this.onSetAttendance,
     this.updatingStudentUids = const {},
     super.key,
@@ -644,6 +647,7 @@ class LecturerAttendanceView extends StatefulWidget {
   final VoidCallback onOpenSession;
   final VoidCallback onCloseSession;
   final VoidCallback onOpenQrDetails;
+  final LecturerAttendanceRepository? attendanceRepository;
   final Future<void> Function(String studentUid, bool attended)?
   onSetAttendance;
   final Set<String> updatingStudentUids;
@@ -966,10 +970,19 @@ class _LecturerAttendanceViewState extends State<LecturerAttendanceView> {
                     InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: widget.onOpenQrDetails,
-                      child: LecturerQrPreviewFrame(
-                        size: 215,
-                        isActive: session.status == 'open',
-                      ),
+                      child: session.status == 'open' &&
+                              widget.attendanceRepository != null
+                          ? LecturerLiveQrPanel(
+                              session: session,
+                              attendanceRepository:
+                                  widget.attendanceRepository!,
+                              size: 215,
+                              compact: true,
+                            )
+                          : LecturerQrPreviewFrame(
+                              size: 215,
+                              isActive: session.status == 'open',
+                            ),
                     ),
                     const SizedBox(height: 14),
                     Text(
@@ -1639,6 +1652,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
     required this.onSelectSession,
     required this.onOpenSession,
     required this.onCloseSession,
+    this.attendanceRepository,
     this.onSelectOffering,
     this.onViewAttendance,
     super.key,
@@ -1654,6 +1668,7 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
   final ValueChanged<LecturerSessionSummary> onSelectSession;
   final VoidCallback onOpenSession;
   final VoidCallback onCloseSession;
+  final LecturerAttendanceRepository? attendanceRepository;
   final VoidCallback? onViewAttendance;
 
   @override
@@ -1995,45 +2010,55 @@ class LecturerQrSessionDetailsView extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 28),
-                    const Text(
-                      'Next refresh in',
-                      style: TextStyle(color: AppColors.slate, fontSize: 12),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      session.status == 'closed'
-                          ? 'CLOSED'
-                          : session.qrMode == 'dynamic'
-                          ? '01:00'
-                          : session.status.toUpperCase(),
-                      style: TextStyle(
-                        color: session.status == 'closed'
-                            ? kLecturerRed
-                            : kLecturerPrimaryBlue,
-                        fontSize: 36,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
+                    if (session.status == 'open' &&
+                        attendanceRepository != null)
+                      LayoutBuilder(
+                        builder: (context, qrConstraints) {
+                          final qrSize = qrConstraints.maxWidth.clamp(
+                            280.0,
+                            440.0,
+                          );
+                          return LecturerLiveQrPanel(
+                            session: session,
+                            attendanceRepository: attendanceRepository!,
+                            size: qrSize,
+                          );
+                        },
+                      )
+                    else ...[
+                      const Text(
+                        'Session Status',
+                        style: TextStyle(color: AppColors.slate, fontSize: 12),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'QR Preview · Dynamic 60-second refresh will activate soon',
-                      style: TextStyle(color: AppColors.slate, fontSize: 12),
-                    ),
-                    const SizedBox(height: 28),
-                    LayoutBuilder(
-                      builder: (context, qrConstraints) {
-                        final qrSize = qrConstraints.maxWidth.clamp(
-                          280.0,
-                          460.0,
-                        );
-                        return LecturerQrPreviewFrame(
-                          key: const ValueKey('qr-details-large-frame'),
-                          size: qrSize,
-                          isActive: session.status == 'open',
-                        );
-                      },
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        session.status == 'closed'
+                            ? 'CLOSED'
+                            : session.status.toUpperCase(),
+                        style: TextStyle(
+                          color: session.status == 'closed'
+                              ? kLecturerRed
+                              : kLecturerPrimaryBlue,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      LayoutBuilder(
+                        builder: (context, qrConstraints) {
+                          final qrSize = qrConstraints.maxWidth.clamp(
+                            280.0,
+                            440.0,
+                          );
+                          return LecturerQrPreviewFrame(
+                            key: const ValueKey('qr-details-large-frame'),
+                            size: qrSize,
+                            isActive: false,
+                          );
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     if (session.status == 'open')
                       Container(
