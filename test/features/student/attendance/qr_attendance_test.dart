@@ -330,6 +330,35 @@ void main() {
       expect(find.text('Scan Again'), findsOneWidget);
     });
 
+    testWidgets('supports full-screen zoom presets and slider controls', (
+      tester,
+    ) async {
+      await pumpScanner(
+        tester,
+        repo: _StubAttendanceRepository(),
+        location: _StubLocationService(),
+        onCameraReady: (_) {},
+      );
+
+      expect(find.byKey(const ValueKey('qr-zoom-controls')), findsOneWidget);
+      Slider slider() => tester.widget<Slider>(
+        find.byKey(const ValueKey('qr-zoom-slider')),
+      );
+      expect(slider().value, 0.0);
+
+      await tester.tap(find.byKey(const ValueKey('qr-zoom-preset-3x')));
+      await tester.pumpAndSettle();
+      expect(slider().value, closeTo(0.66, 0.02));
+
+      await tester.tap(find.byKey(const ValueKey('qr-zoom-in-btn')));
+      await tester.pumpAndSettle();
+      expect(slider().value, greaterThan(0.75));
+
+      await tester.tap(find.byKey(const ValueKey('qr-zoom-preset-1x')));
+      await tester.pumpAndSettle();
+      expect(slider().value, 0.0);
+    });
+
     testWidgets('remains overflow-free on a narrow 320x640 viewport', (
       tester,
     ) async {

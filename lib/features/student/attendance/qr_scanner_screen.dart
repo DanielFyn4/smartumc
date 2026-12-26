@@ -41,6 +41,22 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   LocationAccessState _locationState = LocationAccessState.unknown;
   bool _scanLocked = false;
   bool _isSubmitting = false;
+  double _zoomScale = 0.0;
+  double _pinchBaseZoom = 0.0;
+  bool _torchEnabled = false;
+  Future<void> Function()? _toggleTorchHandler;
+
+  void _setZoomScale(double next) {
+    final clamped = next.clamp(0.0, 1.0);
+    if ((clamped - _zoomScale).abs() < 0.005) return;
+    setState(() => _zoomScale = clamped);
+  }
+
+  Future<void> _handleToggleTorch() async {
+    final handler = _toggleTorchHandler;
+    if (handler == null) return;
+    await handler();
+  }
 
   @override
   void initState() {
@@ -326,119 +342,363 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
     return Scaffold(
       key: const ValueKey('student-screen-qr-scanner'),
-      backgroundColor: AppColors.backgroundOf(context),
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'QR Scanner',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.inkOf(context),
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Full-bleed camera viewfinder with pinch-to-zoom support.
+          GestureDetector(
+            key: const ValueKey('qr-camera-gesture-surface'),
+            behavior: HitTestBehavior.opaque,
+            onScaleStart: (_) => _pinchBaseZoom = _zoomScale,
+            onScaleUpdate: (details) {
+              if (details.pointerCount < 2 && details.scale == 1.0) return;
+              final delta = (details.scale - 1.0) * 0.55;
+              _setZoomScale(_pinchBaseZoom + delta);
+            },
+            child: widget.cameraBuilder != null
+                ? widget.cameraBuilder!(context, _handleQrDetected)
+                : _LiveCameraScanner(
+                    zoomScale: _zoomScale,
+                    onQrDetected: _handleQrDetected,
+                    onTorchChanged: (enabled) {
+                      if (mounted && _torchEnabled != enabled) {
+                        setState(() => _torchEnabled = enabled);
+                      }
+                    },
+                    onRegisterTorchToggle: (handler) {
+                      _toggleTorchHandler = handler;
+                    },
+                  ),
+          ),
+
+          // Viewfinder cutout scrim and corner brackets.
+          const IgnorePointer(child: _ScannerFrameOverlay()),
+
+          // Top & bottom subtle gradient scrims so overlaid controls stay legible.
+          IgnorePointer(
+            child: Column(
+              children: [
+                Container(
+                  height: 112,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.62),
+                        Colors.transparent,
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceOf(context),
-                        borderRadius: BorderRadius.circular(24),
-                        border: isDark
-                            ? Border.all(color: AppColors.borderOf(context))
-                            : null,
-                        boxShadow: isDark
-                            ? null
-                            : const [
-                          BoxShadow(
-                            color: Color(0x40000000),
-                            blurRadius: 2,
-                            offset: Offset.zero,
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (widget.cameraBuilder != null)
-                              widget.cameraBuilder!(context, _handleQrDetected)
-                            else
-                              _LiveCameraScanner(
-                                onQrDetected: _handleQrDetected,
+                ),
+                const Spacer(),
+                Container(
+                  height: 210,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.72),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Top HUD bar: title + torch toggle.
+          SafeArea(
+            bottom: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: SizedBox(
+                    height: 44,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Text(
+                          'QR Scanner',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.white,
+                            shadows: [
+                              Shadow(
+                                color: Color(0x66000000),
+                                blurRadius: 8,
                               ),
-                            const IgnorePointer(child: _ScannerFrameOverlay()),
-                            if (_isSubmitting)
-                              ColoredBox(
-                                color: Colors.black.withValues(alpha: 0.45),
-                                child: const Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      CircularProgressIndicator(
-                                        color: AppColors.white,
-                                      ),
-                                      SizedBox(height: 12),
-                                      Text(
-                                        'Verifying attendance...',
-                                        style: TextStyle(
-                                          color: AppColors.white,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                            ],
+                          ),
+                        ),
+                        if (widget.cameraBuilder == null)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Material(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              shape: const CircleBorder(),
+                              child: IconButton(
+                                key: const ValueKey('qr-torch-toggle'),
+                                tooltip: _torchEnabled
+                                    ? 'Turn off flash'
+                                    : 'Turn on flash',
+                                onPressed: _handleToggleTorch,
+                                icon: Icon(
+                                  _torchEnabled
+                                      ? LucideIcons.zap
+                                      : LucideIcons.zapOff,
+                                  color: _torchEnabled
+                                      ? const Color(0xFFFBBF24)
+                                      : AppColors.white,
+                                  size: 20,
                                 ),
                               ),
-                          ],
-                        ),
-                      ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Align QR code within frame',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.inkOf(context),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: _LocationPermissionBadge(
-                      state: _locationState,
-                      onTap: _handleRequestLocation,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+
+          // Bottom HUD: zoom presets + slider, guidance text, location badge.
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _QrZoomControls(
+                        zoomScale: _zoomScale,
+                        onZoomChanged: _setZoomScale,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Align QR code within frame',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.white,
+                          shadows: [
+                            Shadow(
+                              color: Color(0x80000000),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: _LocationPermissionBadge(
+                          state: _locationState,
+                          onTap: _handleRequestLocation,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          if (_isSubmitting)
+            ColoredBox(
+              color: Colors.black.withValues(alpha: 0.55),
+              child: const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(
+                      color: AppColors.white,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'Verifying attendance...',
+                      style: TextStyle(
+                        color: AppColors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _LiveCameraScanner extends StatefulWidget {
-  const _LiveCameraScanner({required this.onQrDetected});
+class _QrZoomControls extends StatelessWidget {
+  const _QrZoomControls({
+    required this.zoomScale,
+    required this.onZoomChanged,
+  });
 
+  final double zoomScale;
+  final ValueChanged<double> onZoomChanged;
+
+  static const _presets = [
+    (label: '1x', value: 0.0),
+    (label: '2x', value: 0.33),
+    (label: '3x', value: 0.66),
+    (label: '4x', value: 1.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('qr-zoom-controls'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Quick zoom preset pills (1x, 2x, 3x, 4x)
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.52),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: _presets.map((preset) {
+              final isSelected = (zoomScale - preset.value).abs() < 0.12;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Material(
+                  color: isSelected ? AppColors.brandCyan : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                  child: InkWell(
+                    key: ValueKey('qr-zoom-preset-${preset.label}'),
+                    onTap: () => onZoomChanged(preset.value),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      child: Text(
+                        preset.label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? AppColors.white
+                              : Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Fine-tune zoom slider with - / + buttons
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.52),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                key: const ValueKey('qr-zoom-out-btn'),
+                tooltip: 'Zoom out',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                padding: EdgeInsets.zero,
+                onPressed: zoomScale > 0.0
+                    ? () => onZoomChanged((zoomScale - 0.15).clamp(0.0, 1.0))
+                    : null,
+                icon: Icon(
+                  LucideIcons.zoomOut,
+                  size: 16,
+                  color: zoomScale > 0.0
+                      ? AppColors.white
+                      : Colors.white.withValues(alpha: 0.35),
+                ),
+              ),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: AppColors.brandCyan,
+                    inactiveTrackColor: Colors.white.withValues(alpha: 0.28),
+                    thumbColor: AppColors.white,
+                    overlayColor: AppColors.brandCyan.withValues(alpha: 0.25),
+                    trackHeight: 3,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 7,
+                    ),
+                  ),
+                  child: Slider(
+                    key: const ValueKey('qr-zoom-slider'),
+                    value: zoomScale,
+                    min: 0.0,
+                    max: 1.0,
+                    onChanged: onZoomChanged,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('qr-zoom-in-btn'),
+                tooltip: 'Zoom in',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                padding: EdgeInsets.zero,
+                onPressed: zoomScale < 1.0
+                    ? () => onZoomChanged((zoomScale + 0.15).clamp(0.0, 1.0))
+                    : null,
+                icon: Icon(
+                  LucideIcons.zoomIn,
+                  size: 16,
+                  color: zoomScale < 1.0
+                      ? AppColors.white
+                      : Colors.white.withValues(alpha: 0.35),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LiveCameraScanner extends StatefulWidget {
+  const _LiveCameraScanner({
+    required this.zoomScale,
+    required this.onQrDetected,
+    required this.onTorchChanged,
+    required this.onRegisterTorchToggle,
+  });
+
+  final double zoomScale;
   final ValueChanged<String> onQrDetected;
+  final ValueChanged<bool> onTorchChanged;
+  final ValueChanged<Future<void> Function()?> onRegisterTorchToggle;
 
   @override
   State<_LiveCameraScanner> createState() => _LiveCameraScannerState();
@@ -448,13 +708,37 @@ class _LiveCameraScannerState extends State<_LiveCameraScanner> {
   late final MobileScannerController _controller = MobileScannerController(
     formats: const [BarcodeFormat.qrCode],
     detectionSpeed: DetectionSpeed.normal,
+    autoZoom: true,
   );
   bool _torchEnabled = false;
 
   @override
+  void initState() {
+    super.initState();
+    widget.onRegisterTorchToggle(_toggleTorch);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiveCameraScanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.zoomScale - widget.zoomScale).abs() >= 0.005) {
+      unawaited(_applyZoom(widget.zoomScale));
+    }
+  }
+
+  @override
   void dispose() {
+    widget.onRegisterTorchToggle(null);
     unawaited(_controller.dispose());
     super.dispose();
+  }
+
+  Future<void> _applyZoom(double scale) async {
+    try {
+      await _controller.setZoomScale(scale.clamp(0.0, 1.0));
+    } catch (_) {
+      // Ignore on devices/browsers without camera zoom support.
+    }
   }
 
   Future<void> _toggleTorch() async {
@@ -462,6 +746,7 @@ class _LiveCameraScannerState extends State<_LiveCameraScanner> {
       await _controller.toggleTorch();
       if (mounted) {
         setState(() => _torchEnabled = !_torchEnabled);
+        widget.onTorchChanged(_torchEnabled);
       }
     } catch (_) {
       // Ignore on devices/browsers without torch support.
@@ -470,67 +755,44 @@ class _LiveCameraScannerState extends State<_LiveCameraScanner> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        MobileScanner(
-          controller: _controller,
-          fit: BoxFit.cover,
-          onDetect: (capture) {
-            for (final barcode in capture.barcodes) {
-              final raw = barcode.rawValue;
-              if (raw != null && raw.trim().isNotEmpty) {
-                widget.onQrDetected(raw);
-                break;
-              }
-            }
-          },
-          placeholderBuilder: (context) => ColoredBox(
-            color: AppColors.surfaceOf(context),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(
-                    color: AppColors.accentOf(context),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Starting camera...',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.mutedOf(context),
-                    ),
-                  ),
-                ],
+    return MobileScanner(
+      controller: _controller,
+      fit: BoxFit.cover,
+      onDetect: (capture) {
+        for (final barcode in capture.barcodes) {
+          final raw = barcode.rawValue;
+          if (raw != null && raw.trim().isNotEmpty) {
+            widget.onQrDetected(raw);
+            break;
+          }
+        }
+      },
+      placeholderBuilder: (context) => const ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(
+                color: AppColors.brandCyan,
               ),
-            ),
-          ),
-          errorBuilder: (context, error) => _CameraErrorFallback(
-            error: error,
-            onRetry: () => unawaited(_controller.start()),
+              SizedBox(height: 12),
+              Text(
+                'Starting camera...',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white70,
+                ),
+              ),
+            ],
           ),
         ),
-        Positioned(
-          top: 12,
-          right: 12,
-          child: Material(
-            color: Colors.black.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(999),
-            child: IconButton(
-              key: const ValueKey('qr-torch-toggle'),
-              tooltip: _torchEnabled ? 'Turn off flash' : 'Turn on flash',
-              onPressed: _toggleTorch,
-              icon: Icon(
-                _torchEnabled ? LucideIcons.zap : LucideIcons.zapOff,
-                color: AppColors.white,
-                size: 20,
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
+      errorBuilder: (context, error) => _CameraErrorFallback(
+        error: error,
+        onRetry: () => unawaited(_controller.start()),
+      ),
     );
   }
 }
@@ -609,44 +871,137 @@ class _ScannerFrameOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
         final maxSide = constraints.biggest.shortestSide;
-        final boxSize = (maxSide * 0.78).clamp(160.0, 280.0);
-        return Center(
-          child: SizedBox(
-            width: boxSize,
-            height: boxSize,
-            child: Stack(
-              children: [
-                // Top-left corner bracket
-                Positioned(top: 0, left: 0, child: _bar(32, 4)),
-                Positioned(top: 0, left: 0, child: _bar(4, 32)),
-                // Top-right corner bracket
-                Positioned(top: 0, right: 0, child: _bar(32, 4)),
-                Positioned(top: 0, right: 0, child: _bar(4, 32)),
-                // Bottom-left corner bracket
-                Positioned(bottom: 0, left: 0, child: _bar(32, 4)),
-                Positioned(bottom: 0, left: 0, child: _bar(4, 32)),
-                // Bottom-right corner bracket
-                Positioned(bottom: 0, right: 0, child: _bar(32, 4)),
-                Positioned(bottom: 0, right: 0, child: _bar(4, 32)),
-              ],
-            ),
-          ),
+        final boxSize = (maxSide * 0.68).clamp(160.0, 272.0);
+        // Position slightly above center so the scan frame never collides with
+        // the bottom zoom controls and location badge.
+        final minY = boxSize / 2 + 56;
+        final maxY = height - boxSize / 2 - 140;
+        final centerY = maxY >= minY
+            ? (height * 0.43).clamp(minY, maxY)
+            : height / 2;
+        final rect = Rect.fromCenter(
+          center: Offset(width / 2, centerY),
+          width: boxSize,
+          height: boxSize,
+        );
+        return CustomPaint(
+          size: Size(width, height),
+          painter: _ScannerCutoutPainter(scanRect: rect),
         );
       },
     );
   }
+}
 
-  Widget _bar(double width, double height) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: AppColors.brandCyan,
-        borderRadius: BorderRadius.circular(2),
-      ),
+class _ScannerCutoutPainter extends CustomPainter {
+  const _ScannerCutoutPainter({required this.scanRect});
+
+  final Rect scanRect;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fullPath = Path()..addRect(Offset.zero & size);
+    final cutoutRRect = RRect.fromRectAndRadius(
+      scanRect,
+      const Radius.circular(20),
+    );
+    final cutoutPath = Path()..addRRect(cutoutRRect);
+    final maskPath = Path.combine(
+      PathOperation.difference,
+      fullPath,
+      cutoutPath,
+    );
+
+    canvas.drawPath(
+      maskPath,
+      Paint()..color = Colors.black.withValues(alpha: 0.36),
+    );
+
+    // Subtle hairline border around cutout
+    canvas.drawRRect(
+      cutoutRRect,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    // Crisp cyan corner brackets
+    const cornerLen = 30.0;
+    const radius = 16.0;
+    final bracketPaint = Paint()
+      ..color = AppColors.brandCyan
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.0
+      ..strokeCap = StrokeCap.round;
+
+    // Top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(scanRect.left, scanRect.top + cornerLen)
+        ..lineTo(scanRect.left, scanRect.top + radius)
+        ..quadraticBezierTo(
+          scanRect.left,
+          scanRect.top,
+          scanRect.left + radius,
+          scanRect.top,
+        )
+        ..lineTo(scanRect.left + cornerLen, scanRect.top),
+      bracketPaint,
+    );
+
+    // Top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(scanRect.right - cornerLen, scanRect.top)
+        ..lineTo(scanRect.right - radius, scanRect.top)
+        ..quadraticBezierTo(
+          scanRect.right,
+          scanRect.top,
+          scanRect.right,
+          scanRect.top + radius,
+        )
+        ..lineTo(scanRect.right, scanRect.top + cornerLen),
+      bracketPaint,
+    );
+
+    // Bottom-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(scanRect.left, scanRect.bottom - cornerLen)
+        ..lineTo(scanRect.left, scanRect.bottom - radius)
+        ..quadraticBezierTo(
+          scanRect.left,
+          scanRect.bottom,
+          scanRect.left + radius,
+          scanRect.bottom,
+        )
+        ..lineTo(scanRect.left + cornerLen, scanRect.bottom),
+      bracketPaint,
+    );
+
+    // Bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(scanRect.right - cornerLen, scanRect.bottom)
+        ..lineTo(scanRect.right - radius, scanRect.bottom)
+        ..quadraticBezierTo(
+          scanRect.right,
+          scanRect.bottom,
+          scanRect.right,
+          scanRect.bottom - radius,
+        )
+        ..lineTo(scanRect.right, scanRect.bottom - cornerLen),
+      bracketPaint,
     );
   }
+
+  @override
+  bool shouldRepaint(covariant _ScannerCutoutPainter oldDelegate) =>
+      oldDelegate.scanRect != scanRect;
 }
 
 class _LocationPermissionBadge extends StatelessWidget {
