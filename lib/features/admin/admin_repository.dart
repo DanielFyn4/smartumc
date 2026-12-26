@@ -36,6 +36,7 @@ abstract interface class AdminRepository {
   Future<Map<String, dynamic>> upsertCalendarEvent(Map<String, dynamic> payload);
   Future<Map<String, dynamic>> upsertAcademicResult(Map<String, dynamic> payload);
   Future<void> updateSupportTicket(Map<String, dynamic> payload);
+  Future<void> deleteSupportTickets(List<String> ticketIds);
 }
 
 class FirebaseAdminRepository implements AdminRepository {
@@ -255,6 +256,11 @@ class FirebaseAdminRepository implements AdminRepository {
   @override
   Future<void> updateSupportTicket(Map<String, dynamic> payload) async {
     await _call('updateSupportTicket', payload);
+  }
+
+  @override
+  Future<void> deleteSupportTickets(List<String> ticketIds) async {
+    await _call('deleteSupportTickets', {'ticketIds': ticketIds});
   }
 
   @override

@@ -36,6 +36,7 @@ class AdminPortalSectionView extends StatefulWidget {
 class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   final _searchCtrl = TextEditingController();
   String _resultsCourseFilter = 'all';
+  String _enrollmentsCourseFilter = 'all';
 
   AdminRepository get repository => widget.repository;
   AdminPortalCatalog get catalog => widget.catalog;
@@ -71,6 +72,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     if (oldWidget.sectionIndex != widget.sectionIndex) {
       _searchCtrl.clear();
       _resultsCourseFilter = 'all';
+      _enrollmentsCourseFilter = 'all';
     }
     if (!identical(oldWidget.students, widget.students) ||
         !identical(oldWidget.lecturers, widget.lecturers) ||
@@ -506,20 +508,38 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   }
 
   Widget _buildEnrollments(BuildContext context) {
-    final filtered = _query.isEmpty
-        ? catalog.enrollments
-        : catalog.enrollments.where((e) {
-            final uid = e['studentUid'] as String?;
-            final offId = e['courseOfferingId'] as String?;
-            final hay = [
-              _studentPrimaryLabel(uid),
-              _studentMatricLabel(uid),
-              _offeringReadableLabel(offId),
-              e['semesterId'],
-              e['status'],
-            ].whereType<String>().join(' ').toLowerCase();
-            return hay.contains(_query);
-          }).toList();
+    final courseOptions = <PortalDropdownOption<String>>[
+      const PortalDropdownOption(value: 'all', label: 'All Courses'),
+      for (final c in catalog.courses)
+        PortalDropdownOption(
+          value: (c['id'] as String?) ?? '',
+          label: _courseReadableLabel(c['id'] as String?),
+        ),
+    ];
+    final validCourseIds = courseOptions.map((o) => o.value).toSet();
+    final activeCourseFilter = validCourseIds.contains(_enrollmentsCourseFilter)
+        ? _enrollmentsCourseFilter
+        : 'all';
+
+    final filtered = catalog.enrollments.where((e) {
+      final offId = e['courseOfferingId'] as String?;
+      final courseId =
+          (e['courseId'] as String?) ??
+          (_offeringById[offId]?['courseId'] as String?);
+      if (activeCourseFilter != 'all' && courseId != activeCourseFilter) {
+        return false;
+      }
+      if (_query.isEmpty) return true;
+      final uid = e['studentUid'] as String?;
+      final hay = [
+        _studentPrimaryLabel(uid),
+        _studentMatricLabel(uid),
+        _offeringReadableLabel(offId),
+        e['semesterId'],
+        e['status'],
+      ].whereType<String>().join(' ').toLowerCase();
+      return hay.contains(_query);
+    }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,7 +552,47 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           onCta: () => _openAssignEnrollmentDialog(context),
         ),
         const SizedBox(height: 20),
-        _searchBar('Search enrollments by student name, matric no, or course...'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: adminSurfaceCard(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 360,
+                  child: TextField(
+                    controller: _searchCtrl,
+                    decoration: adminInputDecoration(
+                      hintText:
+                          'Search enrollments by student name, matric no, or course...',
+                      prefixIcon: const Icon(LucideIcons.search, size: 19),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              onPressed: () => setState(_searchCtrl.clear),
+                              icon: const Icon(LucideIcons.x, size: 17),
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                SizedBox(
+                  width: 300,
+                  child: PortalDropdownField<String>(
+                    key: const ValueKey('admin-enrollments-course-filter'),
+                    value: activeCourseFilter,
+                    options: courseOptions,
+                    onChanged: (v) =>
+                        setState(() => _enrollmentsCourseFilter = v ?? 'all'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         adminSurfaceCard(
           padding: EdgeInsets.zero,
           child: filtered.isEmpty
@@ -1014,13 +1074,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         : (r['courseName'] as String?) ??
                               _courseReadableLabel(r['courseId'] as String?);
                     final gp = (r['gradePoint'] as num?)?.toDouble();
-                    final (gpBg, gpFg) = gp == null
-                        ? (const Color(0xFFF1F5F9), AppColors.slate)
-                        : gp >= 3.50
-                        ? (const Color(0xFFECFDF5), const Color(0xFF047857))
-                        : gp >= 2.00
-                        ? (const Color(0xFFFFFBEB), const Color(0xFFB45309))
-                        : (const Color(0xFFFEF2F2), const Color(0xFFB91C1C));
                     final gradedBy =
                         (r['gradedByName'] as String?)?.trim().isNotEmpty ==
                             true
@@ -1032,31 +1085,22 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         DataCell(Text(courseLabel)),
                         DataCell(Text((r['semesterId'] as String?) ?? '-')),
                         DataCell(
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: gpBg,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              (r['grade'] as String?) ?? '-',
-                              style: TextStyle(
-                                color: gpFg,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
-                              ),
+                          Text(
+                            (r['grade'] as String?) ?? '-',
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
                             ),
                           ),
                         ),
                         DataCell(
                           Text(
                             gp != null ? gp.toStringAsFixed(2) : '-',
-                            style: TextStyle(
-                              color: gpFg,
-                              fontWeight: FontWeight.w600,
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13,
                             ),
                           ),
                         ),

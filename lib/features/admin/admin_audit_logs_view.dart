@@ -448,44 +448,24 @@ class _AdminAuditLogsViewState extends State<AdminAuditLogsView> {
 
   Widget _roleBadge(String role) {
     final isSuper = role == 'super_admin';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: isSuper ? const Color(0xFFEEF2FF) : const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        isSuper ? 'Super Admin' : 'Admin',
-        style: TextStyle(
-          color: isSuper ? const Color(0xFF4338CA) : kAdminPrimaryBlue,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-        ),
+    return Text(
+      isSuper ? 'Super Admin' : 'Admin',
+      style: const TextStyle(
+        color: AppColors.slate,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
       ),
     );
   }
 
   Widget _eventBadge(_AuditEventMeta meta) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: meta.bg,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(meta.icon, size: 13, color: meta.fg),
-          const SizedBox(width: 5),
-          Text(
-            meta.label,
-            style: TextStyle(
-              color: meta.fg,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+    final isFailure = meta.label == 'Login Failed';
+    return Text(
+      meta.label,
+      style: TextStyle(
+        color: isFailure ? const Color(0xFFB91C1C) : AppColors.ink,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
       ),
     );
   }
@@ -739,6 +719,13 @@ _AuditEventMeta _eventMeta(String action) {
         icon: LucideIcons.lifeBuoy,
         bg: Color(0xFFF0FDFA),
         fg: Color(0xFF0F766E),
+      );
+    case 'delete_support_tickets':
+      return const _AuditEventMeta(
+        label: 'Tickets Cleared',
+        icon: LucideIcons.trash2,
+        bg: Color(0xFFFEF2F2),
+        fg: Color(0xFFB91C1C),
       );
     default:
       if (action.startsWith('delete_')) {

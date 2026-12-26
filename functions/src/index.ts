@@ -38,6 +38,7 @@ export {
 export {
   assignStudentEnrollment,
   deletePortalRecord,
+  deleteSupportTickets,
   listLecturerCourseResults,
   submitSupportTicket,
   updateEnrollmentStatus,

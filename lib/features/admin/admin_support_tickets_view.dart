@@ -29,8 +29,10 @@ class AdminSupportTicketsView extends StatefulWidget {
 
 class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
   final _searchCtrl = TextEditingController();
+  final Set<String> _selectedIds = {};
   String _statusFilter = 'all';
   String _roleFilter = 'all';
+  bool _clearing = false;
 
   @override
   void dispose() {
@@ -113,6 +115,16 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
       return hay.contains(query);
     }).toList();
 
+    final visibleIds = filtered
+        .map((t) => (t['id'] as String?) ?? '')
+        .where((id) => id.isNotEmpty)
+        .toList();
+    final selectedVisibleCount = visibleIds
+        .where(_selectedIds.contains)
+        .length;
+    final allVisibleSelected =
+        visibleIds.isNotEmpty && selectedVisibleCount == visibleIds.length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -135,28 +147,58 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Review and resolve technical issues and campus support requests filed by students and lecturers.',
+                    'Review, resolve, or clear technical issues and campus support requests filed by students and lecturers.',
                     style: TextStyle(color: AppColors.slate, fontSize: 14),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 16),
-            OutlinedButton.icon(
-              onPressed: widget.onRefresh,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                if (_selectedIds.isNotEmpty)
+                  FilledButton.icon(
+                    key: const ValueKey('admin-clear-selected-tickets'),
+                    onPressed: _clearing
+                        ? null
+                        : () => _confirmClearTickets(
+                            context,
+                            _selectedIds.toList(),
+                          ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFDC2626),
+                      foregroundColor: AppColors.white,
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(LucideIcons.trash2, size: 16),
+                    label: Text('Clear Selected (${_selectedIds.length})'),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: widget.onRefresh,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.ink,
+                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(LucideIcons.refreshCw, size: 17),
+                  label: const Text('Refresh Tickets'),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              icon: const Icon(LucideIcons.refreshCw, size: 17),
-              label: const Text('Refresh Tickets'),
+              ],
             ),
           ],
         ),
@@ -287,16 +329,32 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                   ),
                 )
               : adminFullWidthTable(
-                  columns: const [
-                    DataColumn(label: Text('Code')),
-                    DataColumn(label: Text('Subject & Category')),
-                    DataColumn(label: Text('Submitted By')),
-                    DataColumn(label: Text('Priority')),
-                    DataColumn(label: Text('Status')),
-                    DataColumn(label: Text('Submitted')),
-                    DataColumn(label: Text('Action')),
+                  columns: [
+                    DataColumn(
+                      label: Checkbox(
+                        key: const ValueKey('admin-tickets-select-all'),
+                        value: allVisibleSelected,
+                        onChanged: (checked) {
+                          setState(() {
+                            if (checked == true) {
+                              _selectedIds.addAll(visibleIds);
+                            } else {
+                              _selectedIds.removeAll(visibleIds);
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                    const DataColumn(label: Text('Code')),
+                    const DataColumn(label: Text('Subject & Category')),
+                    const DataColumn(label: Text('Submitted By')),
+                    const DataColumn(label: Text('Priority')),
+                    const DataColumn(label: Text('Status')),
+                    const DataColumn(label: Text('Submitted')),
+                    const DataColumn(label: Text('Action')),
                   ],
                   rows: filtered.map((ticket) {
+                    final ticketId = (ticket['id'] as String?) ?? '';
                     final code = (ticket['ticketCode'] as String?) ?? '-';
                     final subject = (ticket['subject'] as String?) ?? 'Issue';
                     final category =
@@ -308,9 +366,27 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                     final priority =
                         (ticket['priority'] as String?) ?? 'medium';
                     final status = (ticket['status'] as String?) ?? 'open';
+                    final isSelected = _selectedIds.contains(ticketId);
 
                     return DataRow(
                       cells: [
+                        DataCell(
+                          Checkbox(
+                            key: ValueKey('ticket-select-$ticketId'),
+                            value: isSelected,
+                            onChanged: ticketId.isEmpty
+                                ? null
+                                : (checked) {
+                                    setState(() {
+                                      if (checked == true) {
+                                        _selectedIds.add(ticketId);
+                                      } else {
+                                        _selectedIds.remove(ticketId);
+                                      }
+                                    });
+                                  },
+                          ),
+                        ),
                         DataCell(
                           Text(
                             code,
@@ -323,7 +399,7 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                         ),
                         DataCell(
                           ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 280),
+                            constraints: const BoxConstraints(maxWidth: 260),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,10 +455,28 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
                           ),
                         ),
                         DataCell(
-                          TextButton(
-                            onPressed: () =>
-                                _openReviewModal(context, ticket),
-                            child: const Text('Review & Reply'),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TextButton(
+                                onPressed: () =>
+                                    _openReviewModal(context, ticket),
+                                child: const Text('Review & Reply'),
+                              ),
+                              if (ticketId.isNotEmpty)
+                                TextButton(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xFFB91C1C),
+                                  ),
+                                  onPressed: _clearing
+                                      ? null
+                                      : () => _confirmClearTickets(
+                                          context,
+                                          [ticketId],
+                                        ),
+                                  child: const Text('Clear'),
+                                ),
+                            ],
                           ),
                         ),
                       ],
@@ -587,91 +681,101 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
     _ => 'Student',
   };
 
-  Widget _rolePill(String role) {
-    final isLecturer = role == 'lecturer';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: isLecturer ? const Color(0xFFEEF2FF) : const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        _roleLabel(role),
-        style: TextStyle(
-          color: isLecturer ? const Color(0xFF4338CA) : kAdminPrimaryBlue,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
+  Future<void> _confirmClearTickets(
+    BuildContext context,
+    List<String> ticketIds,
+  ) async {
+    if (ticketIds.isEmpty) return;
+    final count = ticketIds.length;
+    final confirmed = await showAdminFormModal<bool>(
+      context: context,
+      builder: (ctx) => AdminFormModal(
+        title: count == 1 ? 'Clear Support Ticket' : 'Clear $count Support Tickets',
+        subtitle:
+            'Permanently remove ${count == 1 ? 'this ticket' : 'these $count tickets'} across Admin, Student, and Lecturer portals?',
+        icon: LucideIcons.trash2,
+        primaryLabel: 'Clear Tickets',
+        maxWidth: 480,
+        onSubmit: () => Navigator.pop(ctx, true),
+        child: const Text(
+          'Cleared tickets are permanently deleted for both administrators and the students or lecturers who submitted them, and an audit log entry is recorded.',
+          style: TextStyle(
+            color: AppColors.slate,
+            fontSize: 13.5,
+            height: 1.5,
+          ),
         ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _clearing = true);
+    try {
+      await widget.repository.deleteSupportTickets(ticketIds);
+      if (!mounted) return;
+      setState(() {
+        _selectedIds.removeAll(ticketIds);
+        _clearing = false;
+      });
+      await widget.onRefresh();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Cleared $count support ticket${count == 1 ? '' : 's'}.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _clearing = false);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to clear support tickets: $e')),
+        );
+      }
+    }
+  }
+
+  Widget _rolePill(String role) {
+    return Text(
+      _roleLabel(role),
+      style: const TextStyle(
+        color: AppColors.slate,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w500,
       ),
     );
   }
 
   Widget _priorityPill(String priority) {
-    final (bg, fg, label) = switch (priority) {
-      'high' => (
-        const Color(0xFFFEF2F2),
-        const Color(0xFFB91C1C),
-        'High',
-      ),
-      'low' => (
-        const Color(0xFFF1F5F9),
-        const Color(0xFF475569),
-        'Low',
-      ),
-      _ => (
-        const Color(0xFFFFFBEB),
-        const Color(0xFFB45309),
-        'Medium',
-      ),
+    final (fg, label) = switch (priority) {
+      'high' => (const Color(0xFFB91C1C), 'High'),
+      'low' => (AppColors.slate, 'Low'),
+      _ => (AppColors.ink, 'Medium'),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-        ),
+    return Text(
+      label,
+      style: TextStyle(
+        color: fg,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
       ),
     );
   }
 
   Widget _statusPill(String status) {
-    final (bg, fg, label) = switch (status) {
-      'resolved' => (
-        const Color(0xFFECFDF5),
-        const Color(0xFF047857),
-        'Resolved',
-      ),
-      'in_progress' => (
-        const Color(0xFFFFFBEB),
-        const Color(0xFFB45309),
-        'In Progress',
-      ),
-      _ => (
-        const Color(0xFFFEF2F2),
-        const Color(0xFFB91C1C),
-        'Open',
-      ),
+    final (fg, label) = switch (status) {
+      'resolved' => (AppColors.ink, 'Resolved'),
+      'in_progress' => (AppColors.slate, 'In Progress'),
+      _ => (const Color(0xFFB91C1C), 'Open'),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-        ),
+    return Text(
+      label,
+      style: TextStyle(
+        color: fg,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
       ),
     );
   }

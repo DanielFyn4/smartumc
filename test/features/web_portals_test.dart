@@ -245,8 +245,15 @@ class _StubAdminRepo implements AdminRepository {
   @override
   Future<Map<String, dynamic>> upsertAcademicResult(Map<String, dynamic> payload) async => {};
 
+  final List<String> deletedTicketIds = [];
+
   @override
   Future<void> updateSupportTicket(Map<String, dynamic> payload) async {}
+
+  @override
+  Future<void> deleteSupportTickets(List<String> ticketIds) async {
+    deletedTicketIds.addAll(ticketIds);
+  }
 }
 
 class _StubLecturerAcademicRepo implements AcademicRepository {
@@ -486,6 +493,7 @@ void main() {
     // Course Registration resolves studentUid and courseOfferingId to readable names
     await tester.tap(find.byKey(const ValueKey('admin-nav-4')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('admin-enrollments-course-filter')), findsOneWidget);
     expect(find.text('Aina Sofea'), findsOneWidget);
     expect(find.text('DIT2026001'), findsOneWidget);
     expect(
@@ -505,6 +513,9 @@ void main() {
     expect(find.text('TCK-A1B2'), findsOneWidget);
     expect(find.text('QR scanner fails in Block B'), findsOneWidget);
     expect(find.text('Review & Reply'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ticket-select-tck-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('admin-clear-selected-tickets')), findsOneWidget);
 
     // Remastered Audit Logs section (Super Admin only, index 11)
     await tester.tap(find.byKey(const ValueKey('admin-nav-11')));

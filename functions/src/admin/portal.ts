@@ -210,11 +210,22 @@ export const assignStudentEnrollment = onCall(async (request) => {
       { merge: true },
     );
 
+    const studentData = studentDoc.data()!;
+    const studentName =
+      typeof studentData.displayName === 'string' && studentData.displayName.trim()
+        ? studentData.displayName.trim()
+        : studentUid;
+    const studentMatric =
+      typeof studentData.matricNumber === 'string' && studentData.matricNumber.trim()
+        ? ` (${studentData.matricNumber.trim().toUpperCase()})`
+        : '';
+
     await recordAuditLog(caller, {
       action: 'assign_enrollment',
+      category: 'academics',
       targetType: 'enrollment',
       targetId: enrollmentId,
-      summary: `Assigned student ${studentUid} to ${courseOfferingId} (${status})`,
+      summary: `Assigned ${studentName}${studentMatric} to ${offering.courseId} · ${offering.groupId} (${status})`,
     });
     return { enrollmentId, status, created: !existing.exists };
   } catch (error) {
@@ -678,6 +689,67 @@ export const updateSupportTicket = onCall(async (request) => {
         : `Updated ticket ${ticketCode} to ${input.status}`,
     });
     return { ticketId: input.ticketId, status: input.status };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const deleteSupportTickets = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
+    const raw =
+      request.data && typeof request.data === 'object' && !Array.isArray(request.data)
+        ? (request.data as Record<string, unknown>)
+        : {};
+    const rawIds = raw.ticketIds;
+    if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 100) {
+      throw new HttpsError(
+        'invalid-argument',
+        'ticketIds must be a non-empty array of up to 100 ticket IDs.',
+      );
+    }
+
+    const ticketIds = Array.from(
+      new Set(
+        rawIds
+          .filter((id): id is string => typeof id === 'string')
+          .map((id) => id.trim())
+          .filter((id) => id.length > 0 && !id.includes('/')),
+      ),
+    );
+    if (ticketIds.length === 0) {
+      throw new HttpsError('invalid-argument', 'No valid ticket IDs were provided.');
+    }
+
+    const refs = ticketIds.map((id) => firestore.collection('supportTickets').doc(id));
+    const snaps = await Promise.all(refs.map((ref) => ref.get()));
+    const existingRefs = snaps.filter((s) => s.exists).map((s) => s.ref);
+    const codes = snaps
+      .filter((s) => s.exists)
+      .map((s) => {
+        const code = s.data()?.ticketCode;
+        return typeof code === 'string' && code.trim() ? code.trim() : s.id;
+      });
+
+    if (existingRefs.length > 0) {
+      const batch = firestore.batch();
+      for (const ref of existingRefs) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+
+      const preview = codes.slice(0, 5).join(', ');
+      const extra = codes.length > 5 ? ` +${codes.length - 5} more` : '';
+      await recordAuditLog(caller, {
+        action: 'delete_support_tickets',
+        category: 'support',
+        targetType: 'supportTicket',
+        targetId: existingRefs.length === 1 ? existingRefs[0].id : 'batch',
+        summary: `Cleared ${existingRefs.length} support ticket${existingRefs.length === 1 ? '' : 's'} (${preview}${extra})`,
+      });
+    }
+
+    return { deletedCount: existingRefs.length, ticketIds: existingRefs.map((r) => r.id) };
   } catch (error) {
     return rethrow(error);
   }

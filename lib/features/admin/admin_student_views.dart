@@ -120,40 +120,24 @@ Widget adminStatCard({
 }
 
 Widget adminStatusBadge(String status) {
-  final normalized = status.toLowerCase();
-  final (bg, fg, label) = switch (normalized) {
-    'active' || 'published' || 'enrolled' || 'confirmed' || 'resolved' => (
-      const Color(0xFFECFDF5),
-      const Color(0xFF15803D),
-      status[0].toUpperCase() + status.substring(1),
-    ),
-    'pending' || 'scheduled' || 'in_progress' || 'on_leave' || 'tentative' => (
-      const Color(0xFFFFFBEB),
-      const Color(0xFFB45309),
-      status.replaceAll('_', ' '),
-    ),
-    'inactive' || 'rejected' || 'dropped' || 'archived' || 'conflict' => (
-      const Color(0xFFFEF2F2),
+  final normalized = status.trim().toLowerCase();
+  final label = normalized.isEmpty
+      ? '-'
+      : normalized
+            .replaceAll('_', ' ')
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
+  final color = switch (normalized) {
+    'inactive' || 'rejected' || 'dropped' || 'archived' || 'conflict' =>
       const Color(0xFFB91C1C),
-      status[0].toUpperCase() + status.substring(1),
-    ),
-    _ => (
-      const Color(0xFFF1F5F9),
-      const Color(0xFF475569),
-      status,
-    ),
+    _ => AppColors.ink,
   };
 
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: bg,
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
-    ),
+  return Text(
+    label,
+    style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500),
   );
 }
 
