@@ -70,6 +70,17 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     _navItems.length - 1,
   );
   late final Set<int> _mountedSections = {_selectedSection};
+  final Map<int, (int, Widget)> _sectionCache = {};
+  int _dataVersion = 0;
+  bool _isPureTabSwitch = false;
+
+  @override
+  void setState(VoidCallback fn) {
+    if (!_isPureTabSwitch) {
+      _dataVersion++;
+    }
+    super.setState(fn);
+  }
 
   late final AnimationController _transitionCtrl = AnimationController(
     vsync: this,
@@ -118,10 +129,15 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   void _selectSection(int index) {
     if (_selectedSection == index) return;
     final isFirstVisit = !_mountedSections.contains(index);
-    setState(() {
-      _mountedSections.add(index);
-      _selectedSection = index;
-    });
+    _isPureTabSwitch = true;
+    try {
+      setState(() {
+        _mountedSections.add(index);
+        _selectedSection = index;
+      });
+    } finally {
+      _isPureTabSwitch = false;
+    }
     if (isFirstVisit) {
       _transitionCtrl.value = 0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -738,6 +754,28 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     );
   }
 
+  Widget _cachedSection(int i) {
+    final cached = _sectionCache[i];
+    // Section 7 (Help & Support) manages its own live stream & form state.
+    final effectiveVersion = i == 7 ? 0 : _dataVersion;
+    if (cached != null && cached.$1 == effectiveVersion) {
+      return cached.$2;
+    }
+    final built = RepaintBoundary(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1280),
+            child: _buildSectionContent(i),
+          ),
+        ),
+      ),
+    );
+    _sectionCache[i] = (effectiveVersion, built);
+    return built;
+  }
+
   Widget _buildViewport() {
     if (_loading) {
       return const Center(
@@ -748,65 +786,60 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
       );
     }
 
-    final errorBanner = _error == null
-        ? const SizedBox.shrink()
-        : Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: kLecturerRedBg,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: kLecturerRedBorder),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(color: Color(0xFFB91C1C)),
+    return Column(
+      children: [
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1280),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: kLecturerRedBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: kLecturerRedBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: Color(0xFFB91C1C)),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => setState(() => _error = null),
+                        icon: const Icon(Icons.close, size: 16),
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  onPressed: () => setState(() => _error = null),
-                  icon: const Icon(Icons.close, size: 16),
-                ),
-              ],
+              ),
             ),
-          );
-
-    return RepaintBoundary(
-      child: FadeTransition(
-        opacity: _fadeAnim,
-        child: SlideTransition(
-          position: _slideAnim,
-          child: IndexedStack(
-            index: _selectedSection,
-            children: [
-              for (var i = 0; i < _navItems.length; i++)
-                _mountedSections.contains(i)
-                    ? RepaintBoundary(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1280),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (_selectedSection == i) errorBanner,
-                                  _buildSectionContent(i),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-            ],
+          ),
+        Expanded(
+          child: RepaintBoundary(
+            child: FadeTransition(
+              opacity: _fadeAnim,
+              child: SlideTransition(
+                position: _slideAnim,
+                child: IndexedStack(
+                  index: _selectedSection,
+                  children: [
+                    for (var i = 0; i < _navItems.length; i++)
+                      _mountedSections.contains(i)
+                          ? _cachedSection(i)
+                          : const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 
