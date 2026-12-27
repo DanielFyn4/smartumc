@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartUMC — System Architecture Diagram</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 2200px;
+      height: 1320px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 2200px;
+      height: 1320px;
+    }
+  </style>
+</head>
+<body>
+<svg id="arch" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2200 1320"></svg>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("arch");
+
+  function el(tag, attrs = {}, parent = svg) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  }
+
+  function textLines(lines, x, y, opts = {}, parent = svg) {
+    const {
+      size = 15,
+      weight = 500,
+      fill = "#0F172A",
+      anchor = "middle",
+      lineHeight = 1.28,
+      letterSpacing = 0,
+    } = opts;
+    const t = el("text", {
+      x, y,
+      "font-size": size,
+      "font-weight": weight,
+      fill,
+      "text-anchor": anchor,
+      "letter-spacing": letterSpacing,
+      "font-family": '"Segoe UI", "Inter", -apple-system, sans-serif',
+    }, parent);
+    const totalH = (lines.length - 1) * size * lineHeight;
+    const startDy = -totalH / 2 + size * 0.35;
+    lines.forEach((line, i) => {
+      const ts = el("tspan", { x, dy: i === 0 ? startDy : size * lineHeight }, t);
+      ts.textContent = line;
+    });
+    return t;
+  }
+
+  // Defs: arrowheads & subtle drop shadow
+  const defs = el("defs");
+  function makeArrow(id, color) {
+    const m = el("marker", {
+      id, viewBox: "0 0 12 12", refX: 10, refY: 6,
+      markerWidth: 9, markerHeight: 9, orient: "auto-start-reverse",
+    }, defs);
+    el("polygon", { points: "1,1.5 11,6 1,10.5", fill: color }, m);
+  }
+  makeArrow("arr-dark", "#334155");
+  makeArrow("arr-teal", "#0F766E");
+  makeArrow("arr-amber", "#B45309");
+  makeArrow("arr-purple", "#5B21B6");
+
+  // White canvas
+  el("rect", { x: 0, y: 0, width: 2200, height: 1320, fill: "#FFFFFF" });
+
+  // Title
+  textLines(["SYSTEM ARCHITECTURE DIAGRAM — SMARTUMC"], 1100, 50, {
+    size: 36, weight: 800, fill: "#0F294A", letterSpacing: 1,
+  });
+  textLines(["Layered Cloud Architecture  •  Flutter (Android + Web)  •  Firebase Auth & Cloud Firestore  •  Trusted Node.js API (Render)"], 1100, 86, {
+    size: 15.5, weight: 500, fill: "#475569",
+  });
+
+  // 4 Vertical Swimlanes (preserving original signature palette!)
+  const laneY = 122, laneH = 1072;
+  const lanes = [
+    { x: 248, w: 280, title: ["Channels"], sub: "Client Devices", fill: "#F1F5F9", headerColor: "#334155" },
+    { x: 552, w: 468, title: ["User Experience"], sub: "Presentation Layer (Flutter)", fill: "#E0F7FA", headerColor: "#0F766E" },
+    { x: 1044, w: 512, title: ["Middleware & Services"], sub: "Trusted Cloud API & Security", fill: "#FEF3C7", headerColor: "#B45309" },
+    { x: 1580, w: 572, title: ["Back End Resources"], sub: "Database, Rules & External", fill: "#EDE9FE", headerColor: "#5B21B6" },
+  ];
+
+  const layerLanes = el("g");
+  const layerArrows = el("g");
+  const layerCards = el("g");
+
+  lanes.forEach((l) => {
+    el("rect", {
+      x: l.x, y: laneY, width: l.w, height: laneH, rx: 16,
+      fill: l.fill,
+    }, layerLanes);
+    textLines(l.title, l.x + l.w / 2, laneY + 42, {
+      size: 24, weight: 800, fill: "#0F172A",
+    }, layerLanes);
+    textLines([l.sub], l.x + l.w / 2, laneY + 70, {
+      size: 13.5, weight: 600, fill: l.headerColor,
+    }, layerLanes);
+  });
+
+  // Leftmost Users Header
+  textLines(["Users"], 124, laneY + 42, { size: 24, weight: 800, fill: "#0F172A" }, layerLanes);
+  textLines(["Authenticated Roles"], 124, laneY + 70, { size: 13.5, weight: 600, fill: "#475569" }, layerLanes);
+
+  // Helper: Draw 3-person group icon (matching original diagram!)
+  function userGroup(cx, cy, label, sub, color) {
+    const g = el("g", {}, layerCards);
+    // Side silhouettes
+    [-26, 26].forEach((dx) => {
+      el("circle", { cx: cx + dx, cy: cy - 16, r: 12, fill: color, opacity: 0.72 }, g);
+      el("path", {
+        d: `M ${cx + dx - 20} ${cy + 22} C ${cx + dx - 20} ${cy + 2}, ${cx + dx + 20} ${cy + 2}, ${cx + dx + 20} ${cy + 22} Z`,
+        fill: color, opacity: 0.72,
+      }, g);
+    });
+    // Center silhouette
+    el("circle", { cx, cy: cy - 22, r: 15, fill: color, stroke: "#FFFFFF", "stroke-width": 2.5 }, g);
+    el("path", {
+      d: `M ${cx - 25} ${cy + 26} C ${cx - 25} ${cy}, ${cx + 25} ${cy}, ${cx + 25} ${cy + 26} Z`,
+      fill: color, stroke: "#FFFFFF", "stroke-width": 2.5,
+    }, g);
+
+    textLines(label, cx, cy + 56, { size: 18, weight: 800, fill: "#0F172A" }, g);
+    textLines([sub], cx, cy + (label.length > 1 ? 94 : 82), { size: 13, weight: 600, fill: "#64748B" }, g);
+  }
+
+  const row1Y = 390;
+  const row2Y = 695;
+  const row3Y = 1000;
+
+  userGroup(124, row1Y - 12, ["Student"], "Matric No. Login", "#0F294A");
+  userGroup(124, row2Y - 12, ["Lecturer"], "Staff ID Login", "#0F766E");
+  userGroup(124, row3Y - 12, ["Admin &", "Super Admin"], "Staff ID Login", "#5B21B6");
+
+  // Helper: Channel Device Box
+  function phoneChannel(cx, cy) {
+    const g = el("g", {}, layerCards);
+    const w = 186, h = 114;
+    el("rect", {
+      x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 12,
+      fill: "#FFFFFF", stroke: "#334155", "stroke-width": 2.2,
+    }, g);
+    // Clean smartphone icon
+    el("rect", {
+      x: cx - 23, y: cy - 40, width: 46, height: 80, rx: 7,
+      fill: "#F8FAFC", stroke: "#0F172A", "stroke-width": 2.4,
+    }, g);
+    el("line", { x1: cx - 8, y1: cy - 32, x2: cx + 8, y2: cy - 32, stroke: "#64748B", "stroke-width": 2, "stroke-linecap": "round" }, g);
+    el("circle", { cx, cy: cy + 30, r: 3, fill: "#0F172A" }, g);
+    textLines(["Android Smartphone", "(Release APK)"], cx, cy + 82, { size: 14.5, weight: 700, fill: "#1E293B" }, g);
+    return { left: cx - w / 2, right: cx + w / 2, cy };
+  }
+
+  function browserChannel(cx, cy, subText) {
+    const g = el("g", {}, layerCards);
+    const w = 186, h = 114;
+    el("rect", {
+      x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 12,
+      fill: "#FFFFFF", stroke: "#334155", "stroke-width": 2.2,
+    }, g);
+    // Clean browser / monitor icon
+    el("rect", {
+      x: cx - 44, y: cy - 36, width: 88, height: 58, rx: 5,
+      fill: "#F8FAFC", stroke: "#0F172A", "stroke-width": 2.4,
+    }, g);
+    el("line", { x1: cx - 44, y1: cy - 22, x2: cx + 44, y2: cy - 22, stroke: "#0F172A", "stroke-width": 1.8 }, g);
+    // Globe inside browser
+    el("circle", { cx, cy: cy - 1, r: 14, fill: "none", stroke: "#0F766E", "stroke-width": 1.8 }, g);
+    el("ellipse", { cx, cy: cy - 1, rx: 6, ry: 14, fill: "none", stroke: "#0F766E", "stroke-width": 1.5 }, g);
+    el("line", { x1: cx - 14, y1: cy - 1, x2: cx + 14, y2: cy - 1, stroke: "#0F766E", "stroke-width": 1.5 }, g);
+    // Stand
+    el("line", { x1: cx, y1: cy + 22, x2: cx, y2: cy + 34, stroke: "#0F172A", "stroke-width": 2.6 }, g);
+    el("line", { x1: cx - 22, y1: cy + 34, x2: cx + 22, y2: cy + 34, stroke: "#0F172A", "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+
+    textLines(["Web Browser", subText], cx, cy + 82, { size: 14.5, weight: 700, fill: "#1E293B" }, g);
+    return { left: cx - w / 2, right: cx + w / 2, cy };
+  }
+
+  const ch1 = phoneChannel(388, row1Y);
+  const ch2 = browserChannel(388, row2Y, "(smartumcportal.web.app)");
+  const ch3 = browserChannel(388, row3Y, "(smartumcportal.web.app)");
+
+  // Helper: Layer Cards
+  function card(cx, cy, w, h, title, bullets, fill, stroke, titleColor = "#FFFFFF", bodyColor = "#E2E8F0", pill = null) {
+    const g = el("g", {}, layerCards);
+    el("rect", {
+      x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 14,
+      fill, stroke, "stroke-width": 2,
+    }, g);
+    if (pill) {
+      const pw = pill.w || 168;
+      el("rect", {
+        x: cx + w / 2 - pw - 14, y: cy - h / 2 - 12, width: pw, height: 24, rx: 12,
+        fill: pill.bg, stroke: "#FFFFFF", "stroke-width": 2,
+      }, g);
+      textLines([pill.text], cx + w / 2 - pw / 2 - 14, cy - h / 2, {
+        size: 11.5, weight: 800, fill: "#FFFFFF", letterSpacing: 0.5,
+      }, g);
+    }
+    textLines([title], cx, cy - h / 2 + 34, {
+      size: 20, weight: 800, fill: titleColor,
+    }, g);
+    textLines(bullets, cx, cy + 16, {
+      size: 14, weight: 500, fill: bodyColor, lineHeight: 1.38,
+    }, g);
+    return { cx, cy, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 };
+  }
+
+  // User Experience Cards (Deep Teal — matching original!)
+  const ux1 = card(
+    786, row1Y, 396, 152,
+    "Student Mobile App",
+    ["Flutter Android (Material + shadcn_ui)", "• Dynamic QR Scanner & GPS Evidence", "• Timetable, USAS GPA/CGPA & Bulletins"],
+    "#0F766E", "#0D5C56", "#FFFFFF", "#CCFBF1",
+    { text: "ANDROID APK", bg: "#0F294A", w: 124 }
+  );
+  const ux2 = card(
+    786, row2Y, 396, 152,
+    "Lecturer Web Portal",
+    ["Flutter Web (Firebase Hosting CDN)", "• Live 60s Dynamic QR & Session Control", "• Attendance GPS Maps & USAS Mark Grading"],
+    "#0F766E", "#0D5C56", "#FFFFFF", "#CCFBF1",
+    { text: "FIREBASE HOSTING", bg: "#0F294A", w: 152 }
+  );
+  const ux3 = card(
+    786, row3Y, 396, 152,
+    "Admin & Super Admin Console",
+    ["Flutter Web (Role-Gated Dashboard)", "• Accounts, Courses, Timetables & Bulletins", "• Support Tickets & Security Audit Logs"],
+    "#0F766E", "#0D5C56", "#FFFFFF", "#CCFBF1",
+    { text: "FIREBASE HOSTING", bg: "#0F294A", w: 152 }
+  );
+
+  // Middleware Cards (Warm Amber/Orange — matching original!)
+  const mw1 = card(
+    1300, 390, 424, 158,
+    "Firebase Auth & Role Guard",
+    ["Identity & Access Control Layer", "• Matric / Staff ID Auth + ID Token Verification", "• Trusted Custom Claims & Token Revocation"],
+    "#F59E0B", "#D97706", "#1E1B4B", "#451A03",
+    { text: "ZERO-TRUST AUTH", bg: "#B45309", w: 146 }
+  );
+  const mw2 = card(
+    1300, 695, 424, 166,
+    "Trusted Node.js API Server",
+    ["Hosted on Render (smartumc-api.onrender.com)", "• 38 Role-Guarded REST/Callable Endpoints", "• USAS Grading, Audit Logging & CORS/Rate Limit"],
+    "#F59E0B", "#D97706", "#1E1B4B", "#451A03",
+    { text: "RENDER CLOUD", bg: "#B45309", w: 132 }
+  );
+  const mw3 = card(
+    1300, 1000, 424, 162,
+    "Dynamic QR & Geo-Location Engine",
+    ["Attendance Anti-Fraud Module (Server-Side)", "• 60s HMAC-SHA256 Rotating QR Tokens", "• GPS Freshness Window, Mock GPS & G/Y/R Logic"],
+    "#F59E0B", "#D97706", "#1E1B4B", "#451A03",
+    { text: "ANTI-PROXY ENGINE", bg: "#B45309", w: 158 }
+  );
+
+  // Back End Resources Cards (Indigo / Purple — matching original!)
+  const be1 = card(
+    1866, 465, 476, 224,
+    "Cloud Firestore (Primary DB)",
+    [
+      "Managed NoSQL Database (smartumc-2cdc4)",
+      "• Users, Courses, Offerings & Enrollments",
+      "• Attendance Sessions & Records (API-Only)",
+      "• Bulletins, Quotes, Support Tickets & Audit Logs",
+      "• Hardened Firestore Security Rules Deployed"
+    ],
+    "#6366F1", "#4F46E5", "#FFFFFF", "#EEF2FF",
+    { text: "FIRESTORE RULES", bg: "#3730A3", w: 144 }
+  );
+
+  const be2 = card(
+    1866, 815, 476, 154,
+    "Firebase Hosting & CDN",
+    [
+      "Static Web Delivery (smartumcportal.web.app)",
+      "• Global HTTPS Edge CDN for Flutter Web",
+      "• Security Headers (X-Frame, nosniff, Referrer)"
+    ],
+    "#7C3AED", "#6D28D9", "#FFFFFF", "#F5F3FF",
+    { text: "HTTPS CDN", bg: "#4C1D95", w: 112 }
+  );
+
+  const be3 = card(
+    1866, 1045, 476, 142,
+    "Device & External Services",
+    [
+      "Client-Side Hardware & Map Integrations",
+      "• Android Camera (QR) & GPS Geolocation API",
+      "• Google Maps Link (Lecturer Location Inspection)"
+    ],
+    "#8B5CF6", "#7C3AED", "#FFFFFF", "#F5F3FF",
+    { text: "EXTERNAL / DEVICE", bg: "#4C1D95", w: 158 }
+  );
+
+  // =========================================================================
+  // ARROWS & CONNECTIONS
+  // =========================================================================
+  function arrow(x1, y1, x2, y2, opts = {}) {
+    const { color = "#334155", marker = "arr-dark", dashed = false, both = false } = opts;
+    const attrs = {
+      x1, y1, x2, y2,
+      stroke: color, "stroke-width": 2.2,
+      "marker-end": `url(#${marker})`,
+    };
+    if (both) attrs["marker-start"] = `url(#${marker})`;
+    if (dashed) attrs["stroke-dasharray"] = "8 6";
+    el("line", attrs, layerArrows);
+  }
+
+  function pathArrow(d, opts = {}) {
+    const { color = "#334155", marker = "arr-dark", dashed = false, both = false } = opts;
+    const attrs = {
+      d, fill: "none", stroke: color, "stroke-width": 2.2,
+      "marker-end": `url(#${marker})`,
+    };
+    if (both) attrs["marker-start"] = `url(#${marker})`;
+    if (dashed) attrs["stroke-dasharray"] = "8 6";
+    el("path", attrs, layerArrows);
+  }
+
+  // Users -> Channels
+  arrow(195, row1Y, ch1.left - 4, row1Y);
+  arrow(195, row2Y, ch2.left - 4, row2Y);
+  arrow(195, row3Y, ch3.left - 4, row3Y);
+
+  // Channels -> UX
+  arrow(ch1.right, row1Y, ux1.left - 4, row1Y, { color: "#0F766E", marker: "arr-teal" });
+  arrow(ch2.right, row2Y, ux2.left - 4, row2Y, { color: "#0F766E", marker: "arr-teal" });
+  arrow(ch3.right, row3Y, ux3.left - 4, row3Y, { color: "#0F766E", marker: "arr-teal" });
+
+  // UX -> Middleware (clean non-tangled bus in gap x=1004..1074)
+  // Student App -> Auth, Node API, QR Engine
+  arrow(ux1.right, row1Y, mw1.left - 4, row1Y, { color: "#334155", marker: "arr-dark" });
+  pathArrow(`M ${ux1.right} ${row1Y + 26} L 1020 ${row1Y + 26} L 1020 ${row2Y - 26} L ${mw2.left - 4} ${row2Y - 26}`, { color: "#334155" });
+  pathArrow(`M ${ux1.right} ${row1Y + 46} L 1004 ${row1Y + 46} L 1004 ${row3Y - 26} L ${mw3.left - 4} ${row3Y - 26}`, { color: "#B45309", marker: "arr-amber" });
+
+  // Lecturer Portal -> Auth, Node API, QR Engine
+  pathArrow(`M ${ux2.right} ${row2Y - 28} L 1036 ${row2Y - 28} L 1036 ${row1Y + 24} L ${mw1.left - 4} ${row1Y + 24}`, { color: "#334155" });
+  arrow(ux2.right, row2Y, mw2.left - 4, row2Y, { color: "#334155" });
+  pathArrow(`M ${ux2.right} ${row2Y + 28} L 1036 ${row2Y + 28} L 1036 ${row3Y - 4} L ${mw3.left - 4} ${row3Y - 4}`, { color: "#B45309", marker: "arr-amber" });
+
+  // Admin Console -> Auth & Node API
+  pathArrow(`M ${ux3.right} ${row3Y - 28} L 1054 ${row3Y - 28} L 1054 ${row1Y + 46} L ${mw1.left - 4} ${row1Y + 46}`, { color: "#334155" });
+  pathArrow(`M ${ux3.right} ${row3Y - 6} L 1068 ${row3Y - 6} L 1068 ${row2Y + 28} L ${mw2.left - 4} ${row2Y + 28}`, { color: "#334155" });
+
+  // Middleware -> Cloud Firestore (Primary DB)
+  pathArrow(`M ${mw1.right} ${mw1.cy} L 1564 ${mw1.cy} L 1564 ${be1.cy - 44} L ${be1.left - 4} ${be1.cy - 44}`, { color: "#4F46E5", marker: "arr-purple" });
+  pathArrow(`M ${mw2.right} ${mw2.cy} L 1564 ${mw2.cy} L 1564 ${be1.cy} L ${be1.left - 4} ${be1.cy}`, { color: "#4F46E5", marker: "arr-purple", both: true });
+  pathArrow(`M ${mw3.right} ${mw3.cy - 20} L 1594 ${mw3.cy - 20} L 1594 ${be1.cy + 44} L ${be1.left - 4} ${be1.cy + 44}`, { color: "#4F46E5", marker: "arr-purple", both: true });
+
+  // Dashed direct access line (matching original diagram's signature dashed line!)
+  // Top dashed line: Student App -> Cloud Firestore (Direct Rules-Protected Realtime Read: Bulletins/Profile)
+  pathArrow(`M ${ux1.cx} ${ux1.top} L ${ux1.cx} 252 L ${be1.cx} 252 L ${be1.cx} ${be1.top - 4}`, {
+    dashed: true, color: "#475569", marker: "arr-dark",
+  });
+  el("rect", { x: 1110, y: 238, width: 380, height: 28, rx: 14, fill: "#FFFFFF", stroke: "#CBD5E1", "stroke-width": 1.4 }, layerCards);
+  textLines(["Direct Rules-Guarded Read (Bulletins & Profile)"], 1300, 252, { size: 12.5, weight: 700, fill: "#334155" }, layerCards);
+
+  // Bottom dashed line: Student App & Lecturer Portal -> Device & External Services (Camera/GPS & Google Maps)
+  pathArrow(`M ${ux1.cx - 40} ${ux1.bottom} L ${ux1.cx - 40} 510 L 538 510 L 538 1135 L ${be3.cx} 1135 L ${be3.cx} ${be3.bottom + 4}`, {
+    dashed: true, color: "#6D28D9", marker: "arr-purple",
+  });
+  el("rect", { x: 1095, y: 1121, width: 410, height: 28, rx: 14, fill: "#FFFFFF", stroke: "#DDD6FE", "stroke-width": 1.4 }, layerCards);
+  textLines(["Direct Hardware / External Access (Camera, GPS, Google Maps)"], 1300, 1135, { size: 12.5, weight: 700, fill: "#5B21B6" }, layerCards);
+
+  // Bottom Legend Bar
+  const ly = 1222;
+  el("rect", {
+    x: 248, y: ly, width: 1904, height: 64, rx: 12,
+    fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": 1.5,
+  });
+  textLines(["ARCHITECTURE LEGEND:"], 276, ly + 32, {
+    size: 13.5, weight: 800, fill: "#0F294A", anchor: "start", letterSpacing: 0.8,
+  });
+
+  // Solid arrow legend
+  el("line", { x1: 500, y1: ly + 32, x2: 570, y2: ly + 32, stroke: "#334155", "stroke-width": 2.2, "marker-end": "url(#arr-dark)" });
+  textLines(["HTTPS Authenticated API / Role-Guarded Flow (TLS + Bearer Token)"], 584, ly + 32, {
+    size: 13.5, weight: 600, fill: "#334155", anchor: "start",
+  });
+
+  // Dashed arrow legend
+  el("line", { x1: 1120, y1: ly + 32, x2: 1190, y2: ly + 32, stroke: "#5B21B6", "stroke-width": 2.2, "stroke-dasharray": "7 5", "marker-end": "url(#arr-purple)" });
+  textLines(["Direct Access (Firestore Rules-Guarded Read / Device Camera, GPS & Google Maps)"], 1204, ly + 32, {
+    size: 13.5, weight: 600, fill: "#334155", anchor: "start",
+  });
+})();
+</script>
+</body>
+</html>
