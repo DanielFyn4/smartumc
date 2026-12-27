@@ -88,10 +88,10 @@
   // 4 Vertical Swimlanes (preserving original signature palette!)
   const laneY = 122, laneH = 1072;
   const lanes = [
-    { x: 248, w: 280, title: ["Channels"], sub: "Client Devices", fill: "#F1F5F9", headerColor: "#334155" },
-    { x: 552, w: 468, title: ["User Experience"], sub: "Presentation Layer (Flutter)", fill: "#E0F7FA", headerColor: "#0F766E" },
-    { x: 1044, w: 512, title: ["Middleware & Services"], sub: "Trusted Cloud API & Security", fill: "#FEF3C7", headerColor: "#B45309" },
-    { x: 1580, w: 572, title: ["Back End Resources"], sub: "Database, Rules & External", fill: "#EDE9FE", headerColor: "#5B21B6" },
+    { x: 242, w: 268, title: ["Channels"], sub: "Client Devices", fill: "#F1F5F9", headerColor: "#334155" },
+    { x: 534, w: 446, title: ["User Experience"], sub: "Presentation Layer (Flutter)", fill: "#E0F7FA", headerColor: "#0F766E" },
+    { x: 1054, w: 486, title: ["Middleware & Services"], sub: "Trusted Cloud API & Security", fill: "#FEF3C7", headerColor: "#B45309" },
+    { x: 1602, w: 550, title: ["Back End Resources"], sub: "Database, Rules & External", fill: "#EDE9FE", headerColor: "#5B21B6" },
   ];
 
   const layerLanes = el("g");
@@ -189,9 +189,9 @@
     return { left: cx - w / 2, right: cx + w / 2, cy };
   }
 
-  const ch1 = phoneChannel(388, row1Y);
-  const ch2 = browserChannel(388, row2Y, "(smartumcportal.web.app)");
-  const ch3 = browserChannel(388, row3Y, "(smartumcportal.web.app)");
+  const ch1 = phoneChannel(376, row1Y);
+  const ch2 = browserChannel(376, row2Y, "(smartumcportal.web.app)");
+  const ch3 = browserChannel(376, row3Y, "(smartumcportal.web.app)");
 
   // Helper: Layer Cards
   function card(cx, cy, w, h, title, bullets, fill, stroke, titleColor = "#FFFFFF", bodyColor = "#E2E8F0", pill = null) {
@@ -221,21 +221,21 @@
 
   // User Experience Cards (Deep Teal — matching original!)
   const ux1 = card(
-    786, row1Y, 396, 152,
+    757, row1Y, 388, 152,
     "Student Mobile App",
     ["Flutter Android (Material + shadcn_ui)", "• Dynamic QR Scanner & GPS Evidence", "• Timetable, USAS GPA/CGPA & Bulletins"],
     "#0F766E", "#0D5C56", "#FFFFFF", "#CCFBF1",
     { text: "ANDROID APK", bg: "#0F294A", w: 124 }
   );
   const ux2 = card(
-    786, row2Y, 396, 152,
+    757, row2Y, 388, 152,
     "Lecturer Web Portal",
     ["Flutter Web (Firebase Hosting CDN)", "• Live 60s Dynamic QR & Session Control", "• Attendance GPS Maps & USAS Mark Grading"],
     "#0F766E", "#0D5C56", "#FFFFFF", "#CCFBF1",
     { text: "FIREBASE HOSTING", bg: "#0F294A", w: 152 }
   );
   const ux3 = card(
-    786, row3Y, 396, 152,
+    757, row3Y, 388, 152,
     "Admin & Super Admin Console",
     ["Flutter Web (Role-Gated Dashboard)", "• Accounts, Courses, Timetables & Bulletins", "• Support Tickets & Security Audit Logs"],
     "#0F766E", "#0D5C56", "#FFFFFF", "#CCFBF1",
@@ -244,21 +244,21 @@
 
   // Middleware Cards (Warm Amber/Orange — matching original!)
   const mw1 = card(
-    1300, 390, 424, 158,
+    1297, 390, 424, 158,
     "Firebase Auth & Role Guard",
     ["Identity & Access Control Layer", "• Matric / Staff ID Auth + ID Token Verification", "• Trusted Custom Claims & Token Revocation"],
     "#F59E0B", "#D97706", "#1E1B4B", "#451A03",
     { text: "ZERO-TRUST AUTH", bg: "#B45309", w: 146 }
   );
   const mw2 = card(
-    1300, 695, 424, 166,
+    1297, 695, 424, 166,
     "Trusted Node.js API Server",
     ["Hosted on Render (smartumc-api.onrender.com)", "• 38 Role-Guarded REST/Callable Endpoints", "• USAS Grading, Audit Logging & CORS/Rate Limit"],
     "#F59E0B", "#D97706", "#1E1B4B", "#451A03",
     { text: "RENDER CLOUD", bg: "#B45309", w: 132 }
   );
   const mw3 = card(
-    1300, 1000, 424, 162,
+    1297, 1000, 424, 162,
     "Dynamic QR & Geo-Location Engine",
     ["Attendance Anti-Fraud Module (Server-Side)", "• 60s HMAC-SHA256 Rotating QR Tokens", "• GPS Freshness Window, Mock GPS & G/Y/R Logic"],
     "#F59E0B", "#D97706", "#1E1B4B", "#451A03",
@@ -267,7 +267,7 @@
 
   // Back End Resources Cards (Indigo / Purple — matching original!)
   const be1 = card(
-    1866, 465, 476, 224,
+    1877, 465, 476, 224,
     "Cloud Firestore (Primary DB)",
     [
       "Managed NoSQL Database (smartumc-2cdc4)",
@@ -281,7 +281,7 @@
   );
 
   const be2 = card(
-    1866, 815, 476, 154,
+    1877, 815, 476, 154,
     "Firebase Hosting & CDN",
     [
       "Static Web Delivery (smartumcportal.web.app)",
@@ -293,7 +293,7 @@
   );
 
   const be3 = card(
-    1866, 1045, 476, 142,
+    1877, 1045, 476, 142,
     "Device & External Services",
     [
       "Client-Side Hardware & Map Integrations",
@@ -340,40 +340,39 @@
   arrow(ch2.right, row2Y, ux2.left - 4, row2Y, { color: "#0F766E", marker: "arr-teal" });
   arrow(ch3.right, row3Y, ux3.left - 4, row3Y, { color: "#0F766E", marker: "arr-teal" });
 
-  // UX -> Middleware (clean non-tangled bus in gap x=1004..1074)
-  // Student App -> Auth, Node API, QR Engine
-  arrow(ux1.right, row1Y, mw1.left - 4, row1Y, { color: "#334155", marker: "arr-dark" });
-  pathArrow(`M ${ux1.right} ${row1Y + 26} L 1020 ${row1Y + 26} L 1020 ${row2Y - 26} L ${mw2.left - 4} ${row2Y - 26}`, { color: "#334155" });
-  pathArrow(`M ${ux1.right} ${row1Y + 46} L 1004 ${row1Y + 46} L 1004 ${row3Y - 26} L ${mw3.left - 4} ${row3Y - 26}`, { color: "#B45309", marker: "arr-amber" });
+  // UX -> Middleware: ONE clean, bold layer-to-layer transition arrow!
+  el("line", {
+    x1: 982, y1: row2Y, x2: 1050, y2: row2Y,
+    stroke: "#0F294A", "stroke-width": 4,
+    "marker-end": "url(#arr-dark)", "marker-start": "url(#arr-dark)",
+  }, layerArrows);
+  el("rect", {
+    x: 966, y: row2Y - 40, width: 102, height: 24, rx: 12,
+    fill: "#0F294A",
+  }, layerCards);
+  textLines(["HTTPS + JWT"], 1017, row2Y - 28, {
+    size: 11, weight: 800, fill: "#FFFFFF", letterSpacing: 0.4,
+  }, layerCards);
 
-  // Lecturer Portal -> Auth, Node API, QR Engine
-  pathArrow(`M ${ux2.right} ${row2Y - 28} L 1036 ${row2Y - 28} L 1036 ${row1Y + 24} L ${mw1.left - 4} ${row1Y + 24}`, { color: "#334155" });
-  arrow(ux2.right, row2Y, mw2.left - 4, row2Y, { color: "#334155" });
-  pathArrow(`M ${ux2.right} ${row2Y + 28} L 1036 ${row2Y + 28} L 1036 ${row3Y - 4} L ${mw3.left - 4} ${row3Y - 4}`, { color: "#B45309", marker: "arr-amber" });
-
-  // Admin Console -> Auth & Node API
-  pathArrow(`M ${ux3.right} ${row3Y - 28} L 1054 ${row3Y - 28} L 1054 ${row1Y + 46} L ${mw1.left - 4} ${row1Y + 46}`, { color: "#334155" });
-  pathArrow(`M ${ux3.right} ${row3Y - 6} L 1068 ${row3Y - 6} L 1068 ${row2Y + 28} L ${mw2.left - 4} ${row2Y + 28}`, { color: "#334155" });
-
-  // Middleware -> Cloud Firestore (Primary DB)
-  pathArrow(`M ${mw1.right} ${mw1.cy} L 1564 ${mw1.cy} L 1564 ${be1.cy - 44} L ${be1.left - 4} ${be1.cy - 44}`, { color: "#4F46E5", marker: "arr-purple" });
-  pathArrow(`M ${mw2.right} ${mw2.cy} L 1564 ${mw2.cy} L 1564 ${be1.cy} L ${be1.left - 4} ${be1.cy}`, { color: "#4F46E5", marker: "arr-purple", both: true });
-  pathArrow(`M ${mw3.right} ${mw3.cy - 20} L 1594 ${mw3.cy - 20} L 1594 ${be1.cy + 44} L ${be1.left - 4} ${be1.cy + 44}`, { color: "#4F46E5", marker: "arr-purple", both: true });
+  // Middleware -> Back End Resources: clean single transition arrow into Cloud Firestore
+  pathArrow(`M 1542 ${row2Y} L 1572 ${row2Y} L 1572 ${be1.cy} L ${be1.left - 4} ${be1.cy}`, {
+    color: "#4F46E5", marker: "arr-purple", both: true,
+  });
 
   // Dashed direct access line (matching original diagram's signature dashed line!)
   // Top dashed line: Student App -> Cloud Firestore (Direct Rules-Protected Realtime Read: Bulletins/Profile)
   pathArrow(`M ${ux1.cx} ${ux1.top} L ${ux1.cx} 252 L ${be1.cx} 252 L ${be1.cx} ${be1.top - 4}`, {
     dashed: true, color: "#475569", marker: "arr-dark",
   });
-  el("rect", { x: 1110, y: 238, width: 380, height: 28, rx: 14, fill: "#FFFFFF", stroke: "#CBD5E1", "stroke-width": 1.4 }, layerCards);
-  textLines(["Direct Rules-Guarded Read (Bulletins & Profile)"], 1300, 252, { size: 12.5, weight: 700, fill: "#334155" }, layerCards);
+  el("rect", { x: 1107, y: 238, width: 380, height: 28, rx: 14, fill: "#FFFFFF", stroke: "#CBD5E1", "stroke-width": 1.4 }, layerCards);
+  textLines(["Direct Rules-Guarded Read (Bulletins & Profile)"], 1297, 252, { size: 12.5, weight: 700, fill: "#334155" }, layerCards);
 
   // Bottom dashed line: Student App & Lecturer Portal -> Device & External Services (Camera/GPS & Google Maps)
-  pathArrow(`M ${ux1.cx - 40} ${ux1.bottom} L ${ux1.cx - 40} 510 L 538 510 L 538 1135 L ${be3.cx} 1135 L ${be3.cx} ${be3.bottom + 4}`, {
+  pathArrow(`M ${ux1.cx - 40} ${ux1.bottom} L ${ux1.cx - 40} 510 L 522 510 L 522 1135 L ${be3.cx} 1135 L ${be3.cx} ${be3.bottom + 4}`, {
     dashed: true, color: "#6D28D9", marker: "arr-purple",
   });
-  el("rect", { x: 1095, y: 1121, width: 410, height: 28, rx: 14, fill: "#FFFFFF", stroke: "#DDD6FE", "stroke-width": 1.4 }, layerCards);
-  textLines(["Direct Hardware / External Access (Camera, GPS, Google Maps)"], 1300, 1135, { size: 12.5, weight: 700, fill: "#5B21B6" }, layerCards);
+  el("rect", { x: 1092, y: 1121, width: 410, height: 28, rx: 14, fill: "#FFFFFF", stroke: "#DDD6FE", "stroke-width": 1.4 }, layerCards);
+  textLines(["Direct Hardware / External Access (Camera, GPS, Google Maps)"], 1297, 1135, { size: 12.5, weight: 700, fill: "#5B21B6" }, layerCards);
 
   // Bottom Legend Bar
   const ly = 1222;
