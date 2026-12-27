@@ -340,9 +340,18 @@ class _TimetableCard extends StatelessWidget {
     final ink = AppColors.inkOf(context);
     final muted = AppColors.mutedOf(context);
     final accent = AppColors.accentOf(context);
-    final timeBg = isDark
-        ? const Color(0xFF164E63)
-        : const Color(0xFFE0F2FE);
+    final code = entry.courseCode?.trim();
+    final title = (code != null && code.isNotEmpty)
+        ? '$code: ${entry.courseName}'
+        : entry.courseName;
+    final lecturerLabel = entry.lecturerName?.trim().isNotEmpty == true
+        ? entry.lecturerName!.trim()
+        : '-';
+    final rawNote = entry.notes?.trim() ?? '';
+    final remarkLabel =
+        rawNote.isEmpty || rawNote.startsWith('Synthetic timetable entry')
+            ? '-'
+            : rawNote;
 
     return ShadCard(
       padding: const EdgeInsets.all(16),
@@ -366,86 +375,98 @@ class _TimetableCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ShadBadge.secondary(
-            backgroundColor: timeBg,
-            hoverBackgroundColor: timeBg,
-            foregroundColor: accent,
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.clock, size: 12, color: accent),
-                const SizedBox(width: 5),
-                Text(
-                  '${entry.startTime}–${entry.endTime}',
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            entry.courseName,
-            style: TextStyle(
-              color: ink,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${entry.courseCode ?? 'Course code unavailable'} · Group ${entry.groupId}',
-            style: TextStyle(color: muted, fontSize: 13),
-          ),
-          const SizedBox(height: 10),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.user, size: 14, color: muted),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        entry.lecturerName?.trim().isNotEmpty == true
-                            ? entry.lecturerName!
-                            : 'Assigned Lecturer',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: muted, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Icon(LucideIcons.mapPin, size: 14, color: muted),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        entry.venue,
-                        textAlign: TextAlign.end,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: muted, fontSize: 13),
-                      ),
-                    ),
-                  ],
+              Icon(LucideIcons.clock, size: 14, color: accent),
+              const SizedBox(width: 6),
+              Text(
+                '${entry.startTime} – ${entry.endTime}',
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: TextStyle(
+              color: ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              height: 1.3,
+            ),
+          ),
+          Divider(height: 22, color: AppColors.borderOf(context)),
+          _TimetableDetailRow(
+            icon: LucideIcons.user,
+            text: lecturerLabel,
+            iconColor: muted,
+            textColor: ink,
+          ),
+          const SizedBox(height: 8),
+          _TimetableDetailRow(
+            icon: LucideIcons.users,
+            text: 'Group ${entry.groupId}',
+            iconColor: muted,
+            textColor: muted,
+          ),
+          const SizedBox(height: 8),
+          _TimetableDetailRow(
+            icon: LucideIcons.mapPin,
+            text: entry.venue,
+            iconColor: muted,
+            textColor: muted,
+          ),
+          const SizedBox(height: 8),
+          _TimetableDetailRow(
+            icon: LucideIcons.fileText,
+            text: remarkLabel,
+            iconColor: muted,
+            textColor: muted,
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _TimetableDetailRow extends StatelessWidget {
+  const _TimetableDetailRow({
+    required this.icon,
+    required this.text,
+    required this.iconColor,
+    required this.textColor,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color iconColor;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 15, color: iconColor),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 13.5,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

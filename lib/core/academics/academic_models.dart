@@ -219,6 +219,10 @@ class CourseOffering {
     if (rawSchedule is! List) {
       throw const FormatException('Invalid course offering schedule.');
     }
+    final offeringLecturerName = data['lecturerName'] is String &&
+            (data['lecturerName'] as String).trim().isNotEmpty
+        ? (data['lecturerName'] as String).trim()
+        : null;
     final offering = CourseOffering(
       id: id,
       courseId: data['courseId'] as String,
@@ -231,7 +235,14 @@ class CourseOffering {
             if (entry is! Map) {
               throw const FormatException('Invalid timetable entry.');
             }
-            return TimetableEntry.fromMap(Map<String, dynamic>.from(entry));
+            final map = Map<String, dynamic>.from(entry);
+            final entryName = map['lecturerName'];
+            if ((entryName == null ||
+                    (entryName is String && entryName.trim().isEmpty)) &&
+                offeringLecturerName != null) {
+              map['lecturerName'] = offeringLecturerName;
+            }
+            return TimetableEntry.fromMap(map);
           })
           .toList(growable: false),
     );

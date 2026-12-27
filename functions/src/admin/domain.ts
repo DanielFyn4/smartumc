@@ -332,6 +332,7 @@ export interface ValidatedScheduleSlot {
   endTime: string;
   venue: string;
   slotStatus: 'confirmed' | 'tentative';
+  notes: string | null;
 }
 
 export function validateCourseOfferingInput(raw: unknown) {
@@ -358,7 +359,8 @@ export function validateCourseOfferingInput(raw: unknown) {
     }
     const venue = requiredText(slot.venue, 'venue', 120);
     const slotStatus = oneOf(slot.slotStatus, ['confirmed', 'tentative'] as const, 'slotStatus', 'confirmed');
-    return { scheduleDay, startTime, endTime, venue, slotStatus };
+    const notes = optionalText(slot.notes ?? slot.remark, 160);
+    return { scheduleDay, startTime, endTime, venue, slotStatus, notes };
   });
 
   return { offeringId, courseId, semesterId, lecturerUid, groupId, schedule };

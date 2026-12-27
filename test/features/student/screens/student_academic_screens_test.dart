@@ -99,10 +99,12 @@ void main() {
         startTime: '09:00',
         endTime: '11:00',
         courseName: 'Database Systems',
-        courseCode: 'DIT 2033',
-        groupId: 'G01',
-        venue: 'Lab B2',
+        courseCode: 'DIT2043',
+        groupId: 'DIT-2A',
+        venue: 'Bilik Kuliah 3 (BK3), Block A',
         lecturerUid: 'synthetic-lecturer',
+        lecturerName: 'Dr. Amir Hassan',
+        notes: 'Lecture',
       ),
       TimetableEntry(
         scheduleType: 'recurring_weekly',
@@ -110,28 +112,34 @@ void main() {
         startTime: '14:00',
         endTime: '16:00',
         courseName: 'Web Development',
-        courseCode: 'DIT 2053',
-        groupId: 'G01',
-        venue: 'Room A-04',
+        courseCode: 'DIT2053',
+        groupId: 'DIT-2A',
+        venue: 'Makmal Komputer 2, Block B',
         lecturerUid: 'synthetic-lecturer',
+        lecturerName: 'Puan Nurul Aina',
+        notes: 'Lab Session',
       ),
     ]);
 
     await pumpScreen(tester, TimetableScreen(repository: repo));
 
-    expect(find.text('Database Systems'), findsOneWidget);
-    expect(find.text('Web Development'), findsOneWidget);
+    expect(find.text('DIT2043: Database Systems'), findsOneWidget);
+    expect(find.text('DIT2053: Web Development'), findsOneWidget);
+    expect(find.text('Dr. Amir Hassan'), findsOneWidget);
+    expect(find.text('Bilik Kuliah 3 (BK3), Block A'), findsOneWidget);
+    expect(find.text('Lecture'), findsOneWidget);
+    expect(find.text('Assigned Lecturer'), findsNothing);
     expect(find.text('Monday'), findsOneWidget);
     expect(find.text('Tuesday'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('timetable-day-mon')));
     await tester.pumpAndSettle();
-    expect(find.text('Database Systems'), findsOneWidget);
-    expect(find.text('Web Development'), findsNothing);
+    expect(find.text('DIT2043: Database Systems'), findsOneWidget);
+    expect(find.text('DIT2053: Web Development'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('timetable-day-mon')));
     await tester.pumpAndSettle();
-    expect(find.text('Web Development'), findsOneWidget);
+    expect(find.text('DIT2053: Web Development'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -1419,6 +1419,10 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           (existing?['venue'] as String?) ??
           'Makmal Komputer 2',
     );
+    final rawNote = (firstSlot['notes'] as String?)?.trim() ?? '';
+    final remarkCtrl = TextEditingController(
+      text: rawNote.startsWith('Synthetic timetable entry') ? '' : rawNote,
+    );
     final ok = await showAdminFormModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1562,6 +1566,16 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              AdminLabeledField(
+                label: 'Remark (Optional)',
+                child: TextField(
+                  controller: remarkCtrl,
+                  decoration: adminInputDecoration(
+                    hintText: 'e.g. Lecture, Lab Session, Bring laptop',
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -1580,6 +1594,8 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
             'startTime': startCtrl.text.trim(),
             'endTime': endCtrl.text.trim(),
             'venue': venueCtrl.text.trim(),
+            if (remarkCtrl.text.trim().isNotEmpty)
+              'notes': remarkCtrl.text.trim(),
           },
         ],
       });
@@ -1599,6 +1615,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     startCtrl.dispose();
     endCtrl.dispose();
     venueCtrl.dispose();
+    remarkCtrl.dispose();
   }
 
   Future<void> _openBulletinDialog(

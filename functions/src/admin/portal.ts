@@ -128,7 +128,7 @@ export const upsertCourseOffering = onCall(async (request) => {
       lecturerName,
       slotStatus: slot.slotStatus,
       attendanceStatus: null,
-      notes: 'Synthetic timetable entry managed by Super Admin.',
+      notes: slot.notes ?? null,
     }));
 
     const ref = firestore.collection('courseOfferings').doc(input.offeringId);
