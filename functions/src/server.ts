@@ -107,6 +107,8 @@ function ensureQrSigningSecret(functionsDir: string): void {
 }
 
 const DEFAULT_ALLOWED_ORIGINS = new Set([
+  'https://smartumcportal.web.app',
+  'https://smartumcportal.firebaseapp.com',
   'https://smartumc-2cdc4.web.app',
   'https://smartumc-2cdc4.firebaseapp.com',
 ]);

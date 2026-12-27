@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: smartumc-api
+    runtime: node
+    plan: free
+    rootDir: functions
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: https://smartumcportal.web.app,https://smartumcportal.firebaseapp.com,https://smartumc-2cdc4.web.app,https://smartumc-2cdc4.firebaseapp.com
+      - key: ATTENDANCE_QR_SIGNING_SECRET
+        generateValue: true
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false

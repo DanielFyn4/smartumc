@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
+    "start": "node lib/server.js",
     "start:api": "npm run build && node lib/server.js",
     "validate": "npm run build",
     "test:rules": "node scripts/verify-firestore-rules.mjs",
