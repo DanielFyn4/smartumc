@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartUMC — UML Use Case Diagram</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 2400px;
+      height: 1520px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 2400px;
+      height: 1520px;
+    }
+  </style>
+</head>
+<body>
+<svg id="uc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1520"></svg>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("uc");
+
+  function el(tag, attrs = {}, parent = svg) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  }
+
+  function textLines(lines, x, y, opts = {}, parent = svg) {
+    const {
+      size = 15,
+      weight = 500,
+      fill = "#0F172A",
+      anchor = "middle",
+      lineHeight = 1.28,
+      letterSpacing = 0,
+      style = "normal",
+    } = opts;
+    const t = el("text", {
+      x, y,
+      "font-size": size,
+      "font-weight": weight,
+      "font-style": style,
+      fill,
+      "text-anchor": anchor,
+      "letter-spacing": letterSpacing,
+      "font-family": '"Segoe UI", "Inter", -apple-system, sans-serif',
+    }, parent);
+    const totalH = (lines.length - 1) * size * lineHeight;
+    const startDy = -totalH / 2 + size * 0.35;
+    lines.forEach((line, i) => {
+      const ts = el("tspan", {
+        x,
+        dy: i === 0 ? startDy : size * lineHeight,
+      }, t);
+      ts.textContent = line;
+    });
+    return t;
+  }
+
+  // Defs for UML arrowheads
+  const defs = el("defs");
+
+  // Open V arrow for «include» / «extend»
+  const mOpen = el("marker", {
+    id: "uml-open-arrow", viewBox: "0 0 12 12", refX: 10, refY: 6,
+    markerWidth: 10, markerHeight: 10, orient: "auto",
+  }, defs);
+  el("path", {
+    d: "M 1 1 L 10 6 L 1 11", fill: "none", stroke: "#475569", "stroke-width": 1.8,
+    "stroke-linecap": "round", "stroke-linejoin": "round",
+  }, mOpen);
+
+  // Hollow triangle for UML Generalization (Super Admin -> Admin)
+  const mGen = el("marker", {
+    id: "uml-generalization", viewBox: "0 0 16 16", refX: 14, refY: 8,
+    markerWidth: 14, markerHeight: 14, orient: "auto",
+  }, defs);
+  el("polygon", {
+    points: "1,2 14,8 1,14", fill: "#FFFFFF", stroke: "#334155", "stroke-width": 2,
+  }, mGen);
+
+  // Background
+  el("rect", { x: 0, y: 0, width: 2400, height: 1520, fill: "#FFFFFF" });
+
+  // Title
+  textLines(["UML USE CASE DIAGRAM — SMARTUMC SYSTEM"], 1200, 48, {
+    size: 36, weight: 800, fill: "#0F294A", letterSpacing: 1,
+  });
+  textLines(["Smart USAS Mobile Campus (Android Student App  •  Lecturer Web Portal  •  Admin & Super Admin Web Portal)"], 1200, 84, {
+    size: 16, weight: 500, fill: "#475569",
+  });
+
+  // System Boundary
+  const sysX = 285, sysY = 112, sysW = 1830, sysH = 1286;
+  el("rect", {
+    x: sysX, y: sysY, width: sysW, height: sysH, rx: 14,
+    fill: "#FAFBFD", stroke: "#1E293B", "stroke-width": 2.6,
+  });
+  // System Boundary Header Strip
+  el("path", {
+    d: `M ${sysX + 14} ${sysY} L ${sysX + sysW - 14} ${sysY} Q ${sysX + sysW} ${sysY} ${sysX + sysW} ${sysY + 14} L ${sysX + sysW} ${sysY + 54} L ${sysX} ${sysY + 54} L ${sysX} ${sysY + 14} Q ${sysX} ${sysY} ${sysX + 14} ${sysY} Z`,
+    fill: "#0F294A",
+  });
+  textLines(["«system»  SmartUMC Platform  (Firebase Auth  •  Cloud Firestore  •  Trusted Node.js API)"], 1200, sysY + 28, {
+    size: 17, weight: 700, fill: "#FFFFFF", letterSpacing: 0.5,
+  });
+
+  // Subtle module group zones inside boundary
+  function zone(x, y, w, h, title, fill, stroke, textColor) {
+    el("rect", {
+      x, y, width: w, height: h, rx: 12,
+      fill, stroke, "stroke-width": 1.4, "stroke-dasharray": "6 4",
+    });
+    textLines([title], x + 16, y + 22, {
+      size: 12.5, weight: 700, fill: textColor, anchor: "start", letterSpacing: 0.8,
+    });
+  }
+
+  zone(312, 286, 408, 626, "STUDENT MODULE (ANDROID APP)", "rgba(30, 77, 140, 0.035)", "#BFDBFE", "#1E4D8C");
+  zone(312, 932, 408, 444, "LECTURER MODULE (WEB PORTAL)", "rgba(15, 118, 110, 0.035)", "#99F6E4", "#0F766E");
+  zone(1580, 286, 444, 796, "ADMIN MODULE (WEB PORTAL)", "rgba(91, 62, 150, 0.035)", "#DDD6FE", "#5B3E96");
+  zone(1580, 1104, 444, 272, "SUPER ADMIN GOVERNANCE (EXCLUSIVE)", "rgba(185, 28, 28, 0.035)", "#FECACA", "#B91C1C");
+
+  // Layers
+  const layerLines = el("g");
+  const layerNodes = el("g");
+  const layerActors = el("g");
+
+  // Helper: Draw UML Stick-Figure Actor
+  function drawActor(cx, cy, name, subtitle, color) {
+    const g = el("g", {}, layerActors);
+    // Soft badge halo behind head/body
+    el("rect", {
+      x: cx - 102, y: cy - 72, width: 204, height: 186, rx: 14,
+      fill: "#FFFFFF", stroke: color, "stroke-width": 2,
+    }, g);
+    // Head
+    el("circle", { cx, cy: cy - 38, r: 17, fill: "#FFFFFF", stroke: color, "stroke-width": 3 }, g);
+    // Body
+    el("line", { x1: cx, y1: cy - 21, x2: cx, y2: cy + 20, stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, g);
+    // Arms
+    el("line", { x1: cx - 26, y1: cy - 8, x2: cx + 26, y2: cy - 8, stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, g);
+    // Legs
+    el("line", { x1: cx, y1: cy + 20, x2: cx - 22, y2: cy + 50, stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, g);
+    el("line", { x1: cx, y1: cy + 20, x2: cx + 22, y2: cy + 50, stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, g);
+    // Labels
+    textLines([name], cx, cy + 74, { size: 18, weight: 800, fill: color }, g);
+    textLines([subtitle], cx, cy + 96, { size: 12.5, weight: 600, fill: "#64748B" }, g);
+    return { cx, cy, left: cx - 102, right: cx + 102, top: cy - 72, bottom: cy + 114 };
+  }
+
+  // Actors
+  const actorStudent = drawActor(135, 580, "Student", "Android Mobile App", "#1E4D8C");
+  const actorLecturer = drawActor(135, 1140, "Lecturer", "Web Portal", "#0F766E");
+  const actorAdmin = drawActor(2265, 650, "Admin", "Web Portal", "#5B3E96");
+  const actorSuperAdmin = drawActor(2265, 1220, "Super Admin", "Web Portal", "#B91C1C");
+
+  // UML Generalization: Super Admin ──▷ Admin
+  el("line", {
+    x1: actorSuperAdmin.cx, y1: actorSuperAdmin.top,
+    x2: actorAdmin.cx, y2: actorAdmin.bottom + 4,
+    stroke: "#334155", "stroke-width": 2.4,
+    "marker-end": "url(#uml-generalization)",
+  }, layerLines);
+  el("rect", {
+    x: actorAdmin.cx - 64, y: 928, width: 128, height: 24, rx: 6,
+    fill: "#FFFFFF", stroke: "#CBD5E1", "stroke-width": 1,
+  }, layerNodes);
+  textLines(["inherits Admin"], actorAdmin.cx, 940, {
+    size: 12, weight: 600, fill: "#475569", style: "italic",
+  }, layerNodes);
+
+  // Helper: Draw Use Case Ellipse
+  const nodes = {};
+  function useCase(id, cx, cy, rx, ry, lines, fill, stroke, textColor = "#0F172A") {
+    el("ellipse", {
+      cx, cy, rx, ry,
+      fill, stroke, "stroke-width": 2,
+    }, layerNodes);
+    textLines(lines, cx, cy, {
+      size: 14.5, weight: 600, fill: textColor, lineHeight: 1.24,
+    }, layerNodes);
+    nodes[id] = { cx, cy, rx, ry };
+    return nodes[id];
+  }
+
+  // 1. Shared Authentication (Top Center)
+  useCase("auth", 1200, 224, 195, 38, ["Sign In & Verify Role", "(Firebase Auth + Claims)"], "#EEF2FF", "#3730A3", "#1E1B4B");
+
+  // 2. Student Use Cases (Left Column inside boundary)
+  useCase("s_timetable", 510, 355, 170, 34, ["View Weekly Class", "Timetable"], "#EFF6FF", "#2563EB");
+  useCase("s_qr_scan", 510, 445, 170, 34, ["Scan Dynamic / Static", "QR Attendance"], "#EFF6FF", "#2563EB");
+  useCase("s_att_hist", 510, 535, 170, 34, ["View Attendance History", "(Green / Yellow / Red)"], "#EFF6FF", "#2563EB");
+  useCase("s_grades", 510, 625, 170, 34, ["View Academic Results", "& USAS GPA / CGPA"], "#EFF6FF", "#2563EB");
+  useCase("s_bulletins", 510, 715, 170, 34, ["Browse University &", "Club Bulletins"], "#EFF6FF", "#2563EB");
+  useCase("s_quotes", 510, 795, 170, 30, ["View Daily Motivation Quotes"], "#EFF6FF", "#2563EB");
+  useCase("s_profile", 510, 868, 170, 32, ["Manage Profile, Theme", "& Privacy Settings"], "#EFF6FF", "#2563EB");
+
+  // 3. Lecturer Use Cases (Lower-Left Column inside boundary)
+  useCase("l_courses", 510, 1005, 170, 34, ["View Assigned Courses", "& Student Roster"], "#F0FDFA", "#0D9488");
+  useCase("l_qr_sess", 510, 1098, 170, 34, ["Create, Manage & Close", "Attendance Sessions"], "#F0FDFA", "#0D9488");
+  useCase("l_monitor", 510, 1192, 170, 34, ["Monitor Live Attendance", "& GPS Map Links"], "#F0FDFA", "#0D9488");
+  useCase("l_grading", 510, 1286, 170, 34, ["Enter Student Marks &", "Calculate USAS Grades"], "#F0FDFA", "#0D9488");
+
+  // 4. Center Column: Shared Support + «include» / «extend» Sub-Use Cases
+  useCase("inc_gps", 1185, 445, 175, 34, ["Capture & Verify GPS", "Location Evidence"], "#F8FAFC", "#64748B");
+  useCase("ext_pdf", 1185, 715, 175, 34, ["Preview PDF / Image", "Bulletin Attachments"], "#F8FAFC", "#64748B");
+  useCase("shared_ticket", 1185, 885, 175, 36, ["Submit & Track Technical", "Support Ticket"], "#FEFCE8", "#CA8A04", "#713F12");
+  useCase("inc_dyn_qr", 1185, 1098, 175, 34, ["Generate 60s Rotating", "Dynamic QR Token"], "#F8FAFC", "#64748B");
+  useCase("ext_override", 1185, 1192, 175, 34, ["Override Attendance", "(Mark Present / Absent)"], "#F8FAFC", "#64748B");
+
+  // 5. Admin Use Cases (Right Column inside boundary)
+  useCase("a_users", 1800, 360, 185, 34, ["Manage Student &", "Lecturer Accounts"], "#F5F3FF", "#6D28D9");
+  useCase("a_courses", 1800, 452, 185, 34, ["Manage Courses, Offerings", "& Class Timetables"], "#F5F3FF", "#6D28D9");
+  useCase("a_enroll", 1800, 544, 185, 34, ["Manage Course", "Registrations (Enrollments)"], "#F5F3FF", "#6D28D9");
+  useCase("a_bulletins", 1800, 636, 185, 34, ["Publish University & Club", "Bulletins + Logos / PDFs"], "#F5F3FF", "#6D28D9");
+  useCase("a_quotes", 1800, 728, 185, 32, ["Manage Daily Motivation", "Quotes"], "#F5F3FF", "#6D28D9");
+  useCase("a_observe", 1800, 820, 185, 34, ["Observe Student Results", "& Attendance Records"], "#F5F3FF", "#6D28D9");
+  useCase("a_tickets", 1800, 912, 185, 34, ["Review, Resolve & Clear", "Support Tickets"], "#F5F3FF", "#6D28D9");
+  useCase("a_reset", 1800, 1004, 185, 32, ["Reset User Passwords", "& Account Status"], "#F5F3FF", "#6D28D9");
+
+  // 6. Super Admin Exclusive Use Cases (Lower-Right inside boundary)
+  useCase("sa_admins", 1800, 1184, 185, 34, ["Manage Admin Accounts", "& Privileged Roles"], "#FEF2F2", "#DC2626", "#7F1D1D");
+  useCase("sa_audit", 1800, 1286, 185, 34, ["Inspect Security, Auth &", "System Audit Logs"], "#FEF2F2", "#DC2626", "#7F1D1D");
+
+  // Helper: Draw clean association line from Actor edge to Use Case edge
+  function connectActorLeft(actor, ucId, color) {
+    const n = nodes[ucId];
+    el("line", {
+      x1: actor.right, y1: actor.cy,
+      x2: n.cx - n.rx, y2: n.cy,
+      stroke: color, "stroke-width": 1.9, "stroke-opacity": 0.85,
+    }, layerLines);
+  }
+  function connectActorRight(actor, ucId, color) {
+    const n = nodes[ucId];
+    el("line", {
+      x1: actor.left, y1: actor.cy,
+      x2: n.cx + n.rx, y2: n.cy,
+      stroke: color, "stroke-width": 1.9, "stroke-opacity": 0.85,
+    }, layerLines);
+  }
+
+  // Student associations
+  ["s_timetable", "s_qr_scan", "s_att_hist", "s_grades", "s_bulletins", "s_quotes", "s_profile"].forEach((id) => {
+    connectActorLeft(actorStudent, id, "#1E4D8C");
+  });
+  // Student -> Auth (clean bent polyline over top-left so it doesn't cross cards)
+  el("path", {
+    d: `M ${actorStudent.right} ${actorStudent.cy - 45} L 265 224 L ${nodes.auth.cx - nodes.auth.rx} 224`,
+    fill: "none", stroke: "#1E4D8C", "stroke-width": 1.9, "stroke-opacity": 0.85,
+  }, layerLines);
+  // Student -> Shared Support Ticket (clean routed line through middle gap y=885)
+  el("path", {
+    d: `M ${actorStudent.right} ${actorStudent.cy + 40} L 296 908 L 938 908 L ${nodes.shared_ticket.cx - nodes.shared_ticket.rx} 892`,
+    fill: "none", stroke: "#1E4D8C", "stroke-width": 1.8, "stroke-opacity": 0.8,
+  }, layerLines);
+
+  // Lecturer associations
+  ["l_courses", "l_qr_sess", "l_monitor", "l_grading"].forEach((id) => {
+    connectActorLeft(actorLecturer, id, "#0F766E");
+  });
+  // Lecturer -> Auth (clean routed line around outer-left gutter, never touching Student box)
+  el("path", {
+    d: `M ${actorLecturer.left} ${actorLecturer.cy} L 18 ${actorLecturer.cy} L 18 236 L ${nodes.auth.cx - nodes.auth.rx + 4} 236`,
+    fill: "none", stroke: "#0F766E", "stroke-width": 1.8, "stroke-opacity": 0.8,
+  }, layerLines);
+  // Lecturer -> Shared Support Ticket
+  el("path", {
+    d: `M ${actorLecturer.right} ${actorLecturer.cy - 40} L 296 922 L 948 922 L ${nodes.shared_ticket.cx - nodes.shared_ticket.rx + 4} 902`,
+    fill: "none", stroke: "#0F766E", "stroke-width": 1.8, "stroke-opacity": 0.85,
+  }, layerLines);
+
+  // Admin associations
+  ["a_users", "a_courses", "a_enroll", "a_bulletins", "a_quotes", "a_observe", "a_tickets", "a_reset"].forEach((id) => {
+    connectActorRight(actorAdmin, id, "#5B3E96");
+  });
+  // Admin -> Auth (clean routed polyline over top-right)
+  el("path", {
+    d: `M ${actorAdmin.left} ${actorAdmin.cy - 48} L 2135 224 L ${nodes.auth.cx + nodes.auth.rx} 224`,
+    fill: "none", stroke: "#5B3E96", "stroke-width": 1.9, "stroke-opacity": 0.85,
+  }, layerLines);
+
+  // Super Admin exclusive associations
+  ["sa_admins", "sa_audit"].forEach((id) => {
+    connectActorRight(actorSuperAdmin, id, "#B91C1C");
+  });
+
+  // Helper: «include» and «extend» dashed UML relationships
+  function umlRel(fromId, toId, label) {
+    const a = nodes[fromId], b = nodes[toId];
+    const dir = b.cx > a.cx ? 1 : -1;
+    const x1 = a.cx + dir * a.rx;
+    const x2 = b.cx - dir * b.rx;
+    const y1 = a.cy;
+    const y2 = b.cy;
+    el("line", {
+      x1, y1, x2, y2,
+      stroke: "#475569", "stroke-width": 1.8, "stroke-dasharray": "7 5",
+      "marker-end": "url(#uml-open-arrow)",
+    }, layerLines);
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2 - 14;
+    el("rect", {
+      x: mx - 48, y: my - 11, width: 96, height: 22, rx: 5,
+      fill: "#FAFBFD",
+    }, layerNodes);
+    textLines([label], mx, my, {
+      size: 13, weight: 600, fill: "#334155", style: "italic",
+    }, layerNodes);
+  }
+
+  // Mandatory «include» arrows (base -> included)
+  umlRel("s_qr_scan", "inc_gps", "«include»");
+  umlRel("l_qr_sess", "inc_dyn_qr", "«include»");
+
+  // Optional «extend» arrows (extension -> base per UML 2.5 spec!)
+  umlRel("ext_pdf", "s_bulletins", "«extend»");
+  umlRel("ext_override", "l_monitor", "«extend»");
+
+  // Bottom UML Notation Legend
+  const ly = 1424;
+  el("rect", {
+    x: 285, y: ly, width: 1830, height: 64, rx: 10,
+    fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": 1.5,
+  });
+  textLines(["UML 2.5 NOTATION LEGEND:"], 312, ly + 32, {
+    size: 13, weight: 800, fill: "#0F294A", anchor: "start", letterSpacing: 0.8,
+  });
+
+  // Item 1: Association
+  el("line", { x1: 545, y1: ly + 32, x2: 605, y2: ly + 32, stroke: "#1E4D8C", "stroke-width": 2.2 });
+  textLines(["Actor Association"], 618, ly + 32, { size: 13.5, weight: 600, fill: "#334155", anchor: "start" });
+
+  // Item 2: «include»
+  el("line", {
+    x1: 795, y1: ly + 32, x2: 865, y2: ly + 32,
+    stroke: "#475569", "stroke-width": 2, "stroke-dasharray": "6 4",
+    "marker-end": "url(#uml-open-arrow)",
+  });
+  textLines(["«include» Mandatory Sub-Behavior"], 878, ly + 32, { size: 13.5, weight: 600, fill: "#334155", anchor: "start" });
+
+  // Item 3: «extend»
+  el("line", {
+    x1: 1175, y1: ly + 32, x2: 1245, y2: ly + 32,
+    stroke: "#475569", "stroke-width": 2, "stroke-dasharray": "6 4",
+    "marker-end": "url(#uml-open-arrow)",
+  });
+  textLines(["«extend» Optional Behavior"], 1258, ly + 32, { size: 13.5, weight: 600, fill: "#334155", anchor: "start" });
+
+  // Item 4: Generalization
+  el("line", {
+    x1: 1515, y1: ly + 32, x2: 1585, y2: ly + 32,
+    stroke: "#334155", "stroke-width": 2.2,
+    "marker-end": "url(#uml-generalization)",
+  });
+  textLines(["Role Generalization (Super Admin inherits all Admin privileges)"], 1598, ly + 32, {
+    size: 13.5, weight: 600, fill: "#334155", anchor: "start",
+  });
+})();
+</script>
+</body>
+</html>
