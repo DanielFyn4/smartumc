@@ -64,21 +64,34 @@ function loadServiceAccount(functionsDir: string): ServiceAccount {
 }
 
 function ensureQrSigningSecret(functionsDir: string): void {
-  if (process.env.ATTENDANCE_QR_SIGNING_SECRET?.trim()) return;
+  const existingEnv = process.env.ATTENDANCE_QR_SIGNING_SECRET?.trim();
+  if (existingEnv) {
+    if (Buffer.byteLength(existingEnv, 'utf8') < 32) {
+      throw new Error('ATTENDANCE_QR_SIGNING_SECRET must be at least 32 UTF-8 bytes.');
+    }
+    return;
+  }
 
+  const isProd = process.env.NODE_ENV === 'production';
   const secretFile = path.join(functionsDir, '.secret.local');
-  if (fs.existsSync(secretFile)) {
+  if (!isProd && fs.existsSync(secretFile)) {
     const lines = fs.readFileSync(secretFile, 'utf8').split(/\r?\n/);
     for (const line of lines) {
       const idx = line.indexOf('=');
       if (idx > 0 && line.slice(0, idx).trim() === 'ATTENDANCE_QR_SIGNING_SECRET') {
         const value = line.slice(idx + 1).trim();
-        if (value.length >= 16) {
+        if (Buffer.byteLength(value, 'utf8') >= 32) {
           process.env.ATTENDANCE_QR_SIGNING_SECRET = value;
           return;
         }
       }
     }
+  }
+
+  if (isProd) {
+    throw new Error(
+      'ATTENDANCE_QR_SIGNING_SECRET environment variable (min 32 bytes) is required in production.',
+    );
   }
 
   const generated = randomBytes(32).toString('hex');
@@ -89,33 +102,76 @@ function ensureQrSigningSecret(functionsDir: string): void {
       mode: 0o600,
     });
   } catch {
-    // Non-fatal on read-only cloud containers; secret remains in process env.
+    // Non-fatal on read-only containers in local dev; secret remains in process env.
   }
 }
 
-function setCorsHeaders(res: http.ServerResponse): void {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+const DEFAULT_ALLOWED_ORIGINS = new Set([
+  'https://smartumc-2cdc4.web.app',
+  'https://smartumc-2cdc4.firebaseapp.com',
+]);
+
+function isAllowedOrigin(origin: string | undefined): string | null {
+  if (!origin) return null;
+  const trimmed = origin.trim();
+  if (DEFAULT_ALLOWED_ORIGINS.has(trimmed)) return trimmed;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(trimmed)) {
+    return trimmed;
+  }
+  const extra = (process.env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (extra.includes(trimmed)) return trimmed;
+  return null;
+}
+
+function setSecurityAndCorsHeaders(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+): void {
+  const matchedOrigin = isAllowedOrigin(req.headers.origin);
+  if (matchedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', matchedOrigin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader(
     'Access-Control-Allow-Headers',
     'Authorization, Content-Type, Firebase-Instance-ID-Token, X-Firebase-AppCheck',
   );
   res.setHeader('Access-Control-Max-Age', '3600');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
 }
 
-function sendJson(res: http.ServerResponse, statusCode: number, body: unknown): void {
-  setCorsHeaders(res);
+function sendJson(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  statusCode: number,
+  body: unknown,
+): void {
+  setSecurityAndCorsHeaders(req, res);
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(body));
 }
 
-function decodeCallableValue(value: unknown): unknown {
+const MAX_CALLABLE_DEPTH = 20;
+const BLOCKED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function decodeCallableValue(value: unknown, depth = 0): unknown {
+  if (depth > MAX_CALLABLE_DEPTH) {
+    throw new HttpsError('invalid-argument', 'Request payload nesting depth exceeded.');
+  }
   if (value === null || value === undefined || typeof value !== 'object') {
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map(decodeCallableValue);
+    return value.map((item) => decodeCallableValue(item, depth + 1));
   }
   const obj = value as Record<string, unknown>;
   const protoType = obj['@type'];
@@ -127,9 +183,10 @@ function decodeCallableValue(value: unknown): unknown {
     const parsed = Number(obj.value);
     if (Number.isSafeInteger(parsed)) return parsed;
   }
-  const decoded: Record<string, unknown> = {};
+  const decoded: Record<string, unknown> = Object.create(null);
   for (const [k, v] of Object.entries(obj)) {
-    decoded[k] = decodeCallableValue(v);
+    if (BLOCKED_OBJECT_KEYS.has(k)) continue;
+    decoded[k] = decodeCallableValue(v, depth + 1);
   }
   return decoded;
 }
@@ -182,8 +239,8 @@ export function createSmartUmcServer(options: {
 }): http.Server {
   const { projectId, callables, verifyIdToken } = options;
 
-  return http.createServer(async (req, res) => {
-    setCorsHeaders(res);
+  const server = http.createServer(async (req, res) => {
+    setSecurityAndCorsHeaders(req, res);
 
     if (req.method === 'OPTIONS') {
       res.statusCode = 204;
@@ -195,7 +252,7 @@ export function createSmartUmcServer(options: {
     const pathname = rawUrl.split('?')[0].replace(/\/+$/, '') || '/';
 
     if (req.method === 'GET' && (pathname === '/' || pathname === '/health')) {
-      sendJson(res, 200, {
+      sendJson(req, res, 200, {
         ok: true,
         projectId,
         functions: Object.keys(callables).length,
@@ -204,7 +261,7 @@ export function createSmartUmcServer(options: {
     }
 
     if (req.method !== 'POST') {
-      sendJson(res, 405, {
+      sendJson(req, res, 405, {
         error: { status: 'INVALID_ARGUMENT', message: 'Only POST callable requests are supported.' },
       });
       return;
@@ -213,7 +270,7 @@ export function createSmartUmcServer(options: {
     const segments = pathname.split('/').filter(Boolean);
     const fnName = segments[segments.length - 1] ?? '';
     if (!fnName || !Object.prototype.hasOwnProperty.call(callables, fnName)) {
-      sendJson(res, 404, {
+      sendJson(req, res, 404, {
         error: { status: 'NOT_FOUND', message: `Callable "${fnName}" was not found.` },
       });
       return;
@@ -236,7 +293,7 @@ export function createSmartUmcServer(options: {
               token: decoded as Record<string, unknown>,
             };
           } catch {
-            sendJson(res, 401, {
+            sendJson(req, res, 401, {
               error: { status: 'UNAUTHENTICATED', message: 'Invalid or expired Firebase Auth token.' },
             });
             return;
@@ -250,11 +307,11 @@ export function createSmartUmcServer(options: {
         auth: authContext,
         rawRequest: req,
       });
-      sendJson(res, 200, { result: result ?? null });
+      sendJson(req, res, 200, { result: result ?? null });
     } catch (error) {
       if (error instanceof HttpsError) {
         const mapped = HTTP_STATUS_BY_CODE[error.code] ?? { http: 500, status: 'INTERNAL' };
-        sendJson(res, mapped.http, {
+        sendJson(req, res, mapped.http, {
           error: {
             status: mapped.status,
             message: error.message,
@@ -264,11 +321,15 @@ export function createSmartUmcServer(options: {
         return;
       }
       console.error(`[SmartUMC API] Unexpected error in ${fnName}:`, error);
-      sendJson(res, 500, {
+      sendJson(req, res, 500, {
         error: { status: 'INTERNAL', message: 'An unexpected backend error occurred.' },
       });
     }
   });
+  server.requestTimeout = 15_000;
+  server.headersTimeout = 10_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
 }
 
 if (require.main === module) {
@@ -304,7 +365,7 @@ if (require.main === module) {
   const server = createSmartUmcServer({
     projectId,
     callables,
-    verifyIdToken: (token) => auth.verifyIdToken(token),
+    verifyIdToken: (token) => auth.verifyIdToken(token, true),
   });
 
   server.listen(port, host, () => {

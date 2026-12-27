@@ -433,6 +433,9 @@ export const updateUserStatus = onCall(async (request) => {
     try {
       await auth.updateUser(targetUid, { disabled: !isActive });
       await auth.setCustomUserClaims(targetUid, { ...previousClaims, role, active: isActive });
+      if (!isActive) {
+        await auth.revokeRefreshTokens(targetUid);
+      }
       await ref.update({ status, updatedAt: FieldValue.serverTimestamp() });
     } catch (cause) {
       await auth.updateUser(targetUid, { disabled: previousDisabled }).catch(() => {});
@@ -459,8 +462,16 @@ export const createSyntheticAdmin = onCall(async (request) => {
     const displayName =
       typeof request.data?.displayName === 'string' ? request.data.displayName.trim() : '';
     const password = typeof request.data?.password === 'string' ? request.data.password : '';
-    if (!displayName || password.length < 6 || password.length > 128) {
-      throw new HttpsError('invalid-argument', 'Display name and a password (min 6 chars) are required.');
+    if (
+      !displayName ||
+      displayName.length > 120 ||
+      password.trim().length < 6 ||
+      password.length > 128
+    ) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Display name (max 120 chars) and a password (6-128 chars) are required.',
+      );
     }
     let normalizedId: string;
     let loginEmail: string;
@@ -495,7 +506,7 @@ export const createSyntheticAdmin = onCall(async (request) => {
         staffId: normalizedId.toUpperCase(),
         department:
           typeof request.data?.department === 'string' && request.data.department.trim() !== ''
-            ? request.data.department.trim()
+            ? request.data.department.trim().slice(0, 120)
             : 'Administration',
         dataClassification: 'synthetic_demo',
         createdAt: now,
@@ -535,7 +546,7 @@ export const resetAdminPassword = onCall(async (request) => {
     if (!targetUid || targetUid.includes('/')) {
       throw new HttpsError('invalid-argument', 'targetUid is required.');
     }
-    if (newPassword.length < 6 || newPassword.length > 128) {
+    if (newPassword.trim().length < 6 || newPassword.length > 128) {
       throw new HttpsError('invalid-argument', 'newPassword must be between 6 and 128 characters.');
     }
     const snapshot = await firestore.collection('users').doc(targetUid).get();
@@ -622,8 +633,11 @@ export const deleteAdminAccount = onCall(async (request) => {
 });
 
 const FAILED_LOGIN_WINDOW_MS = 60_000;
-const FAILED_LOGIN_MAX_PER_WINDOW = 10;
+const FAILED_LOGIN_MAX_PER_KEY = 5;
+const FAILED_LOGIN_GLOBAL_MAX = 30;
+const FAILED_LOGIN_MAX_KEYS = 500;
 const failedLoginBuckets = new Map<string, number[]>();
+let globalFailedLogins: number[] = [];
 
 const ALLOWED_LOGIN_FAIL_REASONS: Record<string, string> = {
   invalid_credentials: 'Invalid credentials',
@@ -635,16 +649,44 @@ const ALLOWED_LOGIN_FAIL_REASONS: Record<string, string> = {
 
 function isFailedLoginRateLimited(key: string): boolean {
   const now = Date.now();
+  globalFailedLogins = globalFailedLogins.filter((ts) => now - ts < FAILED_LOGIN_WINDOW_MS);
+  if (globalFailedLogins.length >= FAILED_LOGIN_GLOBAL_MAX) {
+    return true;
+  }
+
+  // Bound map memory by evicting expired/oldest entries.
+  if (failedLoginBuckets.size >= FAILED_LOGIN_MAX_KEYS && !failedLoginBuckets.has(key)) {
+    for (const [k, times] of failedLoginBuckets.entries()) {
+      if (times.every((ts) => now - ts >= FAILED_LOGIN_WINDOW_MS)) {
+        failedLoginBuckets.delete(k);
+      }
+      if (failedLoginBuckets.size < FAILED_LOGIN_MAX_KEYS) break;
+    }
+    if (failedLoginBuckets.size >= FAILED_LOGIN_MAX_KEYS) {
+      const oldestKey = failedLoginBuckets.keys().next().value;
+      if (oldestKey !== undefined) failedLoginBuckets.delete(oldestKey);
+    }
+  }
+
   const recent = (failedLoginBuckets.get(key) ?? []).filter(
     (ts) => now - ts < FAILED_LOGIN_WINDOW_MS,
   );
-  if (recent.length >= FAILED_LOGIN_MAX_PER_WINDOW) {
+  if (recent.length >= FAILED_LOGIN_MAX_PER_KEY) {
     failedLoginBuckets.set(key, recent);
     return true;
   }
   recent.push(now);
   failedLoginBuckets.set(key, recent);
+  globalFailedLogins.push(now);
   return false;
+}
+
+function callerIpKey(request: { rawRequest?: { headers?: Record<string, unknown>; socket?: { remoteAddress?: string } } }): string {
+  const fwd = request.rawRequest?.headers?.['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim().slice(0, 64);
+  }
+  return (request.rawRequest?.socket?.remoteAddress ?? 'unknown-ip').slice(0, 64);
 }
 
 export const recordAdminAuthEvent = onCall(async (request) => {
@@ -676,8 +718,8 @@ export const recordAdminAuthEvent = onCall(async (request) => {
       const rawIdentifier =
         typeof raw.identifier === 'string' ? raw.identifier.trim().slice(0, 120) : '';
       const sanitizedIdentifier = rawIdentifier.replace(/[\r\n\t]+/g, ' ').trim() || 'Unknown ID';
-      const rateKey = sanitizedIdentifier.toLowerCase();
-      if (isFailedLoginRateLimited(rateKey)) {
+      const ipKey = callerIpKey(request);
+      if (isFailedLoginRateLimited(ipKey)) {
         return { recorded: false };
       }
 
@@ -687,33 +729,12 @@ export const recordAdminAuthEvent = onCall(async (request) => {
           : 'unknown';
       const reasonLabel = ALLOWED_LOGIN_FAIL_REASONS[reasonKey];
 
-      // Resolve matching staff profile server-side (never exposed back to client).
-      let actorUid = 'unauthenticated';
-      let actorName = sanitizedIdentifier;
-      let actorRole = 'admin';
-      try {
-        const lookupEmail = sanitizedIdentifier.includes('@')
-          ? sanitizedIdentifier.toLowerCase()
-          : `${sanitizedIdentifier.toLowerCase()}@staff.smartumc.invalid`;
-        const authUser = await getAuth().getUserByEmail(lookupEmail);
-        const profileSnap = await firestore.collection('users').doc(authUser.uid).get();
-        const profile = profileSnap.data();
-        if (profile && (profile.role === 'admin' || profile.role === 'super_admin')) {
-          actorUid = authUser.uid;
-          actorName =
-            typeof profile.displayName === 'string' && profile.displayName.trim() !== ''
-              ? profile.displayName.trim()
-              : sanitizedIdentifier;
-          actorRole = profile.role as string;
-        }
-      } catch {
-        // Keep sanitized identifier when no matching staff account exists.
-      }
-
+      // Never look up or attribute real staff UIDs on unauthenticated requests
+      // (prevents account-enumeration timing side-channels and log spoofing).
       await recordSystemAuditLog({
-        actorUid,
-        actorName,
-        actorRole,
+        actorUid: 'unauthenticated',
+        actorName: sanitizedIdentifier,
+        actorRole: 'unauthenticated',
         action: 'auth_login_failed',
         category: 'authentication',
         outcome: 'failure',
@@ -733,30 +754,31 @@ export const recordAdminAuthEvent = onCall(async (request) => {
 export const listAuditLogs = onCall(async (request) => {
   try {
     await requireActiveIdentity(request, ['super_admin']);
-    const snap = await firestore.collection('auditLogs').get();
-    const logs = snap.docs
-      .map((doc) => {
-        const d = doc.data();
-        const action = typeof d.action === 'string' ? d.action : '';
-        return {
-          id: doc.id,
-          actorUid: d.actorUid ?? '',
-          actorName: d.actorName ?? 'Admin',
-          actorRole: d.actorRole ?? 'admin',
-          action,
-          category:
-            typeof d.category === 'string' && d.category.trim() !== ''
-              ? d.category
-              : inferAuditCategory(action),
-          outcome: d.outcome === 'failure' ? 'failure' : 'success',
-          targetType: d.targetType ?? '',
-          targetId: d.targetId ?? '',
-          summary: d.summary ?? '',
-          createdAt: toIso(d.createdAt),
-        };
-      })
-      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-      .slice(0, 200);
+    const snap = await firestore
+      .collection('auditLogs')
+      .orderBy('createdAt', 'desc')
+      .limit(200)
+      .get();
+    const logs = snap.docs.map((doc) => {
+      const d = doc.data();
+      const action = typeof d.action === 'string' ? d.action : '';
+      return {
+        id: doc.id,
+        actorUid: d.actorUid ?? '',
+        actorName: d.actorName ?? 'Admin',
+        actorRole: d.actorRole ?? 'admin',
+        action,
+        category:
+          typeof d.category === 'string' && d.category.trim() !== ''
+            ? d.category
+            : inferAuditCategory(action),
+        outcome: d.outcome === 'failure' ? 'failure' : 'success',
+        targetType: d.targetType ?? '',
+        targetId: d.targetId ?? '',
+        summary: d.summary ?? '',
+        createdAt: toIso(d.createdAt),
+      };
+    });
     return { logs };
   } catch (error) {
     return rethrow(error);

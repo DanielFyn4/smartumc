@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (SmartUMC — 13 Flat Collections)
+// Assumed Data Model (SmartUMC — 14 Flat Collections)
 // ===============================================================
 //
 // Authority is derived exclusively from Firebase Auth custom claims:
@@ -26,7 +26,8 @@ rules_version = '2';
 //    Fields: courseCode, courseName, creditHours, programme, faculty?,
 //            programmeLevel?, status?, confirmationStatus, description,
 //            dataClassification
-//    Access: get, list for authenticatedActiveUser(); no writes.
+//    Access: get, list for isAdmin() or authenticatedActiveUser() where
+//            status is absent or != 'draft'; no writes.
 //
 // 4. enrollments/{offeringId}_{studentUid}
 //    Fields: studentUid, courseOfferingId, courseId, semesterId,
@@ -52,7 +53,8 @@ rules_version = '2';
 //            ('draft' | 'scheduled' | 'published' | 'archived'),
 //            publishDate, createdByUid, createdAt, updatedAt
 //    Access: get, list for isAdmin() or authenticatedActiveUser()
-//            where status == 'published'; no writes.
+//            where status == 'published' and audience matches role;
+//            no writes.
 //
 // 9. calendarEvents/{eventId}
 //    Fields: title, eventType, startDate, endDate, academicSession,
@@ -84,12 +86,19 @@ rules_version = '2';
 //             via listAuditLogs callable).
 //
 // 13. bulletinAttachments/{bulletinId}
-//     Fields: bulletinId, fileName, mimeType, dataBase64, status
-//             ('draft' | 'scheduled' | 'published' | 'archived'),
+//     Fields: bulletinId, fileName, mimeType, dataBase64, audience?,
+//             status ('draft' | 'scheduled' | 'published' | 'archived'),
 //             createdByUid, createdAt, updatedAt
 //     Access: get for isAdmin() or authenticatedActiveUser() where
-//             status == 'published'; list for isAdmin() only;
+//             status == 'published' and (audience is absent for legacy
+//             records or audience matches role); list for isAdmin() only;
 //             no client writes (managed by upsertBulletin callable).
+//
+// 14. dailyQuotes/{quoteId}
+//     Fields: quoteText, author, category, status, dataClassification,
+//             createdAt, updatedAt
+//     Access: strictly denied (callable-only via listDailyQuotes /
+//             upsertDailyQuote).
 // ===============================================================
 
 service cloud.firestore {
@@ -103,6 +112,13 @@ service cloud.firestore {
     function isAdmin() {
       return authenticatedActiveUser()
         && request.auth.token.role in ['admin', 'super_admin'];
+    }
+
+    function canReadAudience(audience) {
+      return audience == 'all_users'
+        || audience == 'all'
+        || (audience == 'all_students' && request.auth.token.role == 'student')
+        || (audience == 'lecturers' && request.auth.token.role == 'lecturer');
     }
 
     // Users may retrieve only their own profile. Firebase Authentication alone
@@ -124,7 +140,9 @@ service cloud.firestore {
     }
 
     match /courses/{courseId} {
-      allow get, list: if authenticatedActiveUser();
+      allow get, list: if isAdmin()
+        || (authenticatedActiveUser()
+          && (!('status' in resource.data) || resource.data.status != 'draft'));
       allow create, update, delete: if false;
     }
 
@@ -167,20 +185,27 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Published announcements and academic calendar events are readable by
-    // active authenticated users; drafts/scheduled/archived remain admin-only.
+    // Published announcements are readable by active authenticated users
+    // whose role matches the bulletin audience; drafts/scheduled/archived
+    // remain admin-only.
     match /bulletins/{bulletinId} {
       allow get, list: if isAdmin()
-        || (authenticatedActiveUser() && resource.data.status == 'published');
+        || (authenticatedActiveUser()
+          && resource.data.status == 'published'
+          && canReadAudience(resource.data.audience));
       allow create, update, delete: if false;
     }
 
     // Inline bulletin attachments (PDF/image base64) are stored separately from
     // bulletins to keep list queries lightweight. Active users may only get a
-    // single published attachment by ID; collection listing is admin-only.
+    // single published attachment by ID matching their audience (or legacy
+    // records predating the audience field); collection listing is admin-only.
     match /bulletinAttachments/{bulletinId} {
       allow get: if isAdmin()
-        || (authenticatedActiveUser() && resource.data.status == 'published');
+        || (authenticatedActiveUser()
+          && resource.data.status == 'published'
+          && (!('audience' in resource.data)
+            || canReadAudience(resource.data.audience)));
       allow list: if isAdmin();
       allow create, update, delete: if false;
     }
@@ -213,6 +238,12 @@ service cloud.firestore {
     // Audit logs are written by backend services and read only by super_admin
     // via the listAuditLogs callable function.
     match /auditLogs/{logId} {
+      allow read, write: if false;
+    }
+
+    // Daily quotes are read and written only through trusted callable
+    // functions (listDailyQuotes / upsertDailyQuote).
+    match /dailyQuotes/{quoteId} {
       allow read, write: if false;
     }
 

@@ -1,5 +1,6 @@
 package com.example.smartumc
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,6 +11,10 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        private val ALLOWED_RETURN_ROUTES = setOf("location_privacy", "qr_scanner")
+    }
+
     private var wasRestoredFromState: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,17 +31,26 @@ class MainActivity : FlutterActivity() {
             val prefs = getSharedPreferences("smartumc_nav", Context.MODE_PRIVATE)
             when (call.method) {
                 "openAppSettings" -> {
-                    val returnRoute = call.argument<String>("returnRoute") ?: "location_privacy"
+                    val requestedRoute = call.argument<String>("returnRoute")
+                    val safeRoute = if (requestedRoute in ALLOWED_RETURN_ROUTES) {
+                        requestedRoute!!
+                    } else {
+                        "location_privacy"
+                    }
                     prefs.edit()
-                        .putString("pending_return_route", returnRoute)
+                        .putString("pending_return_route", safeRoute)
                         .putLong("pending_return_at", System.currentTimeMillis())
                         .apply()
                     val intent = Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.fromParts("package", packageName, null),
                     )
-                    startActivity(intent)
-                    result.success(true)
+                    try {
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: ActivityNotFoundException) {
+                        result.success(false)
+                    }
                 }
                 "consumeResumeContext" -> {
                     val route = prefs.getString("pending_return_route", null)

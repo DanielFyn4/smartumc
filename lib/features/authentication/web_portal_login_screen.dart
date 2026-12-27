@@ -94,11 +94,11 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     final isAdminTab = _selectedRole == WebPortalRoleTab.superAdmin;
 
     try {
-      await widget.authService.loginStaff(
+      final user = await widget.authService.loginStaff(
         email: rawIdentifier,
         password: _passwordController.text,
       );
-      if (isAdminTab) {
+      if (user.role.isAdmin) {
         unawaited(
           FirebaseAdminRepository.logAdminAuthEventBestEffort(
             eventType: 'sign_in',

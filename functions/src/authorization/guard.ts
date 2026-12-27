@@ -34,6 +34,20 @@ export async function requireActiveIdentity(
   ]);
   const profile = profileSnapshot.data();
   const claimRole = parseUserRole(authUser.customClaims?.role);
+
+  // Reject tokens issued before the user's latest password reset or token revocation.
+  const validAfterMs = authUser.tokensValidAfterTime
+    ? Date.parse(authUser.tokensValidAfterTime)
+    : 0;
+  const authTimeSec =
+    typeof authContext.token.auth_time === 'number' ? authContext.token.auth_time : null;
+  if (validAfterMs > 0 && authTimeSec !== null && authTimeSec * 1000 < validAfterMs - 1000) {
+    throw new HttpsError(
+      'unauthenticated',
+      'Your session has been revoked. Please sign in again.',
+    );
+  }
+
   if (
     authUser.disabled ||
     authUser.customClaims?.active !== true ||

@@ -149,6 +149,7 @@ class FirebaseStudentPortalRepository implements StudentPortalRepository {
       return _firestore
           .collection('bulletins')
           .where('status', isEqualTo: 'published')
+          .where('audience', whereIn: const ['all_users', 'all_students', 'all'])
           .snapshots()
           .map((snap) {
             final items = snap.docs

@@ -117,12 +117,27 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
     }
   }
 
+  bool _isSafeHttpsUrl(Uri? uri) =>
+      uri != null &&
+      uri.scheme == 'https' &&
+      uri.hasAuthority &&
+      uri.host.isNotEmpty;
+
   Future<void> _openExternalLink() async {
-    final raw = widget.bulletin.attachmentUrl;
-    if (raw == null) return;
+    final raw = widget.bulletin.attachmentUrl?.trim();
+    if (raw == null || raw.isEmpty) return;
     final uri = Uri.tryParse(raw);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!_isSafeHttpsUrl(uri)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Only secure HTTPS attachment links can be opened.'),
+          ),
+        );
+      }
+      return;
+    }
+    await launchUrl(uri!, mode: LaunchMode.externalApplication);
   }
 
   @override
@@ -354,8 +369,9 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
       );
     }
 
-    final url = widget.bulletin.attachmentUrl;
-    if (url != null && !isPdf) {
+    final url = widget.bulletin.attachmentUrl?.trim();
+    final parsedUrl = url != null ? Uri.tryParse(url) : null;
+    if (url != null && !isPdf && _isSafeHttpsUrl(parsedUrl)) {
       return InteractiveViewer(
         minScale: 0.8,
         maxScale: 4.0,

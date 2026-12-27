@@ -304,6 +304,7 @@ export const upsertBulletin = onCall(async (request) => {
             fileName: input.attachment.fileName,
             mimeType: input.attachment.mimeType,
             dataBase64: input.attachment.dataBase64,
+            audience: input.audience,
             status: input.status,
             createdByUid: existing?.exists ? existingData?.createdByUid ?? caller.uid : caller.uid,
             dataClassification: 'synthetic_demo',
@@ -316,8 +317,11 @@ export const upsertBulletin = onCall(async (request) => {
         await attachmentRef.delete().catch(() => {});
       }
     } else if (hasInlineAttachment) {
-      // Keep attachment visibility in sync when a bulletin changes draft <-> published.
-      await attachmentRef.set({ status: input.status, updatedAt: now }, { merge: true });
+      // Keep attachment visibility and audience in sync with parent bulletin.
+      await attachmentRef.set(
+        { status: input.status, audience: input.audience, updatedAt: now },
+        { merge: true },
+      );
     }
 
     await ref.set(
@@ -418,11 +422,7 @@ export const listLecturerCourseResults = onCall(async (request) => {
       request.data && typeof request.data === 'object' && !Array.isArray(request.data)
         ? (request.data as Record<string, unknown>)
         : {};
-    const courseOfferingId =
-      typeof raw.courseOfferingId === 'string' ? raw.courseOfferingId.trim() : '';
-    if (!courseOfferingId) {
-      throw new HttpsError('invalid-argument', 'courseOfferingId is required.');
-    }
+    const courseOfferingId = requiredId(raw.courseOfferingId, 'courseOfferingId');
 
     const offeringSnap = await firestore.collection('courseOfferings').doc(courseOfferingId).get();
     if (!offeringSnap.exists) {
@@ -438,8 +438,7 @@ export const listLecturerCourseResults = onCall(async (request) => {
 
     const snap = await firestore
       .collection('academicResults')
-      .where('semesterId', '==', offering.semesterId)
-      .where('courseId', '==', offering.courseId)
+      .where('courseOfferingId', '==', courseOfferingId)
       .get();
 
     const results = snap.docs.map((doc) => {

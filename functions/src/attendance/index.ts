@@ -94,6 +94,12 @@ export const openAttendanceSession = onCall(async (request) => {
       if (!snapshot.exists) throw new HttpsError('not-found', 'Attendance session was not found.');
       const session = snapshot.data()!;
       if (session.lecturerUid !== lecturerUid) throw new HttpsError('permission-denied', 'This session belongs to another lecturer.');
+      const offeringSnap = await transaction.get(
+        firestore.collection('courseOfferings').doc(requiredString(session.courseOfferingId, 'courseOfferingId')),
+      );
+      if (!offeringSnap.exists || offeringSnap.data()!.lecturerUid !== lecturerUid) {
+        throw new HttpsError('permission-denied', 'The lecturer is no longer assigned to this offering.');
+      }
       if (session.status !== 'created') throw new HttpsError('failed-precondition', 'Only a newly created session can be opened.');
       transaction.update(reference, { status: 'open', openedAt: FieldValue.serverTimestamp() });
     });
@@ -113,6 +119,12 @@ export const closeAttendanceSession = onCall(async (request) => {
       if (!snapshot.exists) throw new HttpsError('not-found', 'Attendance session was not found.');
       const session = snapshot.data()!;
       if (session.lecturerUid !== lecturerUid) throw new HttpsError('permission-denied', 'This session belongs to another lecturer.');
+      const offeringSnap = await transaction.get(
+        firestore.collection('courseOfferings').doc(requiredString(session.courseOfferingId, 'courseOfferingId')),
+      );
+      if (!offeringSnap.exists || offeringSnap.data()!.lecturerUid !== lecturerUid) {
+        throw new HttpsError('permission-denied', 'The lecturer is no longer assigned to this offering.');
+      }
       if (session.status !== 'open' && session.status !== 'created') {
         throw new HttpsError('failed-precondition', 'Attendance session is already closed.');
       }
@@ -132,6 +144,13 @@ export const getAttendanceQr = onCall({ secrets: [qrSigningSecret] }, async (req
     if (!snapshot.exists) throw new HttpsError('not-found', 'Attendance session was not found.');
     const session = snapshot.data()!;
     if (session.lecturerUid !== lecturerUid) throw new HttpsError('permission-denied', 'This session belongs to another lecturer.');
+    const offeringSnap = await firestore
+      .collection('courseOfferings')
+      .doc(requiredString(session.courseOfferingId, 'courseOfferingId'))
+      .get();
+    if (!offeringSnap.exists || offeringSnap.data()!.lecturerUid !== lecturerUid) {
+      throw new HttpsError('permission-denied', 'The lecturer is no longer assigned to this offering.');
+    }
     if (session.status !== 'open') throw new HttpsError('failed-precondition', 'QR codes are available only for open sessions.');
     if (session.qrMode !== 'static' && session.qrMode !== 'dynamic') {
       throw new HttpsError('failed-precondition', 'Session QR configuration is invalid.');

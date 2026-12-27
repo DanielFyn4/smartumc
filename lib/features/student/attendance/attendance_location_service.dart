@@ -85,6 +85,15 @@ class GeolocatorAttendanceLocationService implements AttendanceLocationService {
       final rawCapturedMs = position.timestamp.millisecondsSinceEpoch;
       final capturedMs = math.max(0, math.min(rawCapturedMs, nowMs));
 
+      if (position.isMocked) {
+        return PhysicalLocationEvidence.unreliable(
+          latitude: position.latitude,
+          longitude: position.longitude,
+          accuracyMeters: position.accuracy,
+          capturedAt: capturedMs,
+        );
+      }
+
       return PhysicalLocationEvidence.captured(
         latitude: position.latitude,
         longitude: position.longitude,

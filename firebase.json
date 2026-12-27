@@ -21,7 +21,18 @@
   },
   "functions": {
     "source": "functions",
-    "runtime": "nodejs22"
+    "runtime": "nodejs22",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "*-firebase-adminsdk-*.json",
+      "*serviceAccount*.json",
+      ".secret.local",
+      "scripts/**",
+      "*.test.*"
+    ]
   },
   "firestore": {
     "rules": "firestore.rules"
@@ -32,6 +43,16 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        ]
+      }
     ],
     "rewrites": [
       {

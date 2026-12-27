@@ -219,13 +219,15 @@ export function buildLocationEvidence(
     if (typeof accuracyMeters !== 'number' || !Number.isFinite(accuracyMeters) || accuracyMeters < 0) {
       return invalid('accuracyMeters must be a finite non-negative number.');
     }
+    const maxAgeMs = 15 * 60 * 1000;
+    const minPlausibleAt = nowMs > maxAgeMs ? nowMs - maxAgeMs : 0;
     if (
       typeof capturedAt !== 'number' ||
       !Number.isSafeInteger(capturedAt) ||
-      capturedAt < 0 ||
+      capturedAt < minPlausibleAt ||
       capturedAt > nowMs + LOCATION_CLOCK_SKEW_TOLERANCE_MS
     ) {
-      return invalid('capturedAt must be a plausible non-future Unix timestamp in milliseconds.');
+      return invalid('capturedAt must be a recent non-future Unix timestamp in milliseconds.');
     }
     evidence.latitude = latitude;
     evidence.longitude = longitude;

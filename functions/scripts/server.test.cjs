@@ -100,5 +100,35 @@ test('createSmartUmcServer serves health, verifies Bearer tokens, and formats ca
     assert.equal(typeof int64Json.result.received.locationEvidence.capturedAt, 'number');
     assert.equal(int64Json.result.received.locationEvidence.capturedAt, 1798314600000);
     assert.equal(int64Json.result.received.extraCount, 42);
+
+    // Security headers & CORS allowlist enforcement
+    assert.equal(int64Res.headers.get('cache-control'), 'no-store');
+    assert.equal(int64Res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(int64Res.headers.get('x-frame-options'), 'DENY');
+
+    const allowedCors = await fetch(`${base}/health`, {
+      headers: { Origin: 'https://smartumc-2cdc4.web.app' },
+    });
+    assert.equal(
+      allowedCors.headers.get('access-control-allow-origin'),
+      'https://smartumc-2cdc4.web.app',
+    );
+    const blockedCors = await fetch(`${base}/health`, {
+      headers: { Origin: 'https://evil-attacker.example' },
+    });
+    assert.equal(blockedCors.headers.get('access-control-allow-origin'), null);
+
+    // Recursion depth limit rejects deeply nested DoS payloads
+    let deep = { leaf: true };
+    for (let i = 0; i < 25; i++) deep = { nested: deep };
+    const deepRes = await fetch(`${base}/echoPing`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-token',
+      },
+      body: JSON.stringify({ data: deep }),
+    });
+    assert.equal(deepRes.status, 400);
   });
 });
