@@ -1159,28 +1159,28 @@ class _LoginGridPainter extends CustomPainter {
     final pos = pointer.value;
     if (pos == null) return;
 
-    const glowRadius = 260.0;
+    const glowRadius = 210.0;
     final rect = Rect.fromCircle(center: pos, radius: glowRadius);
 
-    // Soft ambient radial light bloom
+    // Subtle ambient radial light bloom (keeps white text crisp & readable)
     final haloPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFF7DD3FC).withValues(alpha: 0.28),
-          const Color(0xFF38BDF8).withValues(alpha: 0.10),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.11),
+          const Color(0xFF38BDF8).withValues(alpha: 0.035),
           Colors.transparent,
         ],
         stops: const [0.0, 0.45, 1.0],
       ).createShader(rect);
     canvas.drawCircle(pos, glowRadius, haloPaint);
 
-    // Glowing grid lines masked to cursor spotlight
+    // Refined glowing grid lines masked to cursor spotlight
     final glowLinePaint = Paint()
-      ..strokeWidth = 1.8
+      ..strokeWidth = 1.2
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFFE0F2FE).withValues(alpha: 0.85),
-          const Color(0xFF7DD3FC).withValues(alpha: 0.36),
+          const Color(0xFFE0F2FE).withValues(alpha: 0.36),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.14),
           Colors.transparent,
         ],
         stops: const [0.0, 0.50, 1.0],
@@ -1200,7 +1200,7 @@ class _LoginGridPainter extends CustomPainter {
       canvas.drawLine(Offset(minX, y), Offset(maxX, y), glowLinePaint);
     }
 
-    // Crisp glowing intersection dots near cursor
+    // Subtle glowing intersection dots near cursor
     final dotPaint = Paint();
     for (double x = minX; x <= maxX; x += step) {
       for (double y = minY; y <= maxY; y += step) {
@@ -1208,9 +1208,9 @@ class _LoginGridPainter extends CustomPainter {
         if (dist <= glowRadius * 0.85) {
           final intensity = 1.0 - (dist / (glowRadius * 0.85));
           dotPaint.color = const Color(0xFFFFFFFF).withValues(
-            alpha: (intensity * intensity * 0.92).clamp(0.0, 0.92),
+            alpha: (intensity * intensity * 0.44).clamp(0.0, 0.44),
           );
-          canvas.drawCircle(Offset(x, y), 2.0 + intensity * 1.6, dotPaint);
+          canvas.drawCircle(Offset(x, y), 1.4 + intensity * 0.9, dotPaint);
         }
       }
     }
