@@ -822,8 +822,8 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
         ),
       ),
     );
-    if (saved == true && pwCtrl.text.trim().length >= 6) {
-      try {
+    try {
+      if (saved == true && pwCtrl.text.trim().length >= 6) {
         await widget.repository.resetUserPassword(
           targetUid: student.uid,
           newPassword: pwCtrl.text,
@@ -834,14 +834,16 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
             content: Text('Password reset for ${student.displayName}.'),
           ),
         );
-      } catch (e) {
-        if (!mounted) return;
+      }
+    } catch (e) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to reset password: $e')),
         );
       }
+    } finally {
+      disposeControllersAfterTransition([pwCtrl]);
     }
-    pwCtrl.dispose();
   }
 
   Future<void> _editProfile() async {
@@ -886,7 +888,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
                 avatarDataUrl: avatarDataUrl,
                 onPick: () async {
                   final picked = await pickWebAvatarDataUrl();
-                  if (picked != null) {
+                  if (picked != null && context.mounted) {
                     setLocal(() {
                       avatarDataUrl = picked;
                       avatarChanged = true;
@@ -978,35 +980,46 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
       ),
     );
 
-    if (saved == true) {
-      await widget.repository.updateStudentProfile({
-        'studentUid': student.uid,
-        'displayName': nameCtrl.text.trim(),
-        'contactEmail': emailCtrl.text.trim(),
-        'phone': phoneCtrl.text.trim(),
-        'sponsor': sponsorCtrl.text.trim(),
-        'guardian': {
-          ...?student.guardian,
-          'name': g1NameCtrl.text.trim(),
-          'phone': g1PhoneCtrl.text.trim(),
-        },
-        'guardian2': {
-          ...?student.guardian2,
-          'name': g2NameCtrl.text.trim(),
-          'phone': g2PhoneCtrl.text.trim(),
-        },
-        if (avatarChanged) 'avatarDataUrl': avatarDataUrl,
-      });
-      await _load();
+    try {
+      if (saved == true) {
+        await widget.repository.updateStudentProfile({
+          'studentUid': student.uid,
+          'displayName': nameCtrl.text.trim(),
+          'contactEmail': emailCtrl.text.trim(),
+          'phone': phoneCtrl.text.trim(),
+          'sponsor': sponsorCtrl.text.trim(),
+          'guardian': {
+            ...?student.guardian,
+            'name': g1NameCtrl.text.trim(),
+            'phone': g1PhoneCtrl.text.trim(),
+          },
+          'guardian2': {
+            ...?student.guardian2,
+            'name': g2NameCtrl.text.trim(),
+            'phone': g2PhoneCtrl.text.trim(),
+          },
+          if (avatarChanged) 'avatarDataUrl': avatarDataUrl,
+        });
+        await _load();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to update student profile: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([
+        nameCtrl,
+        phoneCtrl,
+        emailCtrl,
+        sponsorCtrl,
+        g1NameCtrl,
+        g1PhoneCtrl,
+        g2NameCtrl,
+        g2PhoneCtrl,
+      ]);
     }
-    nameCtrl.dispose();
-    phoneCtrl.dispose();
-    emailCtrl.dispose();
-    sponsorCtrl.dispose();
-    g1NameCtrl.dispose();
-    g1PhoneCtrl.dispose();
-    g2NameCtrl.dispose();
-    g2PhoneCtrl.dispose();
   }
 
   @override

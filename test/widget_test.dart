@@ -331,8 +331,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('My Class Schedule'));
     await tester.pumpAndSettle();
-    expect(find.text('Synthetic Web Programming'), findsOneWidget);
-    expect(find.text('Dated Synthetic Occurrence'), findsNothing);
+    expect(find.textContaining('Synthetic Web Programming'), findsOneWidget);
+    expect(find.textContaining('Dated Synthetic Occurrence'), findsNothing);
     expect(find.textContaining('Group G01'), findsOneWidget);
     expect(find.text('synthetic-lecturer-uid'), findsNothing);
     await authRepository.controller.close();

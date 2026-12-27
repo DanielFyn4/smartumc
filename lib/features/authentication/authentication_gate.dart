@@ -108,7 +108,13 @@ class _AuthenticationGateState extends State<AuthenticationGate> {
     setState(() {
       if (nextState is! Authenticated ||
           nextState.user.uid != _prewarmedStudentUid) {
-        _prewarmedStudentUid = null;
+        if (_prewarmedStudentUid != null) {
+          final prewarmed = widget.portalRepository;
+          if (prewarmed is FirebaseStudentPortalRepository) {
+            prewarmed.dispose();
+          }
+          _prewarmedStudentUid = null;
+        }
       }
       _authState = nextState;
       _streamError = false;

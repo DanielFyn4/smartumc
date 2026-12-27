@@ -245,8 +245,8 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         ),
       ),
     );
-    if (ok == true && pwCtrl.text.trim().length >= 6) {
-      try {
+    try {
+      if (ok == true && pwCtrl.text.trim().length >= 6) {
         await repository.resetUserPassword(
           targetUid: lecturer.uid,
           newPassword: pwCtrl.text,
@@ -257,14 +257,16 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
             content: Text('Password reset for ${lecturer.displayName}.'),
           ),
         );
-      } catch (e) {
-        if (!context.mounted) return;
+      }
+    } catch (e) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to reset password: $e')),
         );
       }
+    } finally {
+      disposeControllersAfterTransition([pwCtrl]);
     }
-    pwCtrl.dispose();
   }
 
   @override
@@ -1206,19 +1208,30 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         ),
       ),
     );
-    if (ok == true) {
-      await repository.createSyntheticLecturer({
-        'displayName': nameCtrl.text.trim(),
-        'staffId': staffIdCtrl.text.trim(),
-        'department': deptCtrl.text.trim(),
-        'password': pwCtrl.text,
-      });
-      await onRefresh();
+    try {
+      if (ok == true) {
+        await repository.createSyntheticLecturer({
+          'displayName': nameCtrl.text.trim(),
+          'staffId': staffIdCtrl.text.trim(),
+          'department': deptCtrl.text.trim(),
+          'password': pwCtrl.text,
+        });
+        await onRefresh();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to create lecturer: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([
+        nameCtrl,
+        staffIdCtrl,
+        pwCtrl,
+        deptCtrl,
+      ]);
     }
-    nameCtrl.dispose();
-    staffIdCtrl.dispose();
-    pwCtrl.dispose();
-    deptCtrl.dispose();
   }
 
   Future<void> _openAddCourseDialog(
@@ -1281,18 +1294,25 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         ),
       ),
     );
-    if (ok == true) {
-      await repository.upsertCourse({
-        if (existing?['id'] != null) 'courseId': existing!['id'],
-        'courseCode': codeCtrl.text.trim(),
-        'courseName': nameCtrl.text.trim(),
-        'creditHours': int.tryParse(creditsCtrl.text.trim()) ?? 3,
-      });
-      await onRefresh();
+    try {
+      if (ok == true) {
+        await repository.upsertCourse({
+          if (existing?['id'] != null) 'courseId': existing!['id'],
+          'courseCode': codeCtrl.text.trim(),
+          'courseName': nameCtrl.text.trim(),
+          'creditHours': int.tryParse(creditsCtrl.text.trim()) ?? 3,
+        });
+        await onRefresh();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to save course: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([codeCtrl, nameCtrl, creditsCtrl]);
     }
-    codeCtrl.dispose();
-    nameCtrl.dispose();
-    creditsCtrl.dispose();
   }
 
   Future<void> _openAssignEnrollmentDialog(BuildContext context) async {
@@ -1363,12 +1383,20 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
       ),
     );
     if (ok == true) {
-      await repository.assignStudentEnrollment({
-        'studentUid': selectedStudent,
-        'courseOfferingId': selectedOffering,
-        'status': 'enrolled',
-      });
-      await onRefresh();
+      try {
+        await repository.assignStudentEnrollment({
+          'studentUid': selectedStudent,
+          'courseOfferingId': selectedOffering,
+          'status': 'enrolled',
+        });
+        await onRefresh();
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Unable to assign enrollment: $e')),
+          );
+        }
+      }
     }
   }
 
@@ -1581,41 +1609,52 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         ),
       ),
     );
-    if (ok == true) {
-      final response = await repository.upsertCourseOffering({
-        if (existing?['id'] != null) 'offeringId': existing!['id'],
-        'courseId': courseId,
-        'semesterId': semesterId,
-        'lecturerUid': lecturerUid,
-        'groupId': groupCtrl.text.trim(),
-        'schedule': [
-          {
-            'scheduleDay': day,
-            'startTime': startCtrl.text.trim(),
-            'endTime': endCtrl.text.trim(),
-            'venue': venueCtrl.text.trim(),
-            if (remarkCtrl.text.trim().isNotEmpty)
-              'notes': remarkCtrl.text.trim(),
-          },
-        ],
-      });
-      await onRefresh();
-      final conflicts = response['conflicts'];
-      if (conflicts is List && conflicts.isNotEmpty && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Saved slot with ${conflicts.length} detected venue or lecturer time overlap(s). Please review schedule.',
+    try {
+      if (ok == true) {
+        final response = await repository.upsertCourseOffering({
+          if (existing?['id'] != null) 'offeringId': existing!['id'],
+          'courseId': courseId,
+          'semesterId': semesterId,
+          'lecturerUid': lecturerUid,
+          'groupId': groupCtrl.text.trim(),
+          'schedule': [
+            {
+              'scheduleDay': day,
+              'startTime': startCtrl.text.trim(),
+              'endTime': endCtrl.text.trim(),
+              'venue': venueCtrl.text.trim(),
+              if (remarkCtrl.text.trim().isNotEmpty)
+                'notes': remarkCtrl.text.trim(),
+            },
+          ],
+        });
+        await onRefresh();
+        final conflicts = response['conflicts'];
+        if (conflicts is List && conflicts.isNotEmpty && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Saved slot with ${conflicts.length} detected venue or lecturer time overlap(s). Please review schedule.',
+              ),
             ),
-          ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to save class slot: $e')),
         );
       }
+    } finally {
+      disposeControllersAfterTransition([
+        groupCtrl,
+        startCtrl,
+        endCtrl,
+        venueCtrl,
+        remarkCtrl,
+      ]);
     }
-    groupCtrl.dispose();
-    startCtrl.dispose();
-    endCtrl.dispose();
-    venueCtrl.dispose();
-    remarkCtrl.dispose();
   }
 
   Future<void> _openBulletinDialog(
@@ -1814,7 +1853,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                       OutlinedButton.icon(
                         onPressed: () async {
                           final picked = await pickWebAvatarDataUrl();
-                          if (picked != null) {
+                          if (picked != null && ctx.mounted) {
                             setLocal(() {
                               logoDataUrl = picked;
                               logoChanged = true;
@@ -1934,7 +1973,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                 try {
                                   final picked =
                                       await pickWebBulletinAttachment();
-                                  if (picked != null) {
+                                  if (picked != null && ctx.mounted) {
                                     setLocal(() {
                                       pickedFile = picked;
                                       removeExistingAttachment = false;
@@ -1942,7 +1981,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                     });
                                   }
                                 } on FormatException catch (e) {
-                                  setLocal(() => pickError = e.message);
+                                  if (ctx.mounted) {
+                                    setLocal(() => pickError = e.message);
+                                  }
                                 }
                               },
                               style: OutlinedButton.styleFrom(
@@ -1963,9 +2004,8 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                               child: Text(
                                 pickedFile != null
                                     ? '${pickedFile!.fileName} (${(pickedFile!.byteLength / 1024).round()} KB)'
-                                    : existingAttachName != null
-                                        ? existingAttachName
-                                        : 'No file attached yet',
+                                    : (existingAttachName ??
+                                        'No file attached yet'),
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 13,
@@ -2029,63 +2069,73 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
       ),
     );
 
-    if (ok == true) {
-      Map<String, dynamic>? attachmentPayload;
-      if (pickedFile != null) {
-        attachmentPayload = {
-          'fileName': pickedFile!.fileName,
-          'mimeType': pickedFile!.mimeType,
-          'dataBase64': pickedFile!.dataBase64,
-        };
-      } else if (externalUrlCtrl.text.trim().isNotEmpty) {
-        final url = externalUrlCtrl.text.trim();
-        final isPdf = url.toLowerCase().contains('.pdf');
-        attachmentPayload = {
-          'fileName': externalNameCtrl.text.trim().isNotEmpty
-              ? externalNameCtrl.text.trim()
-              : (isPdf ? 'Attached Document.pdf' : 'Attached Image'),
-          'mimeType': isPdf ? 'application/pdf' : 'image/jpeg',
-          'externalUrl': url,
-        };
+    try {
+      if (ok == true) {
+        Map<String, dynamic>? attachmentPayload;
+        if (pickedFile != null) {
+          attachmentPayload = {
+            'fileName': pickedFile!.fileName,
+            'mimeType': pickedFile!.mimeType,
+            'dataBase64': pickedFile!.dataBase64,
+          };
+        } else if (externalUrlCtrl.text.trim().isNotEmpty) {
+          final url = externalUrlCtrl.text.trim();
+          final isPdf = url.toLowerCase().contains('.pdf');
+          attachmentPayload = {
+            'fileName': externalNameCtrl.text.trim().isNotEmpty
+                ? externalNameCtrl.text.trim()
+                : (isPdf ? 'Attached Document.pdf' : 'Attached Image'),
+            'mimeType': isPdf ? 'application/pdf' : 'image/jpeg',
+            'externalUrl': url,
+          };
+        }
+
+        await repository.upsertBulletin({
+          if (existing?['id'] != null) 'bulletinId': existing!['id'],
+          'title': titleCtrl.text.trim(),
+          'authorLabel': authorCtrl.text.trim(),
+          'body': bodyCtrl.text.trim(),
+          'category': category,
+          'audience': 'all_students',
+          'status': status,
+          'publishDate':
+              (existing?['publishDate'] as String?) ??
+              DateTime.now().toIso8601String().substring(0, 10),
+          if (eventDateCtrl.text.trim().isNotEmpty)
+            'eventDate': eventDateCtrl.text.trim(),
+          if (eventTimeCtrl.text.trim().isNotEmpty)
+            'eventTime': eventTimeCtrl.text.trim(),
+          if (eventVenueCtrl.text.trim().isNotEmpty)
+            'eventVenue': eventVenueCtrl.text.trim(),
+          if (eventDeadlineCtrl.text.trim().isNotEmpty)
+            'eventDeadline': eventDeadlineCtrl.text.trim(),
+          if (logoChanged && logoDataUrl != null) 'logoDataUrl': logoDataUrl,
+          if (removeExistingLogo) 'removeLogo': true,
+          'attachment': ?attachmentPayload,
+          if (removeExistingAttachment && attachmentPayload == null)
+            'removeAttachment': true,
+        });
+        await onRefresh();
       }
-
-      await repository.upsertBulletin({
-        if (existing?['id'] != null) 'bulletinId': existing!['id'],
-        'title': titleCtrl.text.trim(),
-        'authorLabel': authorCtrl.text.trim(),
-        'body': bodyCtrl.text.trim(),
-        'category': category,
-        'audience': 'all_students',
-        'status': status,
-        'publishDate':
-            (existing?['publishDate'] as String?) ??
-            DateTime.now().toIso8601String().substring(0, 10),
-        if (eventDateCtrl.text.trim().isNotEmpty)
-          'eventDate': eventDateCtrl.text.trim(),
-        if (eventTimeCtrl.text.trim().isNotEmpty)
-          'eventTime': eventTimeCtrl.text.trim(),
-        if (eventVenueCtrl.text.trim().isNotEmpty)
-          'eventVenue': eventVenueCtrl.text.trim(),
-        if (eventDeadlineCtrl.text.trim().isNotEmpty)
-          'eventDeadline': eventDeadlineCtrl.text.trim(),
-        if (logoChanged && logoDataUrl != null) 'logoDataUrl': logoDataUrl,
-        if (removeExistingLogo) 'removeLogo': true,
-        if (attachmentPayload != null) 'attachment': attachmentPayload,
-        if (removeExistingAttachment && attachmentPayload == null)
-          'removeAttachment': true,
-      });
-      await onRefresh();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to save announcement: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([
+        titleCtrl,
+        authorCtrl,
+        bodyCtrl,
+        eventDateCtrl,
+        eventTimeCtrl,
+        eventVenueCtrl,
+        eventDeadlineCtrl,
+        externalUrlCtrl,
+        externalNameCtrl,
+      ]);
     }
-
-    titleCtrl.dispose();
-    authorCtrl.dispose();
-    bodyCtrl.dispose();
-    eventDateCtrl.dispose();
-    eventTimeCtrl.dispose();
-    eventVenueCtrl.dispose();
-    eventDeadlineCtrl.dispose();
-    externalUrlCtrl.dispose();
-    externalNameCtrl.dispose();
   }
 
   Future<void> _openAddCalendarDialog(
@@ -2181,20 +2231,27 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         ),
       ),
     );
-    if (ok == true) {
-      await repository.upsertCalendarEvent({
-        if (existing?['id'] != null) 'eventId': existing!['id'],
-        'title': titleCtrl.text.trim(),
-        'eventType': eventType,
-        'startDate': startCtrl.text.trim(),
-        'endDate': endCtrl.text.trim(),
-        'academicSession': '2026/2027',
-        'status': 'published',
-      });
-      await onRefresh();
+    try {
+      if (ok == true) {
+        await repository.upsertCalendarEvent({
+          if (existing?['id'] != null) 'eventId': existing!['id'],
+          'title': titleCtrl.text.trim(),
+          'eventType': eventType,
+          'startDate': startCtrl.text.trim(),
+          'endDate': endCtrl.text.trim(),
+          'academicSession': '2026/2027',
+          'status': 'published',
+        });
+        await onRefresh();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to save calendar event: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([titleCtrl, startCtrl, endCtrl]);
     }
-    titleCtrl.dispose();
-    startCtrl.dispose();
-    endCtrl.dispose();
   }
 }

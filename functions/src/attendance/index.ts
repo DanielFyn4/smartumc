@@ -238,26 +238,42 @@ export const getLecturerSessionAttendance = onCall(async (request) => {
       throw new HttpsError('permission-denied', 'The lecturer is no longer assigned to this offering.');
     }
     const offeringId = session.courseOfferingId as string;
-    const enrollmentsSnapshot = await firestore.collection('enrollments')
-      .where('courseOfferingId', '==', offeringId)
-      .get();
-    const rows = await Promise.all(enrollmentsSnapshot.docs
-      .filter((document) => {
-        const enrollment = document.data();
-        return enrollment.status === 'enrolled'
-          && enrollment.semesterId === session.semesterId
-          && enrollment.groupId === offeringSnapshot.data()!.groupId
-          && typeof enrollment.studentUid === 'string';
-      })
-      .map(async (enrollmentDoc) => {
-      const enrollment = enrollmentDoc.data();
+    const [enrollmentsSnapshot, sessionRecordsSnapshot] = await Promise.all([
+      firestore.collection('enrollments').where('courseOfferingId', '==', offeringId).get(),
+      firestore.collection('attendanceRecords').where('sessionId', '==', sessionId).get(),
+    ]);
+    const eligibleEnrollments = enrollmentsSnapshot.docs
+      .map((document) => document.data())
+      .filter(
+        (enrollment) =>
+          enrollment.status === 'enrolled' &&
+          enrollment.semesterId === session.semesterId &&
+          enrollment.groupId === offeringSnapshot.data()!.groupId &&
+          typeof enrollment.studentUid === 'string',
+      );
+    const recordByStudentUid = new Map<string, Record<string, any>>();
+    for (const recordDoc of sessionRecordsSnapshot.docs) {
+      const data = recordDoc.data();
+      if (typeof data.studentUid === 'string') {
+        recordByStudentUid.set(data.studentUid, data);
+      }
+    }
+    const profileByUid = new Map<string, Record<string, any>>();
+    if (eligibleEnrollments.length > 0) {
+      const userRefs = eligibleEnrollments.map((e) =>
+        firestore.collection('users').doc(e.studentUid as string),
+      );
+      const profileSnapshots = await firestore.getAll(...userRefs);
+      for (const snap of profileSnapshots) {
+        if (snap.exists) {
+          profileByUid.set(snap.id, snap.data()!);
+        }
+      }
+    }
+    const rows = eligibleEnrollments.map((enrollment) => {
       const studentUid = enrollment.studentUid as string;
-      const [recordSnapshot, profileSnapshot] = await Promise.all([
-        firestore.collection('attendanceRecords').doc(`${sessionId}_${studentUid}`).get(),
-        firestore.collection('users').doc(studentUid).get(),
-      ]);
-      const record = recordSnapshot.data();
-      const profile = profileSnapshot.data();
+      const record = recordByStudentUid.get(studentUid);
+      const profile = profileByUid.get(studentUid);
       const recordSubmissionStatus =
         typeof record?.submissionStatus === 'string'
           ? record.submissionStatus
@@ -303,7 +319,7 @@ export const getLecturerSessionAttendance = onCall(async (request) => {
         indicatorContext,
         lecturerJudgement: record?.lecturerJudgement ?? null,
       };
-    }));
+    });
     rows.sort((a, b) => (a.displayName ?? a.studentUid).localeCompare(b.displayName ?? b.studentUid));
     return { sessionId, status: session.status, attendanceMode: session.attendanceMode, students: rows };
   } catch (error) {
@@ -364,32 +380,40 @@ export const getLecturerOfferingStudents = onCall(async (request) => {
       .where('courseOfferingId', '==', offeringId)
       .get();
 
-    const students = await Promise.all(
-      enrollmentsSnapshot.docs
-        .filter((doc) => {
-          const data = doc.data();
-          return (
-            data.status === 'enrolled' &&
-            data.semesterId === offering.semesterId &&
-            data.groupId === offering.groupId &&
-            typeof data.studentUid === 'string'
-          );
-        })
-        .map(async (enrollmentDoc) => {
-          const enrollment = enrollmentDoc.data();
-          const studentUid = enrollment.studentUid as string;
-          const profileSnap = await firestore.collection('users').doc(studentUid).get();
-          const profile = profileSnap.data();
-          return {
-            studentUid,
-            displayName: typeof profile?.displayName === 'string' ? profile.displayName : 'Student',
-            matricNumber: typeof profile?.matricNumber === 'string' ? profile.matricNumber : '-',
-            contactEmail: typeof profile?.contactEmail === 'string' ? profile.contactEmail : null,
-            programme: typeof profile?.programme === 'string' ? profile.programme : 'Diploma in Information Technology',
-            status: typeof profile?.status === 'string' ? profile.status : 'active',
-          };
-        }),
-    );
+    const eligibleEnrollments = enrollmentsSnapshot.docs
+      .map((doc) => doc.data())
+      .filter(
+        (data) =>
+          data.status === 'enrolled' &&
+          data.semesterId === offering.semesterId &&
+          data.groupId === offering.groupId &&
+          typeof data.studentUid === 'string',
+      );
+    const profileByUid = new Map<string, Record<string, any>>();
+    if (eligibleEnrollments.length > 0) {
+      const userRefs = eligibleEnrollments.map((e) =>
+        firestore.collection('users').doc(e.studentUid as string),
+      );
+      const profileSnaps = await firestore.getAll(...userRefs);
+      for (const snap of profileSnaps) {
+        if (snap.exists) {
+          profileByUid.set(snap.id, snap.data()!);
+        }
+      }
+    }
+
+    const students = eligibleEnrollments.map((enrollment) => {
+      const studentUid = enrollment.studentUid as string;
+      const profile = profileByUid.get(studentUid);
+      return {
+        studentUid,
+        displayName: typeof profile?.displayName === 'string' ? profile.displayName : 'Student',
+        matricNumber: typeof profile?.matricNumber === 'string' ? profile.matricNumber : '-',
+        contactEmail: typeof profile?.contactEmail === 'string' ? profile.contactEmail : null,
+        programme: typeof profile?.programme === 'string' ? profile.programme : 'Diploma in Information Technology',
+        status: typeof profile?.status === 'string' ? profile.status : 'active',
+      };
+    });
 
     students.sort((a, b) => a.displayName.localeCompare(b.displayName));
     return { courseOfferingId: offeringId, students };

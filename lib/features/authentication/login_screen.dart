@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/authentication/auth_service.dart';
 import '../../core/authentication/matric_identity.dart';

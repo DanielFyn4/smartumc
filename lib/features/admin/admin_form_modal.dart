@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/design_system/app_colors.dart';
@@ -7,6 +9,23 @@ const kPortalPrimaryBlue = Color(0xFF1A6EBF);
 const kPortalBorder = Color(0xFFE2E8F0);
 const kPortalInputBorder = Color(0xFFCBD5E1);
 const kPortalInputFill = Color(0xFFF8FAFC);
+
+/// Safely disposes modal [TextEditingController]s (or other [ChangeNotifier]s)
+/// after the dialog exit transition finishes so closing `TextField`s never
+/// throw "A TextEditingController was used after being disposed."
+void disposeControllersAfterTransition(Iterable<ChangeNotifier> controllers) {
+  final list = controllers.toList(growable: false);
+  if (list.isEmpty) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        for (final c in list) {
+          c.dispose();
+        }
+      }),
+    );
+  });
+}
 
 /// Unified spacious input decoration for all Admin and Lecturer portal forms.
 InputDecoration adminInputDecoration({

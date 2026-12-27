@@ -341,8 +341,8 @@ class _AdminQuotesViewState extends State<AdminQuotesView> {
       ),
     );
 
-    if (save == true) {
-      try {
+    try {
+      if (save == true) {
         await widget.repository.upsertDailyQuote({
           if (isEdit) 'quoteId': existing['id'],
           'quoteText': quoteCtrl.text.trim(),
@@ -360,16 +360,16 @@ class _AdminQuotesViewState extends State<AdminQuotesView> {
             ),
           );
         }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Unable to save quote: $e')),
-          );
-        }
       }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to save quote: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([quoteCtrl, authorCtrl]);
     }
-    quoteCtrl.dispose();
-    authorCtrl.dispose();
   }
 
   Future<void> _confirmDeleteQuote(

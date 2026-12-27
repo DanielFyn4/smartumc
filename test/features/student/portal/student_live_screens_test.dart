@@ -126,7 +126,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('ACADEMIC OFFICE'), findsOneWidget);
+    expect(find.text('Academic Office'), findsOneWidget);
     expect(find.text('Midterm Exam Schedule'), findsOneWidget);
     expect(find.text('19 October 2026'), findsOneWidget);
     expect(find.text('Block A Hall'), findsOneWidget);
@@ -143,7 +143,7 @@ void main() {
 
     await tester.tap(find.text('Club Bulletins'));
     await tester.pumpAndSettle();
-    expect(find.text('IT CLUB'), findsOneWidget);
+    expect(find.text('IT Club'), findsOneWidget);
     expect(find.text('Coding Club Hackathon'), findsOneWidget);
     expect(find.text('Midterm Exam Schedule'), findsNothing);
   });

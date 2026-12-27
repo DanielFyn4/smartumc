@@ -835,19 +835,25 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         ),
       ),
     );
-    if (ok == true) {
-      await _repository.createSyntheticAdmin({
-        'displayName': nameCtrl.text.trim(),
-        'staffId': idCtrl.text.trim(),
-        'department': deptCtrl.text.trim(),
-        'password': pwCtrl.text,
-      });
-      await _loadAll();
+    try {
+      if (ok == true) {
+        await _repository.createSyntheticAdmin({
+          'displayName': nameCtrl.text.trim(),
+          'staffId': idCtrl.text.trim(),
+          'department': deptCtrl.text.trim(),
+          'password': pwCtrl.text,
+        });
+        await _loadAll();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to create admin: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([nameCtrl, idCtrl, deptCtrl, pwCtrl]);
     }
-    nameCtrl.dispose();
-    idCtrl.dispose();
-    deptCtrl.dispose();
-    pwCtrl.dispose();
   }
 
   Future<void> _openResetAdminPasswordDialog(AdminUserRecord admin) async {
@@ -873,20 +879,33 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         ),
       ),
     );
-    if (ok == true && pwCtrl.text.length >= 6) {
-      await _repository.resetAdminPassword(
-        targetUid: admin.uid,
-        newPassword: pwCtrl.text,
-      );
-      await _loadAll();
+    try {
+      if (ok == true && pwCtrl.text.length >= 6) {
+        await _repository.resetAdminPassword(
+          targetUid: admin.uid,
+          newPassword: pwCtrl.text,
+        );
+        await _loadAll();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to reset admin password: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([pwCtrl]);
     }
-    pwCtrl.dispose();
   }
 
   Future<void> _confirmSignOut() async {
     final confirmed = await showPortalSignOutDialog(context);
     if (confirmed) {
-      await _repository.recordAdminAuthEvent(eventType: 'sign_out');
+      try {
+        await _repository.recordAdminAuthEvent(eventType: 'sign_out');
+      } catch (_) {
+        // Never trap an admin signed in if audit logging fails during logout.
+      }
       await widget.authService.logout();
     }
   }

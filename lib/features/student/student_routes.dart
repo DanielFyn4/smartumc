@@ -20,5 +20,4 @@ abstract final class StudentRoutes {
   static const reportProblem = '/settings/report-problem';
   static const privacyPolicy = '/settings/about/privacy-policy';
   static const termsOfUse = '/settings/about/terms-of-use';
-  static const credits = '/settings/about/credits';
 }

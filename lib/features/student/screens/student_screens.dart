@@ -479,7 +479,7 @@ class _EventsScreenState extends State<EventsScreen> {
                         alignment: Alignment.topCenter,
                         children: <Widget>[
                           ...previousChildren,
-                          if (currentChild != null) currentChild,
+                          ?currentChild,
                         ],
                       );
                     },
@@ -1016,13 +1016,11 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({
     this.onOpenPrivacyPolicy,
     this.onOpenTermsOfUse,
-    this.onOpenCredits,
     super.key,
   });
 
   final VoidCallback? onOpenPrivacyPolicy;
   final VoidCallback? onOpenTermsOfUse;
-  final VoidCallback? onOpenCredits;
 
   void _openPage(BuildContext context, VoidCallback? callback, Widget page) {
     if (callback != null) {

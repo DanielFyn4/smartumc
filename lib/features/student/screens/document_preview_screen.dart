@@ -73,7 +73,9 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
         if (attachment.isPdf) {
           final pages = <Uint8List>[];
           await for (final page in Printing.raster(bytes, dpi: 150)) {
+            if (!mounted) return;
             pages.add(await page.toPng());
+            if (pages.length >= 20) break;
           }
           if (!mounted) return;
           if (pages.isEmpty) {

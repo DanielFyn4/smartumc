@@ -65,11 +65,12 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
 
   late final LecturerAttendanceRepository _attendanceRepo =
       widget.attendanceRepository ?? FirebaseLecturerAttendanceRepository();
+  FirebaseStudentPortalRepository? _ownedPortalRepo;
   late final StudentPortalRepository _portalRepo =
       widget.portalRepository ??
       (widget.attendanceRepository != null
           ? const EmptyStudentPortalRepository()
-          : FirebaseStudentPortalRepository());
+          : (_ownedPortalRepo = FirebaseStudentPortalRepository()));
 
   late int _selectedSection = widget.initialSection.clamp(
     0,
@@ -135,6 +136,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   @override
   void dispose() {
     _liveRosterTimer?.cancel();
+    _ownedPortalRepo?.dispose();
     _transitionCtrl.dispose();
     super.dispose();
   }
@@ -538,8 +540,8 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
       ),
     );
 
-    if (ok == true) {
-      try {
+    try {
+      if (ok == true) {
         final createdId = await _attendanceRepo.createSession(
           courseOfferingId: offering.id,
           attendanceMode: attendanceMode,
@@ -562,13 +564,14 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
           offering.id,
           selectSessionId: createdId.isNotEmpty ? createdId : null,
         );
-      } catch (e) {
-        if (mounted) {
-          setState(() => _error = 'Failed to create session: $e');
-        }
       }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = 'Failed to create session: $e');
+      }
+    } finally {
+      disposeControllersAfterTransition([dateCtrl]);
     }
-    dateCtrl.dispose();
   }
 
   Future<void> _openSelectedSession() async {

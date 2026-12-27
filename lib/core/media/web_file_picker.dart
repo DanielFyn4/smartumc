@@ -1,8 +1,14 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'web_file_picker_stub.dart'
     if (dart.library.js_interop) 'web_file_picker_web.dart' as impl;
+
+const int _kMaxDecodedCacheEntries = 64;
+const int _kMaxBase64InputLength = 1500000;
+final LinkedHashMap<String, Uint8List> _decodedBase64Cache =
+    LinkedHashMap<String, Uint8List>();
 
 class PickedWebFile {
   const PickedWebFile({
@@ -32,17 +38,31 @@ Future<PickedWebFile?> pickWebBulletinAttachment({int maxBytes = 700 * 1024}) =>
     impl.pickWebBulletinAttachment(maxBytes: maxBytes);
 
 /// Safely decodes a `data:image/...;base64,...` URI or raw base64 string into
-/// bytes, returning null on invalid input instead of throwing.
+/// bytes with a bounded LRU cache so repeated `build()` calls avoid redundant
+/// synchronous decoding and image flicker. Returns null on invalid input.
 Uint8List? decodeBase64OrDataUrl(String? raw) {
-  if (raw == null || raw.trim().isEmpty) return null;
+  if (raw == null || raw.isEmpty) return null;
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty || trimmed.length > _kMaxBase64InputLength) return null;
+
+  final cached = _decodedBase64Cache.remove(trimmed);
+  if (cached != null) {
+    _decodedBase64Cache[trimmed] = cached;
+    return cached;
+  }
+
   try {
-    final trimmed = raw.trim();
     final commaIdx = trimmed.indexOf(',');
     final b64 = trimmed.startsWith('data:') && commaIdx > 0
         ? trimmed.substring(commaIdx + 1)
         : trimmed;
     final bytes = base64Decode(b64);
-    return bytes.isEmpty ? null : bytes;
+    if (bytes.isEmpty) return null;
+    if (_decodedBase64Cache.length >= _kMaxDecodedCacheEntries) {
+      _decodedBase64Cache.remove(_decodedBase64Cache.keys.first);
+    }
+    _decodedBase64Cache[trimmed] = bytes;
+    return bytes;
   } catch (_) {
     return null;
   }

@@ -586,8 +586,8 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
       ),
     );
 
-    if (save == true && ticketId.isNotEmpty) {
-      try {
+    try {
+      if (save == true && ticketId.isNotEmpty) {
         await widget.repository.updateSupportTicket({
           'ticketId': ticketId,
           'status': status,
@@ -601,15 +601,16 @@ class _AdminSupportTicketsViewState extends State<AdminSupportTicketsView> {
             SnackBar(content: Text('Updated ticket $code ($status).')),
           );
         }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Unable to update ticket: $e')),
-          );
-        }
       }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to update ticket: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([noteCtrl]);
     }
-    noteCtrl.dispose();
   }
 
   Widget _kpiCard({
