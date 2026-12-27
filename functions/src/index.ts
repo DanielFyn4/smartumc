@@ -7,6 +7,11 @@ if (getApps().length === 0) {
 }
 
 export {
+  createStaffLoginCaptcha,
+  verifyStaffLoginCaptcha,
+} from './auth/captcha';
+
+export {
   closeAttendanceSession,
   createAttendanceSession,
   getAttendanceQr,

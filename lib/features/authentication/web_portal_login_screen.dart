@@ -1,26 +1,89 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/authentication/auth_service.dart';
 import '../../core/design_system/app_colors.dart';
 import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
+import '../../core/firebase/smartumc_callable.dart';
 import '../admin/admin_repository.dart';
 
 enum WebPortalRoleTab { superAdmin, lecturer }
+
+class StaffCaptchaChallenge {
+  const StaffCaptchaChallenge({
+    required this.challengeToken,
+    required this.imageBytes,
+  });
+
+  final String challengeToken;
+  final Uint8List imageBytes;
+}
+
+abstract interface class StaffLoginCaptchaClient {
+  Future<StaffCaptchaChallenge> createChallenge();
+  Future<void> verifyChallenge({
+    required String challengeToken,
+    required String answer,
+  });
+}
+
+class FirebaseStaffLoginCaptchaClient implements StaffLoginCaptchaClient {
+  FirebaseStaffLoginCaptchaClient({FirebaseFunctions? functions})
+      : _functionsOverride = functions;
+
+  final FirebaseFunctions? _functionsOverride;
+
+  FirebaseFunctions get _functions =>
+      _functionsOverride ?? FirebaseFunctions.instance;
+
+  @override
+  Future<StaffCaptchaChallenge> createChallenge() async {
+    final callable = smartUmcCallable(_functions, 'createStaffLoginCaptcha');
+    final result = await callable.call<dynamic>(<String, dynamic>{});
+    final data = result.data is Map
+        ? Map<String, dynamic>.from(result.data as Map)
+        : <String, dynamic>{};
+    final token = (data['challengeToken'] ?? '').toString().trim();
+    final imageDataUrl = (data['imageDataUrl'] ?? '').toString().trim();
+    if (token.isEmpty || !imageDataUrl.contains(',')) {
+      throw StateError('Invalid CAPTCHA challenge response.');
+    }
+    final bytes = base64Decode(imageDataUrl.split(',').last);
+    return StaffCaptchaChallenge(challengeToken: token, imageBytes: bytes);
+  }
+
+  @override
+  Future<void> verifyChallenge({
+    required String challengeToken,
+    required String answer,
+  }) async {
+    final callable = smartUmcCallable(_functions, 'verifyStaffLoginCaptcha');
+    await callable.call<dynamic>({
+      'challengeToken': challengeToken,
+      'answer': answer.trim().toUpperCase(),
+    });
+  }
+}
 
 /// Split-screen Web Administration & Lecturer Portal Login (PDF Pages 1 & 6).
 /// Uses solid SmartUMC primary blue (#1A6EBF) for primary CTAs and active states.
 class WebPortalLoginScreen extends StatefulWidget {
   const WebPortalLoginScreen({
     required this.authService,
+    this.captchaClient,
     this.message,
     super.key,
   });
 
   final AuthService authService;
+  final StaffLoginCaptchaClient? captchaClient;
   final String? message;
 
   @override
@@ -33,17 +96,32 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
 
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _captchaController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   WebPortalRoleTab _selectedRole = WebPortalRoleTab.superAdmin;
   bool _obscurePassword = true;
   bool _submitting = false;
+  bool _loadingCaptcha = false;
+  StaffCaptchaChallenge? _captcha;
+  String? _captchaLoadError;
   String? _errorMessage;
+
+  StaffLoginCaptchaClient? get _effectiveCaptchaClient {
+    if (widget.captchaClient != null) return widget.captchaClient;
+    if (Firebase.apps.isNotEmpty) return FirebaseStaffLoginCaptchaClient();
+    return null;
+  }
+
+  bool get _captchaEnabled => _effectiveCaptchaClient != null;
 
   @override
   void initState() {
     super.initState();
     _errorMessage = widget.message;
+    if (_captchaEnabled) {
+      unawaited(_loadCaptcha());
+    }
   }
 
   @override
@@ -58,7 +136,36 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
   void dispose() {
     _identifierController.dispose();
     _passwordController.dispose();
+    _captchaController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCaptcha({bool clearInput = true}) async {
+    final client = _effectiveCaptchaClient;
+    if (client == null || _loadingCaptcha) return;
+    setState(() {
+      _loadingCaptcha = true;
+      _captchaLoadError = null;
+      if (clearInput) _captchaController.clear();
+    });
+    try {
+      final challenge = await client.createChallenge();
+      if (!mounted) return;
+      setState(() {
+        _captcha = challenge;
+        _captchaLoadError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _captcha = null;
+        _captchaLoadError = 'Unable to load security code. Tap refresh to retry.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _loadingCaptcha = false);
+      }
+    }
   }
 
   String _classifyLoginFailure(Object error) {
@@ -85,6 +192,15 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     if (_submitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    final captchaClient = _effectiveCaptchaClient;
+    if (captchaClient != null && _captcha == null) {
+      setState(() {
+        _errorMessage = 'Please wait for or refresh the security verification code.';
+      });
+      unawaited(_loadCaptcha());
+      return;
+    }
+
     setState(() {
       _submitting = true;
       _errorMessage = null;
@@ -94,6 +210,26 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     final isAdminTab = _selectedRole == WebPortalRoleTab.superAdmin;
 
     try {
+      if (captchaClient != null && _captcha != null) {
+        try {
+          await captchaClient.verifyChallenge(
+            challengeToken: _captcha!.challengeToken,
+            answer: _captchaController.text,
+          );
+        } catch (captchaError) {
+          if (!mounted) return;
+          final msg = captchaError is FirebaseFunctionsException &&
+                  (captchaError.message?.trim().isNotEmpty ?? false)
+              ? captchaError.message!.trim()
+              : 'Incorrect or expired security code. Please try again.';
+          setState(() {
+            _errorMessage = msg;
+          });
+          unawaited(_loadCaptcha());
+          return;
+        }
+      }
+
       final user = await widget.authService.loginStaff(
         email: rawIdentifier,
         password: _passwordController.text,
@@ -114,6 +250,9 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
             reasonCode: _classifyLoginFailure(error),
           ),
         );
+      }
+      if (_captchaEnabled) {
+        unawaited(_loadCaptcha());
       }
       if (!mounted) return;
       setState(() {
@@ -504,6 +643,175 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
               return null;
             },
           ),
+          if (_captchaEnabled) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(
+                  LucideIcons.shieldCheck,
+                  size: 15,
+                  color: Color(0xFF475569),
+                ),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text(
+                    'Security Verification',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Bot protection',
+                  style: TextStyle(
+                    color: AppColors.slate.withValues(alpha: 0.85),
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 54,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: _loadingCaptcha
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: _primaryBlue,
+                                  ),
+                                )
+                              : _captcha != null
+                                  ? ClipRRect(
+                                      borderRadius: BorderRadius.circular(7),
+                                      child: Image.memory(
+                                        _captcha!.imageBytes,
+                                        key: const ValueKey('portal-captcha-image'),
+                                        height: 52,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      child: Text(
+                                        _captchaLoadError ??
+                                            'Security code unavailable',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          color: Color(0xFFB91C1C),
+                                        ),
+                                      ),
+                                    ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: 'New security code',
+                        child: IconButton(
+                          key: const ValueKey('portal-captcha-refresh'),
+                          onPressed: _loadingCaptcha ? null : () => _loadCaptcha(),
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.white,
+                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            minimumSize: const Size(44, 54),
+                          ),
+                          icon: const Icon(
+                            LucideIcons.refreshCw,
+                            size: 18,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    key: const ValueKey('portal-captcha-field'),
+                    controller: _captchaController,
+                    textCapitalization: TextCapitalization.characters,
+                    maxLength: 5,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                    ],
+                    onFieldSubmitted: (_) => _submit(),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 3.0,
+                    ),
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: 'Enter 5-character code',
+                      hintStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: 0,
+                      ),
+                      prefixIcon: const Icon(LucideIcons.keyRound, size: 18),
+                      filled: true,
+                      fillColor: AppColors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: _primaryBlue,
+                          width: 1.8,
+                        ),
+                      ),
+                    ),
+                    validator: (value) {
+                      final trimmed = value?.trim() ?? '';
+                      if (trimmed.length != 5) {
+                        return 'Enter the 5-character security code above.';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (_errorMessage != null) ...[
             const SizedBox(height: 14),
             Container(

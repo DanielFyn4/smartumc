@@ -155,3 +155,73 @@ test('restores prior claims after a failed reconciliation and retries safely', a
   assert.equal(retry.uid, initial.uid);
   assert.equal(deps.storedProfiles.get(initial.uid).displayName, 'Updated Synthetic Student');
 });
+
+const {
+  issueStaffLoginCaptcha,
+  validateStaffLoginCaptcha,
+} = require('../lib/auth/captcha.js');
+
+test('staff login CAPTCHA issues valid PNG, verifies once, and blocks wrong/expired/replayed answers', () => {
+  const secret = 'test-captcha-signing-secret-with-more-than-32-bytes';
+  const now = 1_750_000_000_000;
+  const challenge = issueStaffLoginCaptcha({
+    nowMs: now,
+    secret,
+    codeOverride: 'K7M4P',
+  });
+
+  // Verify PNG data URL magic bytes and that plaintext code is not leaked in token.
+  assert.ok(challenge.imageDataUrl.startsWith('data:image/png;base64,'));
+  const pngBytes = Buffer.from(challenge.imageDataUrl.split(',')[1], 'base64');
+  assert.equal(pngBytes[0], 0x89);
+  assert.equal(pngBytes[1], 0x50); // P
+  assert.equal(pngBytes[2], 0x4e); // N
+  assert.equal(pngBytes[3], 0x47); // G
+  const decodedToken = Buffer.from(challenge.challengeToken, 'base64url').toString('utf8');
+  assert.ok(!decodedToken.includes('K7M4P'));
+
+  // Wrong answer rejected.
+  assert.throws(
+    () =>
+      validateStaffLoginCaptcha({
+        challengeToken: challenge.challengeToken,
+        answer: 'WRONG',
+        nowMs: now + 1000,
+        secret,
+      }),
+    /incorrect security verification code/i,
+  );
+
+  // Expired token rejected.
+  assert.throws(
+    () =>
+      validateStaffLoginCaptcha({
+        challengeToken: challenge.challengeToken,
+        answer: 'K7M4P',
+        nowMs: challenge.expiresAtMs + 1,
+        secret,
+      }),
+    /expired/i,
+  );
+
+  // Valid answer succeeds (case-insensitive).
+  const ok = validateStaffLoginCaptcha({
+    challengeToken: challenge.challengeToken,
+    answer: 'k7m4p',
+    nowMs: now + 5000,
+    secret,
+  });
+  assert.deepEqual(ok, { verified: true });
+
+  // Single-use replay rejected.
+  assert.throws(
+    () =>
+      validateStaffLoginCaptcha({
+        challengeToken: challenge.challengeToken,
+        answer: 'K7M4P',
+        nowMs: now + 6000,
+        secret,
+      }),
+    /already been used/i,
+  );
+});

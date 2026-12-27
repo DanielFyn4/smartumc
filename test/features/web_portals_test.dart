@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -484,6 +487,51 @@ void main() {
     expect(authRepo.lastStaffEmail, 'l001@staff.smartumc.invalid');
   });
 
+  testWidgets('WebPortalLoginScreen enforces CAPTCHA before calling staff auth', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authRepo = _StubAuthRepo();
+    final authService = AuthService(repository: authRepo);
+    final stubCaptcha = _StubStaffCaptchaClient(expectedCode: 'K7M4P');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: WebPortalLoginScreen(
+          authService: authService,
+          captchaClient: stubCaptcha,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('portal-captcha-image')), findsOneWidget);
+    expect(stubCaptcha.createdCount, 1);
+
+    await tester.enterText(find.byKey(const ValueKey('portal-identifier-field')), 'L001');
+    await tester.enterText(find.byKey(const ValueKey('portal-password-field')), 'DemoPassword123!');
+    await tester.enterText(find.byKey(const ValueKey('portal-captcha-field')), 'WRONG');
+    await tester.tap(find.byKey(const ValueKey('portal-sign-in-button')));
+    await tester.pumpAndSettle();
+
+    // Wrong CAPTCHA must block loginStaff and auto-refresh the challenge.
+    expect(authRepo.lastStaffEmail, isNull);
+    expect(stubCaptcha.createdCount, 2);
+    expect(find.textContaining('Incorrect'), findsOneWidget);
+
+    // Correct CAPTCHA allows loginStaff to proceed.
+    await tester.enterText(find.byKey(const ValueKey('portal-captcha-field')), 'k7m4p');
+    await tester.tap(find.byKey(const ValueKey('portal-sign-in-button')));
+    await tester.pumpAndSettle();
+
+    expect(authRepo.lastStaffEmail, 'l001@staff.smartumc.invalid');
+  });
+
   testWidgets('SuperAdminWebApplication renders live counts and Student Management', (
     tester,
   ) async {
@@ -700,4 +748,34 @@ void main() {
     expect(attendanceRepo.grades.first.grade, 'A-');
     expect(attendanceRepo.grades.first.gradePoint, 3.87);
   });
+}
+
+class _StubStaffCaptchaClient implements StaffLoginCaptchaClient {
+  _StubStaffCaptchaClient({required this.expectedCode});
+
+  final String expectedCode;
+  int createdCount = 0;
+
+  static final Uint8List _oneByOnePng = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  );
+
+  @override
+  Future<StaffCaptchaChallenge> createChallenge() async {
+    createdCount++;
+    return StaffCaptchaChallenge(
+      challengeToken: 'stub-token-$createdCount',
+      imageBytes: _oneByOnePng,
+    );
+  }
+
+  @override
+  Future<void> verifyChallenge({
+    required String challengeToken,
+    required String answer,
+  }) async {
+    if (answer.trim().toUpperCase() != expectedCode.toUpperCase()) {
+      throw Exception('Incorrect security verification code.');
+    }
+  }
 }
