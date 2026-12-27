@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartUMC — UML Sequence Diagram</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 2260px;
+      height: 1580px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 2260px;
+      height: 1580px;
+    }
+  </style>
+</head>
+<body>
+<svg id="seq" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2260 1580"></svg>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("seq");
+
+  function el(tag, attrs = {}, parent = svg) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  }
+
+  function textLines(lines, x, y, opts = {}, parent = svg) {
+    const {
+      size = 13.5, weight = 600, fill = "#0F172A", anchor = "middle", lineHeight = 1.25, letterSpacing = 0,
+    } = opts;
+    const t = el("text", {
+      x, y,
+      "font-size": size,
+      "font-weight": weight,
+      fill,
+      "text-anchor": anchor,
+      "letter-spacing": letterSpacing,
+      "font-family": '"Segoe UI", "Inter", -apple-system, sans-serif',
+    }, parent);
+    const totalH = (lines.length - 1) * size * lineHeight;
+    const startDy = -totalH / 2 + size * 0.35;
+    lines.forEach((line, i) => {
+      const ts = el("tspan", { x, dy: i === 0 ? startDy : size * lineHeight }, t);
+      ts.textContent = line;
+    });
+    return t;
+  }
+
+  // Arrowhead markers
+  const defs = el("defs");
+  function makeArrow(id, color, open = false) {
+    const m = el("marker", {
+      id, viewBox: "0 0 12 12", refX: 10, refY: 6,
+      markerWidth: 9, markerHeight: 9, orient: "auto",
+    }, defs);
+    if (open) {
+      el("path", { d: "M 1 1.5 L 10 6 L 1 10.5", fill: "none", stroke: color, "stroke-width": 1.9, "stroke-linecap": "round" }, m);
+    } else {
+      el("polygon", { points: "1,1.5 11,6 1,10.5", fill: color }, m);
+    }
+  }
+  makeArrow("sync-dark", "#1E293B", false);
+  makeArrow("ret-dark", "#475569", true);
+  makeArrow("sync-red", "#B91C1C", false);
+  makeArrow("ret-red", "#B91C1C", true);
+
+  // White canvas
+  el("rect", { x: 0, y: 0, width: 2260, height: 1580, fill: "#FFFFFF" });
+
+  // Title
+  textLines(["UML SEQUENCE DIAGRAM — SMARTUMC END-TO-END SYSTEM FLOW"], 1130, 44, {
+    size: 32, weight: 800, fill: "#0F294A", letterSpacing: 0.8,
+  });
+  textLines(["Authentication, Role-Based Routing, Dynamic 60s QR Attendance, USAS Grading, Governance & Sign-Out"], 1130, 76, {
+    size: 15, weight: 500, fill: "#475569",
+  });
+
+  // Layers
+  const layerFrames = el("g");
+  const layerLifelines = el("g");
+  const layerActivations = el("g");
+  const layerMessages = el("g");
+  const layerHeaders = el("g");
+
+  // 6 Real Lifelines
+  const participants = [
+    { id: "user",  x: 155,  title: ["User"], sub: "(Student / Lecturer / Admin)", fill: "#F1F5F9", stroke: "#334155", actFill: "#E2E8F0", actStroke: "#64748B", isActor: true },
+    { id: "app",   x: 525,  title: ["SmartUMC Client"], sub: "(Flutter Android / Web)", fill: "#EFF6FF", stroke: "#2563EB", actFill: "#DBEAFE", actStroke: "#3B82F6" },
+    { id: "auth",  x: 915,  title: ["Firebase Auth"], sub: "(Identity & Custom Claims)", fill: "#ECFDF5", stroke: "#059669", actFill: "#D1FAE5", actStroke: "#10B981" },
+    { id: "api",   x: 1305, title: ["Trusted Node.js API"], sub: "(Render • 38 Endpoints)", fill: "#F5F3FF", stroke: "#6D28D9", actFill: "#EDE9FE", actStroke: "#8B5CF6" },
+    { id: "qr",    x: 1695, title: ["Dynamic QR & Geo Engine"], sub: "(60s HMAC + GPS / USAS)", fill: "#F0FDFA", stroke: "#0F766E", actFill: "#CCFBF1", actStroke: "#14B8A6" },
+    { id: "db",    x: 2075, title: ["Cloud Firestore"], sub: "(14 Collections + Rules)", fill: "#FFFBEB", stroke: "#D97706", actFill: "#FEF3C7", actStroke: "#F59E0B" },
+  ];
+
+  const P = {};
+  const headerTop = 104, headerH = 74;
+  const lifelineBottom = 1466;
+
+  participants.forEach((p) => {
+    P[p.id] = p;
+    // Vertical dashed lifeline
+    el("line", {
+      x1: p.x, y1: headerTop + headerH, x2: p.x, y2: lifelineBottom,
+      stroke: "#94A3B8", "stroke-width": 1.8, "stroke-dasharray": "7 6",
+    }, layerLifelines);
+
+    if (p.isActor) {
+      // Stick figure actor header
+      const cy = headerTop + 26;
+      el("circle", { cx: p.x, cy: cy - 12, r: 10, fill: "#FFFFFF", stroke: "#1E293B", "stroke-width": 2.2 }, layerHeaders);
+      el("line", { x1: p.x, y1: cy - 2, x2: p.x, y2: cy + 20, stroke: "#1E293B", "stroke-width": 2.2 }, layerHeaders);
+      el("line", { x1: p.x - 16, y1: cy + 6, x2: p.x + 16, y2: cy + 6, stroke: "#1E293B", "stroke-width": 2.2 }, layerHeaders);
+      el("line", { x1: p.x, y1: cy + 20, x2: p.x - 12, y2: cy + 36, stroke: "#1E293B", "stroke-width": 2.2 }, layerHeaders);
+      el("line", { x1: p.x, y1: cy + 20, x2: p.x + 12, y2: cy + 36, stroke: "#1E293B", "stroke-width": 2.2 }, layerHeaders);
+      textLines([p.title[0]], p.x, headerTop + 76, { size: 15, weight: 800, fill: "#0F172A" }, layerHeaders);
+      textLines([p.sub], p.x, headerTop + 94, { size: 11.5, weight: 600, fill: "#64748B" }, layerHeaders);
+    } else {
+      const w = 266;
+      el("rect", {
+        x: p.x - w / 2, y: headerTop, width: w, height: headerH, rx: 12,
+        fill: p.fill, stroke: p.stroke, "stroke-width": 2.2,
+      }, layerHeaders);
+      textLines(p.title, p.x, headerTop + 27, { size: 15.5, weight: 800, fill: "#0F172A" }, layerHeaders);
+      textLines([p.sub], p.x, headerTop + 52, { size: 12, weight: 600, fill: p.stroke }, layerHeaders);
+    }
+  });
+
+  // Activation Bar helper
+  function activation(pid, y1, y2) {
+    const p = P[pid];
+    el("rect", {
+      x: p.x - 8, y: y1, width: 16, height: y2 - y1, rx: 3,
+      fill: p.actFill, stroke: p.actStroke, "stroke-width": 1.6,
+    }, layerActivations);
+  }
+
+  // Combined Fragment (alt / opt) helper
+  function fragment(x, y, w, h, tag, cond, borderColor, bgFill, tagFill) {
+    el("rect", {
+      x, y, width: w, height: h, rx: 8,
+      fill: bgFill, stroke: borderColor, "stroke-width": 1.8, "stroke-dasharray": tag === "opt" ? "8 5" : "none",
+    }, layerFrames);
+    // Pentagon / pill tag top-left
+    const tw = 58;
+    el("path", {
+      d: `M ${x} ${y + 8} Q ${x} ${y} ${x + 8} ${y} L ${x + tw} ${y} L ${x + tw} ${y + 18} L ${x + tw - 10} ${y + 26} L ${x} ${y + 26} Z`,
+      fill: tagFill,
+    }, layerFrames);
+    textLines([tag], x + tw / 2 - 3, y + 13, { size: 12.5, weight: 800, fill: "#FFFFFF" }, layerFrames);
+    const condX = 176;
+    const condW = cond.length * 7.1 + 16;
+    el("rect", {
+      x: condX - 6, y: y + 3, width: condW, height: 22, rx: 4,
+      fill: "rgba(255,255,255,0.94)",
+    }, layerHeaders);
+    textLines([cond], condX, y + 14, { size: 13, weight: 700, fill: borderColor, anchor: "start" }, layerHeaders);
+  }
+
+  // Message Arrow helper
+  function msg(fromId, toId, y, label, opts = {}) {
+    const { isReturn = false, red = false } = opts;
+    const fromX = P[fromId].x;
+    const toX = P[toId].x;
+    const dir = toX > fromX ? 1 : -1;
+    const x1 = fromX + dir * 9;
+    const x2 = toX - dir * 10;
+    const color = red ? "#B91C1C" : (isReturn ? "#475569" : "#1E293B");
+    const marker = red ? (isReturn ? "ret-red" : "sync-red") : (isReturn ? "ret-dark" : "sync-dark");
+
+    const attrs = {
+      x1, y1: y, x2, y2: y,
+      stroke: color, "stroke-width": 1.9,
+      "marker-end": `url(#${marker})`,
+    };
+    if (isReturn) attrs["stroke-dasharray"] = "6 5";
+    el("line", attrs, layerMessages);
+
+    const mx = (x1 + x2) / 2;
+    const labelW = label.length * 6.9 + 16;
+    el("rect", {
+      x: mx - labelW / 2, y: y - 22, width: labelW, height: 18, rx: 4,
+      fill: "rgba(255,255,255,0.92)",
+    }, layerMessages);
+    textLines([label], mx, y - 13, {
+      size: 12.5, weight: isReturn ? 500 : 700, fill: color,
+    }, layerMessages);
+  }
+
+  // =========================================================================
+  // COMBINED FRAGMENTS (Background)
+  // =========================================================================
+  // alt: Login Success vs Login Failed
+  fragment(78, 372, 2096, 366, "alt", "[Authentication Successful — Active Trusted Role]", "#3730A3", "rgba(79, 70, 229, 0.025)", "#3730A3");
+  // Divider line for [else]
+  el("line", {
+    x1: 78, y1: 620, x2: 2174, y2: 620,
+    stroke: "#B91C1C", "stroke-width": 1.6, "stroke-dasharray": "6 4",
+  }, layerFrames);
+  el("rect", { x: 170, y: 626, width: 320, height: 22, rx: 4, fill: "rgba(255,255,255,0.95)" }, layerHeaders);
+  textLines(["[else: Invalid Credentials / Suspended Account]"], 176, 637, {
+    size: 12.5, weight: 700, fill: "#B91C1C", anchor: "start",
+  }, layerHeaders);
+
+  // opt 1: Student Dynamic QR Attendance
+  fragment(78, 756, 2096, 198, "opt", "[If Student — Scan Dynamic QR Attendance & Capture GPS]", "#1E4D8C", "rgba(37, 99, 235, 0.03)", "#1E4D8C");
+
+  // opt 2: Lecturer Live QR & USAS Grading
+  fragment(78, 968, 2096, 198, "opt", "[If Lecturer — Live 60s QR Session & USAS Mark Grading]", "#0F766E", "rgba(15, 118, 110, 0.03)", "#0F766E");
+
+  // opt 3: Admin / Super Admin Governance
+  fragment(78, 1180, 2096, 160, "opt", "[If Admin / Super Admin — Portal Management & Audit Logging]", "#B45309", "rgba(217, 119, 6, 0.03)", "#B45309");
+
+  // =========================================================================
+  // ACTIVATION BARS
+  // =========================================================================
+  activation("user", 224, 1444);
+  activation("app",  224, 1444);
+  activation("auth", 316, 424);
+  activation("auth", 468, 502);
+  activation("auth", 648, 672);
+  activation("auth", 1404, 1428);
+  activation("api",  446, 588);
+  activation("api",  684, 706);
+  activation("api",  814, 922);
+  activation("api",  1020, 1128);
+  activation("api",  1226, 1298);
+  activation("api",  1366, 1392);
+  activation("qr",   846, 900);
+  activation("qr",   1052, 1106);
+  activation("db",   514, 558);
+  activation("db",   872, 904);
+  activation("db",   1078, 1110);
+  activation("db",   1256, 1286);
+
+  // =========================================================================
+  // PHASE 1: LAUNCH & AUTHENTICATION
+  // =========================================================================
+  msg("user", "app",  236, "1. Launch Android App / Open smartumcportal.web.app");
+  msg("app",  "user", 272, "2. Display Splash & Role Sign-In Screen", { isReturn: true });
+  msg("user", "app",  308, "3. Enter Credentials (Matric No. / Staff ID + Password)");
+  msg("app",  "auth", 342, "4. signInWithEmailAndPassword(aliasEmail, password)");
+
+  // Inside [alt: Success]
+  msg("auth", "app",  418, "5. Return Firebase ID Token (JWT) + Custom Role Claims", { isReturn: true });
+  msg("app",  "api",  456, "6. Request Role Dashboard Data (HTTPS + Bearer JWT)");
+  msg("api",  "auth", 490, "7. verifyIdToken(jwt, checkRevoked = true)");
+  msg("api",  "db",   526, "8. Query Role-Authorized Collections (Admin SDK)");
+  msg("db",   "api",  556, "9. Return Profile, Timetable / Offerings / Portal Records", { isReturn: true });
+  msg("api",  "app",  584, "10. JSON Response (Role-Scoped Payload)", { isReturn: true });
+  msg("app",  "user", 604, "11. Render Role Dashboard (Student / Lecturer / Admin)", { isReturn: true });
+
+  // Inside [else: Failed]
+  msg("auth", "app",  666, "5a. Auth Rejected (Invalid Credentials / Suspended)", { isReturn: true, red: true });
+  msg("app",  "api",  696, "5b. recordAdminAuthEvent(login_failed) [Staff Portal]", { red: true });
+  msg("app",  "user", 724, "5c. Display Clear Sign-In Error Message", { isReturn: true, red: true });
+
+  // =========================================================================
+  // PHASE 2: ROLE-SPECIFIC CORE WORKFLOWS
+  // =========================================================================
+  // Student
+  msg("user", "app",  814, "12. Scan Lecturer QR Code (Camera + GPS Permission)");
+  msg("app",  "api",  844, "13. submitAttendanceScan(qrToken, gpsEvidence, JWT)");
+  msg("api",  "qr",   874, "14. Verify 60s HMAC Token, Replay & GPS Freshness / Mock Check");
+  msg("qr",   "db",   904, "15. Write attendanceRecords (Green / Yellow Indicator)");
+  msg("db",   "app",  936, "16. Attendance Recorded Dialog + Scan Timestamp", { isReturn: true });
+
+  // Lecturer
+  msg("user", "app",  1024, "17. Open QR Session / Enter Student Marks (0–100)");
+  msg("app",  "api",  1054, "18. getAttendanceQr() / upsertLecturerCourseResult(JWT)");
+  msg("api",  "qr",   1084, "19. Sign 60s Rotating QR / Compute USAS Pointer & Grade");
+  msg("qr",   "db",   1114, "20. Persist attendanceSessions / academicResults");
+  msg("db",   "app",  1146, "21. Display Live QR, GPS Map Links & Calculated GPA", { isReturn: true });
+
+  // Admin / Super Admin
+  msg("user", "app",  1234, "22. Manage Accounts, Courses, Bulletins, Quotes or Tickets");
+  msg("app",  "api",  1264, "23. Role-Guarded Admin Callable (Input Validation + JWT)");
+  msg("api",  "db",   1294, "24. Commit Domain Update + Append auditLogs Entry");
+  msg("db",   "app",  1324, "25. Return Confirmation & Refresh Dashboard", { isReturn: true });
+
+  // =========================================================================
+  // PHASE 3: SIGN OUT
+  // =========================================================================
+  msg("user", "app",  1374, "26. Click Sign Out (Confirmation Dialog)");
+  msg("app",  "api",  1402, "27. recordAdminAuthEvent(sign_out) & Detach Live Listeners");
+  msg("app",  "auth", 1430, "28. FirebaseAuth.signOut() & Clear Session Token");
+  msg("app",  "user", 1456, "29. Redirect to Sign-In Screen", { isReturn: true });
+
+  // =========================================================================
+  // LEGEND BAR
+  // =========================================================================
+  const ly = 1492;
+  el("rect", {
+    x: 78, y: ly, width: 2096, height: 60, rx: 10,
+    fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": 1.5,
+  });
+  textLines(["UML 2.5 SEQUENCE LEGEND:"], 104, ly + 30, {
+    size: 13, weight: 800, fill: "#0F294A", anchor: "start", letterSpacing: 0.6,
+  });
+
+  // Sync Call
+  el("line", { x1: 350, y1: ly + 30, x2: 425, y2: ly + 30, stroke: "#1E293B", "stroke-width": 2, "marker-end": "url(#sync-dark)" });
+  textLines(["Synchronous Call / Request"], 438, ly + 30, { size: 13, weight: 600, fill: "#334155", anchor: "start" });
+
+  // Return
+  el("line", { x1: 685, y1: ly + 30, x2: 760, y2: ly + 30, stroke: "#475569", "stroke-width": 2, "stroke-dasharray": "6 4", "marker-end": "url(#ret-dark)" });
+  textLines(["Return / Response"], 773, ly + 30, { size: 13, weight: 600, fill: "#334155", anchor: "start" });
+
+  // Activation
+  el("rect", { x: 960, y: ly + 17, width: 16, height: 26, rx: 3, fill: "#DBEAFE", stroke: "#3B82F6", "stroke-width": 1.6 });
+  textLines(["Activation / Processing Bar"], 990, ly + 30, { size: 13, weight: 600, fill: "#334155", anchor: "start" });
+
+  // alt / opt
+  el("rect", { x: 1235, y: ly + 18, width: 38, height: 24, rx: 5, fill: "#3730A3" });
+  textLines(["alt"], 1254, ly + 30, { size: 12, weight: 800, fill: "#FFFFFF" });
+  textLines(["Alternative Branch (Success / Else)"], 1285, ly + 30, { size: 13, weight: 600, fill: "#334155", anchor: "start" });
+
+  el("rect", { x: 1585, y: ly + 18, width: 38, height: 24, rx: 5, fill: "#0F766E" });
+  textLines(["opt"], 1604, ly + 30, { size: 12, weight: 800, fill: "#FFFFFF" });
+  textLines(["Role-Specific Optional Workflow"], 1635, ly + 30, { size: 13, weight: 600, fill: "#334155", anchor: "start" });
+})();
+</script>
+</body>
+</html>
