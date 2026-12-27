@@ -271,6 +271,13 @@ export const upsertBulletin = onCall(async (request) => {
     const attachmentRef = firestore.collection('bulletinAttachments').doc(ref.id);
     const existingData = existing?.exists ? existing.data() : null;
 
+    let logoDataUrl = (existingData?.logoDataUrl as string | null) ?? null;
+    if (input.removeLogo) {
+      logoDataUrl = null;
+    } else if (input.logoDataUrl) {
+      logoDataUrl = input.logoDataUrl;
+    }
+
     let attachmentName = (existingData?.attachmentName as string | null) ?? null;
     let attachmentType = (existingData?.attachmentType as string | null) ?? null;
     let attachmentMimeType = (existingData?.attachmentMimeType as string | null) ?? null;
@@ -326,6 +333,7 @@ export const upsertBulletin = onCall(async (request) => {
         eventTime: input.eventTime,
         eventVenue: input.eventVenue,
         eventDeadline: input.eventDeadline,
+        logoDataUrl,
         attachmentName,
         attachmentType,
         attachmentMimeType,

@@ -21,6 +21,7 @@ class StudentBulletin {
     this.eventTime,
     this.eventVenue,
     this.eventDeadline,
+    this.logoDataUrl,
     this.attachmentName,
     this.attachmentType,
     this.attachmentMimeType,
@@ -39,6 +40,7 @@ class StudentBulletin {
   final String? eventTime;
   final String? eventVenue;
   final String? eventDeadline;
+  final String? logoDataUrl;
   final String? attachmentName;
   final String? attachmentType;
   final String? attachmentMimeType;
@@ -77,6 +79,7 @@ class StudentBulletin {
       eventTime: _cleanString(data['eventTime']),
       eventVenue: _cleanString(data['eventVenue']),
       eventDeadline: _cleanString(data['eventDeadline']),
+      logoDataUrl: _cleanString(data['logoDataUrl']),
       attachmentName: _cleanString(data['attachmentName']),
       attachmentType: _cleanString(data['attachmentType']),
       attachmentMimeType: _cleanString(data['attachmentMimeType']),
@@ -279,6 +282,8 @@ class StudentProfileDetails {
     this.sponsor,
     this.guardianName,
     this.guardianPhone,
+    this.guardian2Name,
+    this.guardian2Phone,
     this.avatarDataUrl,
   });
 
@@ -292,12 +297,18 @@ class StudentProfileDetails {
   final String? sponsor;
   final String? guardianName;
   final String? guardianPhone;
+  final String? guardian2Name;
+  final String? guardian2Phone;
   final String? avatarDataUrl;
 
   factory StudentProfileDetails.fromMap(Map<String, dynamic> data) {
     final guardianRaw = data['guardian'];
     final guardianMap = guardianRaw is Map
         ? Map<String, dynamic>.from(guardianRaw)
+        : null;
+    final guardian2Raw = data['guardian2'];
+    final guardian2Map = guardian2Raw is Map
+        ? Map<String, dynamic>.from(guardian2Raw)
         : null;
     return StudentProfileDetails(
       displayName: _cleanString(data['displayName']),
@@ -316,6 +327,12 @@ class StudentProfileDetails {
       guardianPhone:
           _cleanString(data['guardianPhone']) ??
           _cleanString(guardianMap?['phone']),
+      guardian2Name:
+          _cleanString(data['guardian2Name']) ??
+          _cleanString(guardian2Map?['name']),
+      guardian2Phone:
+          _cleanString(data['guardian2Phone']) ??
+          _cleanString(guardian2Map?['phone']),
       avatarDataUrl: _cleanString(data['avatarDataUrl']),
     );
   }

@@ -29,6 +29,7 @@ class AdminUserRecord {
     this.currentSemesterId,
     this.sponsor,
     this.guardian,
+    this.guardian2,
     this.avatarDataUrl,
     this.department,
     this.employmentStatus,
@@ -51,6 +52,7 @@ class AdminUserRecord {
   final String? currentSemesterId;
   final String? sponsor;
   final Map<String, dynamic>? guardian;
+  final Map<String, dynamic>? guardian2;
   final String? avatarDataUrl;
   final String? department;
   final String? employmentStatus;
@@ -59,6 +61,7 @@ class AdminUserRecord {
 
   factory AdminUserRecord.fromMap(Map<String, dynamic> map) {
     final guardianRaw = map['guardian'];
+    final guardian2Raw = map['guardian2'];
     return AdminUserRecord(
       uid: (map['uid'] as String?) ?? '',
       role: (map['role'] as String?) ?? 'student',
@@ -76,6 +79,9 @@ class AdminUserRecord {
       sponsor: map['sponsor'] as String?,
       guardian: guardianRaw is Map
           ? Map<String, dynamic>.from(guardianRaw)
+          : null,
+      guardian2: guardian2Raw is Map
+          ? Map<String, dynamic>.from(guardian2Raw)
           : null,
       avatarDataUrl: map['avatarDataUrl'] as String?,
       department: map['department'] as String?,

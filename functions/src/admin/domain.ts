@@ -222,6 +222,7 @@ export function validateCreateStudentInput(raw: unknown) {
     currentSemesterId: optionalText(data.currentSemesterId, 64),
     sponsor: optionalText(data.sponsor, 160),
     guardian: parseGuardian(data.guardian),
+    guardian2: parseGuardian(data.guardian2),
     avatarDataUrl: parseAvatarDataUrl(data.avatarDataUrl),
   };
 }
@@ -246,6 +247,7 @@ export function validateUpdateStudentProfileInput(raw: unknown) {
   }
   if (data.sponsor !== undefined) fields.sponsor = optionalText(data.sponsor, 160);
   if (data.guardian !== undefined) fields.guardian = parseGuardian(data.guardian);
+  if (data.guardian2 !== undefined) fields.guardian2 = parseGuardian(data.guardian2);
   if (data.avatarDataUrl !== undefined) {
     fields.avatarDataUrl = parseAvatarDataUrl(data.avatarDataUrl);
   }
@@ -433,6 +435,8 @@ export function validateBulletinInput(raw: unknown) {
     eventTime: optionalText(data.eventTime, 80),
     eventVenue: optionalText(data.eventVenue, 160),
     eventDeadline: optionalText(data.eventDeadline, 80),
+    logoDataUrl: parseAvatarDataUrl(data.logoDataUrl),
+    removeLogo: data.removeLogo === true,
     attachment: parseBulletinAttachment(data.attachment),
     removeAttachment: data.removeAttachment === true,
   };

@@ -1668,6 +1668,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     PickedWebFile? pickedFile;
     var removeExistingAttachment = false;
     String? pickError;
+    String? logoDataUrl = existing?['logoDataUrl'] as String?;
+    var logoChanged = false;
+    var removeExistingLogo = false;
 
     final ok = await showAdminFormModal<bool>(
       context: context,
@@ -1769,6 +1772,84 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                       ],
                       onChanged: (v) => setLocal(() => status = v ?? status),
                     ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                AdminFormSection(
+                  title: 'Club / Organization Logo (Optional)',
+                  subtitle:
+                      'Upload a custom logo to replace the default icon. Leave empty to keep the default icon.',
+                  icon: LucideIcons.image,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: kPortalInputBorder),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: (() {
+                          final bytes = decodeBase64OrDataUrl(logoDataUrl);
+                          if (bytes != null) {
+                            return Image.memory(
+                              bytes,
+                              fit: BoxFit.cover,
+                              width: 44,
+                              height: 44,
+                            );
+                          }
+                          return Icon(
+                            category == 'club'
+                                ? LucideIcons.users
+                                : LucideIcons.graduationCap,
+                            size: 20,
+                            color: kPortalPrimaryBlue,
+                          );
+                        })(),
+                      ),
+                      const SizedBox(width: 14),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await pickWebAvatarDataUrl();
+                          if (picked != null) {
+                            setLocal(() {
+                              logoDataUrl = picked;
+                              logoChanged = true;
+                              removeExistingLogo = false;
+                            });
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: kPortalPrimaryBlue,
+                          side: const BorderSide(color: Color(0xFFBFDBFE)),
+                          backgroundColor: const Color(0xFFEFF6FF),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        icon: const Icon(LucideIcons.upload, size: 15),
+                        label: Text(
+                          logoDataUrl != null ? 'Change Logo' : 'Upload Logo',
+                        ),
+                      ),
+                      if (logoDataUrl != null) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => setLocal(() {
+                            logoDataUrl = null;
+                            logoChanged = true;
+                            removeExistingLogo = true;
+                          }),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFDC2626),
+                          ),
+                          child: const Text('Use Default Icon'),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -1987,6 +2068,8 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           'eventVenue': eventVenueCtrl.text.trim(),
         if (eventDeadlineCtrl.text.trim().isNotEmpty)
           'eventDeadline': eventDeadlineCtrl.text.trim(),
+        if (logoChanged && logoDataUrl != null) 'logoDataUrl': logoDataUrl,
+        if (removeExistingLogo) 'removeLogo': true,
         if (attachmentPayload != null) 'attachment': attachmentPayload,
         if (removeExistingAttachment && attachmentPayload == null)
           'removeAttachment': true,

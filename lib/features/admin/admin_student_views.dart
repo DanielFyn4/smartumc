@@ -173,6 +173,10 @@ class _AdminAddStudentViewState extends State<AdminAddStudentView> {
   final _guardianRelCtrl = TextEditingController();
   final _guardianPhoneCtrl = TextEditingController();
   final _guardianEmailCtrl = TextEditingController();
+  final _guardian2NameCtrl = TextEditingController();
+  final _guardian2RelCtrl = TextEditingController();
+  final _guardian2PhoneCtrl = TextEditingController();
+  final _guardian2EmailCtrl = TextEditingController();
 
   String _programme = 'Diploma in Information Technology';
   String _academicStatus = 'enrolled';
@@ -203,6 +207,10 @@ class _AdminAddStudentViewState extends State<AdminAddStudentView> {
     _guardianRelCtrl.dispose();
     _guardianPhoneCtrl.dispose();
     _guardianEmailCtrl.dispose();
+    _guardian2NameCtrl.dispose();
+    _guardian2RelCtrl.dispose();
+    _guardian2PhoneCtrl.dispose();
+    _guardian2EmailCtrl.dispose();
     super.dispose();
   }
 
@@ -238,6 +246,12 @@ class _AdminAddStudentViewState extends State<AdminAddStudentView> {
           'relationship': _guardianRelCtrl.text.trim(),
           'phone': _guardianPhoneCtrl.text.trim(),
           'email': _guardianEmailCtrl.text.trim(),
+        },
+        'guardian2': {
+          'name': _guardian2NameCtrl.text.trim(),
+          'relationship': _guardian2RelCtrl.text.trim(),
+          'phone': _guardian2PhoneCtrl.text.trim(),
+          'email': _guardian2EmailCtrl.text.trim(),
         },
       });
       if (!mounted) return;
@@ -526,30 +540,74 @@ class _AdminAddStudentViewState extends State<AdminAddStudentView> {
                           color: AppColors.ink,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Guardian 1',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slate,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       AdminModalRow(
                         left: _field(
                           controller: _guardianNameCtrl,
-                          label: 'Guardian Name',
-                          hint: 'e.g. Nadia Sofea',
+                          label: 'Guardian 1 Name',
+                          hint: 'e.g. Ahmad bin Ismail',
                         ),
                         right: _field(
                           controller: _guardianRelCtrl,
                           label: 'Relationship',
-                          hint: 'e.g. Mother / Father',
+                          hint: 'e.g. Father',
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       AdminModalRow(
                         left: _field(
                           controller: _guardianPhoneCtrl,
-                          label: 'Guardian Phone',
+                          label: 'Guardian 1 Phone',
                           hint: 'e.g. +60 12-000 1005',
                         ),
                         right: _field(
                           controller: _guardianEmailCtrl,
-                          label: 'Guardian Email',
-                          hint: 'e.g. guardian@example.com',
+                          label: 'Guardian 1 Email',
+                          hint: 'e.g. guardian1@example.com',
+                        ),
+                      ),
+                      const Divider(height: 28, color: kPortalBorder),
+                      const Text(
+                        'Guardian 2',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slate,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      AdminModalRow(
+                        left: _field(
+                          controller: _guardian2NameCtrl,
+                          label: 'Guardian 2 Name',
+                          hint: 'e.g. Nadia Sofea',
+                        ),
+                        right: _field(
+                          controller: _guardian2RelCtrl,
+                          label: 'Relationship',
+                          hint: 'e.g. Mother',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      AdminModalRow(
+                        left: _field(
+                          controller: _guardian2PhoneCtrl,
+                          label: 'Guardian 2 Phone',
+                          hint: 'e.g. +60 13-000 2005',
+                        ),
+                        right: _field(
+                          controller: _guardian2EmailCtrl,
+                          label: 'Guardian 2 Email',
+                          hint: 'e.g. guardian2@example.com',
                         ),
                       ),
                     ],
@@ -793,6 +851,18 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
     final phoneCtrl = TextEditingController(text: student.phone ?? '');
     final emailCtrl = TextEditingController(text: student.contactEmail ?? '');
     final sponsorCtrl = TextEditingController(text: student.sponsor ?? '');
+    final g1NameCtrl = TextEditingController(
+      text: (student.guardian?['name'] as String?) ?? '',
+    );
+    final g1PhoneCtrl = TextEditingController(
+      text: (student.guardian?['phone'] as String?) ?? '',
+    );
+    final g2NameCtrl = TextEditingController(
+      text: (student.guardian2?['name'] as String?) ?? '',
+    );
+    final g2PhoneCtrl = TextEditingController(
+      text: (student.guardian2?['phone'] as String?) ?? '',
+    );
     var avatarDataUrl = student.avatarDataUrl;
     var avatarChanged = false;
 
@@ -868,6 +938,40 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              AdminModalRow(
+                left: AdminLabeledField(
+                  label: 'Guardian 1 Name',
+                  child: TextField(
+                    controller: g1NameCtrl,
+                    decoration: adminInputDecoration(hintText: 'Father / Guardian 1'),
+                  ),
+                ),
+                right: AdminLabeledField(
+                  label: 'Guardian 1 Phone',
+                  child: TextField(
+                    controller: g1PhoneCtrl,
+                    decoration: adminInputDecoration(hintText: '+60 12-000 0000'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              AdminModalRow(
+                left: AdminLabeledField(
+                  label: 'Guardian 2 Name',
+                  child: TextField(
+                    controller: g2NameCtrl,
+                    decoration: adminInputDecoration(hintText: 'Mother / Guardian 2'),
+                  ),
+                ),
+                right: AdminLabeledField(
+                  label: 'Guardian 2 Phone',
+                  child: TextField(
+                    controller: g2PhoneCtrl,
+                    decoration: adminInputDecoration(hintText: '+60 13-000 0000'),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -881,6 +985,16 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
         'contactEmail': emailCtrl.text.trim(),
         'phone': phoneCtrl.text.trim(),
         'sponsor': sponsorCtrl.text.trim(),
+        'guardian': {
+          ...?student.guardian,
+          'name': g1NameCtrl.text.trim(),
+          'phone': g1PhoneCtrl.text.trim(),
+        },
+        'guardian2': {
+          ...?student.guardian2,
+          'name': g2NameCtrl.text.trim(),
+          'phone': g2PhoneCtrl.text.trim(),
+        },
         if (avatarChanged) 'avatarDataUrl': avatarDataUrl,
       });
       await _load();
@@ -889,6 +1003,10 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
     phoneCtrl.dispose();
     emailCtrl.dispose();
     sponsorCtrl.dispose();
+    g1NameCtrl.dispose();
+    g1PhoneCtrl.dispose();
+    g2NameCtrl.dispose();
+    g2PhoneCtrl.dispose();
   }
 
   @override
@@ -907,6 +1025,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
 
     final student = _detail!.student;
     final guardian = student.guardian;
+    final guardian2 = student.guardian2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1053,10 +1172,31 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 12),
-                    _kv('Guardian Name', (guardian?['name'] as String?) ?? 'Not provided'),
+                    const Text(
+                      'Guardian 1',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slate,
+                      ),
+                    ),
+                    _kv('Name', (guardian?['name'] as String?) ?? 'Not provided'),
                     _kv('Relationship', (guardian?['relationship'] as String?) ?? 'Not provided'),
-                    _kv('Guardian Phone', (guardian?['phone'] as String?) ?? 'Not provided'),
-                    _kv('Guardian Email', (guardian?['email'] as String?) ?? 'Not provided'),
+                    _kv('Phone', (guardian?['phone'] as String?) ?? 'Not provided'),
+                    _kv('Email', (guardian?['email'] as String?) ?? 'Not provided'),
+                    const Divider(height: 22, color: kPortalBorder),
+                    const Text(
+                      'Guardian 2',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slate,
+                      ),
+                    ),
+                    _kv('Name', (guardian2?['name'] as String?) ?? 'Not provided'),
+                    _kv('Relationship', (guardian2?['relationship'] as String?) ?? 'Not provided'),
+                    _kv('Phone', (guardian2?['phone'] as String?) ?? 'Not provided'),
+                    _kv('Email', (guardian2?['email'] as String?) ?? 'Not provided'),
                   ],
                 ),
               ),

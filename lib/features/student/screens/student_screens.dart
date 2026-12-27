@@ -163,10 +163,20 @@ class StudentProfileScreen extends StatelessWidget {
     final icNumber = details?.icNumber ?? 'Not provided';
     final programme = details?.programme ?? 'Not available';
     final sponsor = details?.sponsor ?? 'Not provided';
+    final hasGuardian2 =
+        details?.guardian2Name != null || details?.guardian2Phone != null;
     final guardianRows = <(String, String)>[
-      if (details?.guardianName != null) ('Name', details!.guardianName!),
-      if (details?.guardianPhone != null) ('Phone No', details!.guardianPhone!),
-      if (details?.guardianName == null && details?.guardianPhone == null)
+      if (details?.guardianName != null)
+        (hasGuardian2 ? 'Guardian 1' : 'Name', details!.guardianName!),
+      if (details?.guardianPhone != null)
+        (hasGuardian2 ? 'Phone No (1)' : 'Phone No', details!.guardianPhone!),
+      if (details?.guardian2Name != null)
+        ('Guardian 2', details!.guardian2Name!),
+      if (details?.guardian2Phone != null)
+        ('Phone No (2)', details!.guardian2Phone!),
+      if (details?.guardianName == null &&
+          details?.guardianPhone == null &&
+          !hasGuardian2)
         ('Information', 'Not provided'),
     ];
 
@@ -551,6 +561,8 @@ class _BulletinCard extends StatelessWidget {
         (LucideIcons.hourglass, 'Deadline', bulletin.eventDeadline!),
     ];
 
+    final logoBytes = decodeBase64OrDataUrl(bulletin.logoDataUrl);
+
     return ShadCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       radius: BorderRadius.circular(20),
@@ -573,14 +585,31 @@ class _BulletinCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: bare thin org icon + plain bold organizer label + publish date
+          // Header: custom club/org logo (or bare default icon) + bold author + date
           Row(
             children: [
-              Icon(
-                isClub ? LucideIcons.users : LucideIcons.graduationCap,
-                color: accent,
-                size: 22,
-              ),
+              if (logoBytes != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.memory(
+                    logoBytes,
+                    key: ValueKey('bulletin-logo-${bulletin.id}'),
+                    width: 32,
+                    height: 32,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Icon(
+                      isClub ? LucideIcons.users : LucideIcons.graduationCap,
+                      color: accent,
+                      size: 22,
+                    ),
+                  ),
+                )
+              else
+                Icon(
+                  isClub ? LucideIcons.users : LucideIcons.graduationCap,
+                  color: accent,
+                  size: 22,
+                ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
