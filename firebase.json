@@ -38,6 +38,7 @@
     "rules": "firestore.rules"
   },
   "hosting": {
+    "site": "smartumcportal",
     "public": "build/web",
     "ignore": [
       "firebase.json",
