@@ -468,7 +468,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: WebPortalLoginScreen(authService: authService),
+        home: WebPortalLoginScreen(
+          authService: authService,
+          enableAmbientAnimation: false,
+        ),
       ),
     );
 
@@ -505,6 +508,7 @@ void main() {
         home: WebPortalLoginScreen(
           authService: authService,
           captchaClient: stubCaptcha,
+          enableAmbientAnimation: false,
         ),
       ),
     );

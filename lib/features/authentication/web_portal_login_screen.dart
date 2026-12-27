@@ -79,12 +79,14 @@ class WebPortalLoginScreen extends StatefulWidget {
   const WebPortalLoginScreen({
     required this.authService,
     this.captchaClient,
+    this.enableAmbientAnimation = true,
     this.message,
     super.key,
   });
 
   final AuthService authService;
   final StaffLoginCaptchaClient? captchaClient;
+  final bool enableAmbientAnimation;
   final String? message;
 
   @override
@@ -319,6 +321,7 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
   Widget _buildBrandPanel({required bool compact}) {
     return _InteractiveBrandBackdrop(
       compact: compact,
+      enableAmbientAnimation: widget.enableAmbientAnimation,
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 24 : 48,
@@ -941,10 +944,12 @@ class _PortalHighlightCard extends StatelessWidget {
 class _InteractiveBrandBackdrop extends StatefulWidget {
   const _InteractiveBrandBackdrop({
     required this.compact,
+    required this.enableAmbientAnimation,
     required this.child,
   });
 
   final bool compact;
+  final bool enableAmbientAnimation;
   final Widget child;
 
   @override
@@ -962,24 +967,9 @@ class _InteractiveBrandBackdropState extends State<_InteractiveBrandBackdrop>
     super.initState();
     _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 12),
+      duration: const Duration(seconds: 7),
     );
-    // Run continuous ambient float in live app; keep static in widget tests
-    // so pumpAndSettle() completes deterministically.
-    if (WidgetsBinding.instance is WidgetsFlutterBinding) {
-      _floatController.repeat();
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion && _floatController.isAnimating) {
-      _floatController.stop();
-    } else if (!reduceMotion &&
-        !_floatController.isAnimating &&
-        WidgetsBinding.instance is WidgetsFlutterBinding) {
+    if (widget.enableAmbientAnimation) {
       _floatController.repeat();
     }
   }
@@ -993,137 +983,151 @@ class _InteractiveBrandBackdropState extends State<_InteractiveBrandBackdrop>
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onHover: (event) => _pointerNotifier.value = event.localPosition,
-      onExit: (_) => _pointerNotifier.value = null,
-      child: ClipRect(
-        child: Container(
-          width: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF2B75E8),
-                Color(0xFF1E54B7),
-                Color(0xFF153A8A),
-              ],
-              stops: [0.0, 0.55, 1.0],
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerHover: (event) => _pointerNotifier.value = event.localPosition,
+      onPointerMove: (event) => _pointerNotifier.value = event.localPosition,
+      child: MouseRegion(
+        onHover: (event) => _pointerNotifier.value = event.localPosition,
+        onExit: (_) => _pointerNotifier.value = null,
+        child: ClipRect(
+          child: Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF2B75E8),
+                  Color(0xFF1E54B7),
+                  Color(0xFF153A8A),
+                ],
+                stops: [0.0, 0.55, 1.0],
+              ),
             ),
-          ),
-          child: Stack(
-            children: [
-              // 60fps cursor-glowing grid (only repaints this CustomPaint on hover)
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _LoginGridPainter(pointer: _pointerNotifier),
+            child: Stack(
+              children: [
+                // 60fps cursor-glowing grid (only repaints this CustomPaint on hover)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _LoginGridPainter(pointer: _pointerNotifier),
+                    ),
                   ),
                 ),
-              ),
-              // Floating geometric glass shapes with organic phase-shifted drift
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([
-                      _floatController,
-                      _pointerNotifier,
-                    ]),
-                    builder: (context, _) {
-                      final t = _floatController.value * 2 * math.pi;
-                      final ptr = _pointerNotifier.value;
-                      final px = ptr == null
-                          ? 0.0
-                          : ((ptr.dx - 300) / 300).clamp(-1.0, 1.0);
-                      final py = ptr == null
-                          ? 0.0
-                          : ((ptr.dy - 400) / 400).clamp(-1.0, 1.0);
+                // Floating geometric glass shapes with organic phase-shifted drift
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _floatController,
+                        _pointerNotifier,
+                      ]),
+                      builder: (context, _) {
+                        final t = _floatController.value * 2 * math.pi;
+                        final ptr = _pointerNotifier.value;
+                        final px = ptr == null
+                            ? 0.0
+                            : ((ptr.dx - 300) / 300).clamp(-1.0, 1.0);
+                        final py = ptr == null
+                            ? 0.0
+                            : ((ptr.dy - 400) / 400).clamp(-1.0, 1.0);
 
-                      return Stack(
-                        children: [
-                          // Top-right floating orb
-                          Positioned(
-                            top: -80 + math.sin(t) * 14 + py * -10,
-                            right: -70 + math.cos(t * 0.5) * 10 + px * -10,
-                            child: Container(
-                              width: 280,
-                              height: 280,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.white.withValues(alpha: 0.065),
-                                border: Border.all(
-                                  color: AppColors.white.withValues(alpha: 0.12),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Mid-right floating tilted glass card
-                          Positioned(
-                            right: -28 + math.sin(t + 1.8) * 12 + px * 12,
-                            bottom: (widget.compact ? 20 : 185) +
-                                math.cos(t + 1.1) * 16 +
-                                py * 12,
-                            child: Transform.rotate(
-                              angle: -0.22 + math.sin(t + 0.6) * 0.045,
+                        return Stack(
+                          children: [
+                            // Top-right floating orb
+                            Positioned(
+                              top: -75 + math.sin(t) * 26 + py * -16,
+                              right: -65 + math.cos(t) * 20 + px * -16,
                               child: Container(
-                                width: 220,
-                                height: 170,
+                                width: 280,
+                                height: 280,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(28),
-                                  color: AppColors.white.withValues(alpha: 0.06),
-                                  border: Border.all(
-                                    color:
-                                        AppColors.white.withValues(alpha: 0.12),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Bottom-left floating orb
-                          Positioned(
-                            left: -60 + math.cos(t + 2.4) * 12 + px * -8,
-                            bottom: -65 + math.sin(t + 2.4) * 14 + py * -8,
-                            child: Container(
-                              width: 210,
-                              height: 210,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.white.withValues(alpha: 0.06),
-                                border: Border.all(
-                                  color: AppColors.white.withValues(alpha: 0.10),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Subtle upper-left floating glass diamond accent
-                          Positioned(
-                            left: 24 + math.sin(t + 3.6) * 9 + px * 6,
-                            top: 150 + math.cos(t + 3.1) * 11 + py * 6,
-                            child: Transform.rotate(
-                              angle: 0.45 + math.cos(t) * 0.06,
-                              child: Container(
-                                width: 72,
-                                height: 72,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(18),
+                                  shape: BoxShape.circle,
                                   color:
-                                      AppColors.white.withValues(alpha: 0.045),
+                                      AppColors.white.withValues(alpha: 0.08),
                                   border: Border.all(
                                     color:
-                                        AppColors.white.withValues(alpha: 0.10),
+                                        AppColors.white.withValues(alpha: 0.18),
+                                    width: 1.2,
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      );
-                    },
+                            // Mid-right floating tilted glass card
+                            Positioned(
+                              right: -24 + math.sin(t + 1.8) * 24 + px * 18,
+                              bottom: (widget.compact ? 20 : 185) +
+                                  math.cos(t + 1.1) * 28 +
+                                  py * 18,
+                              child: Transform.rotate(
+                                angle: -0.22 + math.sin(t + 0.6) * 0.09,
+                                child: Container(
+                                  width: 220,
+                                  height: 170,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(28),
+                                    color: AppColors.white
+                                        .withValues(alpha: 0.075),
+                                    border: Border.all(
+                                      color: AppColors.white
+                                          .withValues(alpha: 0.18),
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Bottom-left floating orb
+                            Positioned(
+                              left: -55 + math.cos(t + 2.4) * 22 + px * -14,
+                              bottom: -60 + math.sin(t + 2.4) * 26 + py * -14,
+                              child: Container(
+                                width: 210,
+                                height: 210,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color:
+                                      AppColors.white.withValues(alpha: 0.075),
+                                  border: Border.all(
+                                    color:
+                                        AppColors.white.withValues(alpha: 0.16),
+                                    width: 1.2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Upper-left floating glass diamond accent
+                            Positioned(
+                              left: 36 + math.sin(t + 3.6) * 18 + px * 12,
+                              top: 145 + math.cos(t + 3.1) * 22 + py * 12,
+                              child: Transform.rotate(
+                                angle: 0.45 + math.cos(t) * 0.12,
+                                child: Container(
+                                  width: 78,
+                                  height: 78,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(18),
+                                    color: AppColors.white
+                                        .withValues(alpha: 0.065),
+                                    border: Border.all(
+                                      color: AppColors.white
+                                          .withValues(alpha: 0.16),
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-              widget.child,
-            ],
+                widget.child,
+              ],
+            ),
           ),
         ),
       ),
@@ -1142,7 +1146,7 @@ class _LoginGridPainter extends CustomPainter {
 
     // 1. Base subtle grid
     final basePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.055)
+      ..color = Colors.white.withValues(alpha: 0.06)
       ..strokeWidth = 1;
     for (double x = 0; x <= size.width; x += step) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), basePaint);
@@ -1155,31 +1159,31 @@ class _LoginGridPainter extends CustomPainter {
     final pos = pointer.value;
     if (pos == null) return;
 
-    const glowRadius = 220.0;
+    const glowRadius = 260.0;
     final rect = Rect.fromCircle(center: pos, radius: glowRadius);
 
     // Soft ambient radial light bloom
     final haloPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFF7DD3FC).withValues(alpha: 0.18),
-          const Color(0xFF38BDF8).withValues(alpha: 0.06),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.28),
+          const Color(0xFF38BDF8).withValues(alpha: 0.10),
           Colors.transparent,
         ],
-        stops: const [0.0, 0.48, 1.0],
+        stops: const [0.0, 0.45, 1.0],
       ).createShader(rect);
     canvas.drawCircle(pos, glowRadius, haloPaint);
 
     // Glowing grid lines masked to cursor spotlight
     final glowLinePaint = Paint()
-      ..strokeWidth = 1.25
+      ..strokeWidth = 1.8
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFFBAE6FD).withValues(alpha: 0.55),
-          const Color(0xFF7DD3FC).withValues(alpha: 0.22),
+          const Color(0xFFE0F2FE).withValues(alpha: 0.85),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.36),
           Colors.transparent,
         ],
-        stops: const [0.0, 0.52, 1.0],
+        stops: const [0.0, 0.50, 1.0],
       ).createShader(rect);
 
     final minX = math.max(0.0, ((pos.dx - glowRadius) / step).floor() * step);
@@ -1203,10 +1207,10 @@ class _LoginGridPainter extends CustomPainter {
         final dist = (Offset(x, y) - pos).distance;
         if (dist <= glowRadius * 0.85) {
           final intensity = 1.0 - (dist / (glowRadius * 0.85));
-          dotPaint.color = const Color(0xFFE0F2FE).withValues(
-            alpha: (intensity * intensity * 0.72).clamp(0.0, 0.72),
+          dotPaint.color = const Color(0xFFFFFFFF).withValues(
+            alpha: (intensity * intensity * 0.92).clamp(0.0, 0.92),
           );
-          canvas.drawCircle(Offset(x, y), 1.6 + intensity * 1.1, dotPaint);
+          canvas.drawCircle(Offset(x, y), 2.0 + intensity * 1.6, dotPaint);
         }
       }
     }
