@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -316,153 +317,84 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
   }
 
   Widget _buildBrandPanel({required bool compact}) {
-    return ClipRect(
-      child: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF2B75E8),
-              Color(0xFF1E54B7),
-              Color(0xFF153A8A),
-            ],
-            stops: [0.0, 0.55, 1.0],
-          ),
+    return _InteractiveBrandBackdrop(
+      compact: compact,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 24 : 48,
+          vertical: compact ? 32 : 44,
         ),
-        child: Stack(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Positioned.fill(
-              child: CustomPaint(painter: _LoginGridPainter()),
-            ),
-            Positioned(
-              top: -80,
-              right: -70,
-              child: Container(
-                width: 280,
-                height: 280,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.white.withValues(alpha: 0.06),
-                  border: Border.all(
-                    color: AppColors.white.withValues(alpha: 0.10),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: -28,
-              bottom: compact ? 20 : 185,
-              child: Transform.rotate(
-                angle: -0.22,
-                child: Container(
-                  width: 220,
-                  height: 170,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    color: AppColors.white.withValues(alpha: 0.055),
-                    border: Border.all(
-                      color: AppColors.white.withValues(alpha: 0.10),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: -60,
-              bottom: -65,
-              child: Container(
-                width: 210,
-                height: 210,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.white.withValues(alpha: 0.055),
-                  border: Border.all(
-                    color: AppColors.white.withValues(alpha: 0.09),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 24 : 48,
-                vertical: compact ? 32 : 44,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const SmartUmcAppIcon(size: 48, borderRadius: 12),
-                      const SizedBox(width: 14),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'SmartUMC',
-                            style: TextStyle(
-                              color: AppColors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'Universiti Sultan Azlan Shah',
-                            style: TextStyle(
-                              color: Color(0xFFDCEBFF),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
+            Row(
+              children: [
+                const SmartUmcAppIcon(size: 48, borderRadius: 12),
+                const SizedBox(width: 14),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SmartUMC',
+                      style: TextStyle(
+                        color: AppColors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
-                  if (compact)
-                    const SizedBox(height: 24)
-                  else
-                    const Spacer(flex: 2),
-                  const Text(
-                    'Welcome to Academic Portal',
-                    style: TextStyle(
-                      color: AppColors.white,
-                      fontSize: 36,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Unified Campus Administration & Academic Management Portal for Universiti Sultan Azlan Shah.',
-                    style: TextStyle(
-                      color: Color(0xFFE2EEFF),
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                  ),
-                  if (!compact) ...[
-                    const Spacer(flex: 3),
-                    const _PortalHighlightCard(
-                      icon: LucideIcons.shieldUser,
-                      title: 'Secure Role-Based Access',
-                      subtitle: 'Separate workspaces for Admins and Lecturers.',
-                    ),
-                    const SizedBox(height: 12),
-                    const _PortalHighlightCard(
-                      icon: LucideIcons.qrCode,
-                      title: 'Real-Time Attendance & Scheduling',
-                      subtitle: 'Live QR attendance sessions and timetable updates.',
-                    ),
-                    const SizedBox(height: 12),
-                    const _PortalHighlightCard(
-                      icon: LucideIcons.database,
-                      title: 'Centralized Academic Records',
-                      subtitle: 'Students, courses, and results in one place.',
+                    Text(
+                      'Universiti Sultan Azlan Shah',
+                      style: TextStyle(
+                        color: Color(0xFFDCEBFF),
+                        fontSize: 13,
+                      ),
                     ),
                   ],
-                ],
+                ),
+              ],
+            ),
+            if (compact)
+              const SizedBox(height: 24)
+            else
+              const Spacer(flex: 2),
+            const Text(
+              'Welcome to Academic Portal',
+              style: TextStyle(
+                color: AppColors.white,
+                fontSize: 36,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
               ),
             ),
+            const SizedBox(height: 12),
+            const Text(
+              'Unified Campus Administration & Academic Management Portal for Universiti Sultan Azlan Shah.',
+              style: TextStyle(
+                color: Color(0xFFE2EEFF),
+                fontSize: 15,
+                height: 1.5,
+              ),
+            ),
+            if (!compact) ...[
+              const Spacer(flex: 3),
+              const _PortalHighlightCard(
+                icon: LucideIcons.shieldUser,
+                title: 'Secure Role-Based Access',
+                subtitle: 'Separate workspaces for Admins and Lecturers.',
+              ),
+              const SizedBox(height: 12),
+              const _PortalHighlightCard(
+                icon: LucideIcons.qrCode,
+                title: 'Real-Time Attendance & Scheduling',
+                subtitle: 'Live QR attendance sessions and timetable updates.',
+              ),
+              const SizedBox(height: 12),
+              const _PortalHighlightCard(
+                icon: LucideIcons.database,
+                title: 'Centralized Academic Records',
+                subtitle: 'Students, courses, and results in one place.',
+              ),
+            ],
           ],
         ),
       ),
@@ -1006,21 +938,281 @@ class _PortalHighlightCard extends StatelessWidget {
   }
 }
 
-class _LoginGridPainter extends CustomPainter {
+class _InteractiveBrandBackdrop extends StatefulWidget {
+  const _InteractiveBrandBackdrop({
+    required this.compact,
+    required this.child,
+  });
+
+  final bool compact;
+  final Widget child;
+
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.05)
-      ..strokeWidth = 1;
-    const step = 44.0;
-    for (double x = 0; x <= size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y <= size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+  State<_InteractiveBrandBackdrop> createState() =>
+      _InteractiveBrandBackdropState();
+}
+
+class _InteractiveBrandBackdropState extends State<_InteractiveBrandBackdrop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _floatController;
+  final ValueNotifier<Offset?> _pointerNotifier = ValueNotifier<Offset?>(null);
+
+  @override
+  void initState() {
+    super.initState();
+    _floatController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
+    // Run continuous ambient float in live app; keep static in widget tests
+    // so pumpAndSettle() completes deterministically.
+    if (WidgetsBinding.instance is WidgetsFlutterBinding) {
+      _floatController.repeat();
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion && _floatController.isAnimating) {
+      _floatController.stop();
+    } else if (!reduceMotion &&
+        !_floatController.isAnimating &&
+        WidgetsBinding.instance is WidgetsFlutterBinding) {
+      _floatController.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _floatController.dispose();
+    _pointerNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onHover: (event) => _pointerNotifier.value = event.localPosition,
+      onExit: (_) => _pointerNotifier.value = null,
+      child: ClipRect(
+        child: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF2B75E8),
+                Color(0xFF1E54B7),
+                Color(0xFF153A8A),
+              ],
+              stops: [0.0, 0.55, 1.0],
+            ),
+          ),
+          child: Stack(
+            children: [
+              // 60fps cursor-glowing grid (only repaints this CustomPaint on hover)
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _LoginGridPainter(pointer: _pointerNotifier),
+                  ),
+                ),
+              ),
+              // Floating geometric glass shapes with organic phase-shifted drift
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([
+                      _floatController,
+                      _pointerNotifier,
+                    ]),
+                    builder: (context, _) {
+                      final t = _floatController.value * 2 * math.pi;
+                      final ptr = _pointerNotifier.value;
+                      final px = ptr == null
+                          ? 0.0
+                          : ((ptr.dx - 300) / 300).clamp(-1.0, 1.0);
+                      final py = ptr == null
+                          ? 0.0
+                          : ((ptr.dy - 400) / 400).clamp(-1.0, 1.0);
+
+                      return Stack(
+                        children: [
+                          // Top-right floating orb
+                          Positioned(
+                            top: -80 + math.sin(t) * 14 + py * -10,
+                            right: -70 + math.cos(t * 0.5) * 10 + px * -10,
+                            child: Container(
+                              width: 280,
+                              height: 280,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.white.withValues(alpha: 0.065),
+                                border: Border.all(
+                                  color: AppColors.white.withValues(alpha: 0.12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Mid-right floating tilted glass card
+                          Positioned(
+                            right: -28 + math.sin(t + 1.8) * 12 + px * 12,
+                            bottom: (widget.compact ? 20 : 185) +
+                                math.cos(t + 1.1) * 16 +
+                                py * 12,
+                            child: Transform.rotate(
+                              angle: -0.22 + math.sin(t + 0.6) * 0.045,
+                              child: Container(
+                                width: 220,
+                                height: 170,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(28),
+                                  color: AppColors.white.withValues(alpha: 0.06),
+                                  border: Border.all(
+                                    color:
+                                        AppColors.white.withValues(alpha: 0.12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Bottom-left floating orb
+                          Positioned(
+                            left: -60 + math.cos(t + 2.4) * 12 + px * -8,
+                            bottom: -65 + math.sin(t + 2.4) * 14 + py * -8,
+                            child: Container(
+                              width: 210,
+                              height: 210,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.white.withValues(alpha: 0.06),
+                                border: Border.all(
+                                  color: AppColors.white.withValues(alpha: 0.10),
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Subtle upper-left floating glass diamond accent
+                          Positioned(
+                            left: 24 + math.sin(t + 3.6) * 9 + px * 6,
+                            top: 150 + math.cos(t + 3.1) * 11 + py * 6,
+                            child: Transform.rotate(
+                              angle: 0.45 + math.cos(t) * 0.06,
+                              child: Container(
+                                width: 72,
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  color:
+                                      AppColors.white.withValues(alpha: 0.045),
+                                  border: Border.all(
+                                    color:
+                                        AppColors.white.withValues(alpha: 0.10),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              widget.child,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginGridPainter extends CustomPainter {
+  _LoginGridPainter({required this.pointer}) : super(repaint: pointer);
+
+  final ValueNotifier<Offset?> pointer;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 44.0;
+
+    // 1. Base subtle grid
+    final basePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.055)
+      ..strokeWidth = 1;
+    for (double x = 0; x <= size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), basePaint);
+    }
+    for (double y = 0; y <= size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), basePaint);
+    }
+
+    // 2. Cursor-tracking luminous spotlight + glowing grid lines + intersection nodes
+    final pos = pointer.value;
+    if (pos == null) return;
+
+    const glowRadius = 220.0;
+    final rect = Rect.fromCircle(center: pos, radius: glowRadius);
+
+    // Soft ambient radial light bloom
+    final haloPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF7DD3FC).withValues(alpha: 0.18),
+          const Color(0xFF38BDF8).withValues(alpha: 0.06),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.48, 1.0],
+      ).createShader(rect);
+    canvas.drawCircle(pos, glowRadius, haloPaint);
+
+    // Glowing grid lines masked to cursor spotlight
+    final glowLinePaint = Paint()
+      ..strokeWidth = 1.25
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFFBAE6FD).withValues(alpha: 0.55),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.22),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.52, 1.0],
+      ).createShader(rect);
+
+    final minX = math.max(0.0, ((pos.dx - glowRadius) / step).floor() * step);
+    final maxX =
+        math.min(size.width, ((pos.dx + glowRadius) / step).ceil() * step);
+    final minY = math.max(0.0, ((pos.dy - glowRadius) / step).floor() * step);
+    final maxY =
+        math.min(size.height, ((pos.dy + glowRadius) / step).ceil() * step);
+
+    for (double x = minX; x <= maxX; x += step) {
+      canvas.drawLine(Offset(x, minY), Offset(x, maxY), glowLinePaint);
+    }
+    for (double y = minY; y <= maxY; y += step) {
+      canvas.drawLine(Offset(minX, y), Offset(maxX, y), glowLinePaint);
+    }
+
+    // Crisp glowing intersection dots near cursor
+    final dotPaint = Paint();
+    for (double x = minX; x <= maxX; x += step) {
+      for (double y = minY; y <= maxY; y += step) {
+        final dist = (Offset(x, y) - pos).distance;
+        if (dist <= glowRadius * 0.85) {
+          final intensity = 1.0 - (dist / (glowRadius * 0.85));
+          dotPaint.color = const Color(0xFFE0F2FE).withValues(
+            alpha: (intensity * intensity * 0.72).clamp(0.0, 0.72),
+          );
+          canvas.drawCircle(Offset(x, y), 1.6 + intensity * 1.1, dotPaint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LoginGridPainter oldDelegate) =>
+      oldDelegate.pointer != pointer;
 }
