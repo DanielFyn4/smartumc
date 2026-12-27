@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartUMC — System Flowchart Diagram</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1580px;
+      height: 2140px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 1580px;
+      height: 2140px;
+    }
+  </style>
+</head>
+<body>
+<svg id="fc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1580 2140"></svg>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("fc");
+
+  function el(tag, attrs = {}, parent = svg) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  }
+
+  function textLines(lines, x, y, opts = {}, parent = svg) {
+    const {
+      size = 15,
+      weight = 500,
+      fill = "#0F172A",
+      anchor = "middle",
+      lineHeight = 1.26,
+      letterSpacing = 0,
+    } = opts;
+    const t = el("text", {
+      x, y,
+      "font-size": size,
+      "font-weight": weight,
+      fill,
+      "text-anchor": anchor,
+      "letter-spacing": letterSpacing,
+      "font-family": '"Segoe UI", "Inter", -apple-system, sans-serif',
+    }, parent);
+    const totalH = (lines.length - 1) * size * lineHeight;
+    const startDy = -totalH / 2 + size * 0.35;
+    lines.forEach((line, i) => {
+      const ts = el("tspan", { x, dy: i === 0 ? startDy : size * lineHeight }, t);
+      ts.textContent = line;
+    });
+    return t;
+  }
+
+  // Arrowhead markers
+  const defs = el("defs");
+  function makeArrow(id, color) {
+    const m = el("marker", {
+      id, viewBox: "0 0 12 12", refX: 10, refY: 6,
+      markerWidth: 9, markerHeight: 9, orient: "auto-start-reverse",
+    }, defs);
+    el("polygon", { points: "1,1.5 11,6 1,10.5", fill: color }, m);
+  }
+  makeArrow("arr-dark", "#1E293B");
+  makeArrow("arr-muted", "#64748B");
+  makeArrow("arr-teal", "#0D9488");
+
+  // Pure white background
+  el("rect", { x: 0, y: 0, width: 1580, height: 2140, fill: "#FFFFFF" });
+
+  // Title header
+  textLines(["SYSTEM FLOWCHART DIAGRAM — SMARTUMC"], 790, 44, {
+    size: 32, weight: 800, fill: "#0F294A", letterSpacing: 1,
+  });
+  textLines(["Smart USAS Mobile Campus  •  Role-Based Flow (Student Android App, Lecturer Web Portal & Admin/Super Admin Console)"], 790, 76, {
+    size: 14.5, weight: 500, fill: "#475569",
+  });
+
+  // Layers
+  const layerGroups = el("g");
+  const layerLines = el("g");
+  const layerShapes = el("g");
+
+  // Shape helpers
+  function oval(cx, cy, rx, ry, lines, fill = "#0F294A", stroke = "#0F294A", textColor = "#FFFFFF") {
+    el("ellipse", { cx, cy, rx, ry, fill, stroke, "stroke-width": 2.2 }, layerShapes);
+    textLines(lines, cx, cy, { size: 16, weight: 700, fill: textColor, letterSpacing: 0.5 }, layerShapes);
+    return { cx, cy, top: cy - ry, bottom: cy + ry, left: cx - rx, right: cx + rx };
+  }
+
+  function processBox(cx, cy, w, h, lines, fill = "#FFFFFF", stroke = "#1E293B", textColor = "#0F172A", weight = 600) {
+    el("rect", {
+      x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 10,
+      fill, stroke, "stroke-width": 1.9,
+    }, layerShapes);
+    textLines(lines, cx, cy, { size: 14.5, weight, fill: textColor }, layerShapes);
+    return { cx, cy, top: cy - h / 2, bottom: cy + h / 2, left: cx - w / 2, right: cx + w / 2 };
+  }
+
+  function ioBox(cx, cy, w, h, lines, fill = "#F8FAFC", stroke = "#1E293B", textColor = "#0F172A") {
+    const sk = 18;
+    const x1 = cx - w / 2 + sk, x2 = cx + w / 2 + sk;
+    const x3 = cx + w / 2 - sk, x4 = cx - w / 2 - sk;
+    const y1 = cy - h / 2, y2 = cy + h / 2;
+    el("polygon", {
+      points: `${x1},${y1} ${x2},${y1} ${x3},${y2} ${x4},${y2}`,
+      fill, stroke, "stroke-width": 1.9,
+    }, layerShapes);
+    textLines(lines, cx, cy, { size: 14, weight: 600, fill: textColor }, layerShapes);
+    return { cx, cy, top: y1, bottom: y2, left: cx - w / 2, right: cx + w / 2 };
+  }
+
+  function diamond(cx, cy, hw, hh, lines, fill = "#FFFFFF", stroke = "#1E293B", textColor = "#0F172A") {
+    el("polygon", {
+      points: `${cx},${cy - hh} ${cx + hw},${cy} ${cx},${cy + hh} ${cx - hw},${cy}`,
+      fill, stroke, "stroke-width": 2,
+    }, layerShapes);
+    textLines(lines, cx, cy, { size: 14, weight: 700, fill: textColor }, layerShapes);
+    return { cx, cy, top: cy - hh, bottom: cy + hh, left: cx - hw, right: cx + hw };
+  }
+
+  function cylinder(cx, cy, w, h, lines) {
+    const rx = w / 2, ry = 13;
+    const topY = cy - h / 2 + ry, botY = cy + h / 2 - ry;
+    const g = el("g", {}, layerShapes);
+    el("path", {
+      d: `M ${cx - rx} ${topY} L ${cx - rx} ${botY} A ${rx} ${ry} 0 0 0 ${cx + rx} ${botY} L ${cx + rx} ${topY} Z`,
+      fill: "#F1F5F9", stroke: "#334155", "stroke-width": 1.9,
+    }, g);
+    el("ellipse", {
+      cx, cy: topY, rx, ry,
+      fill: "#E2E8F0", stroke: "#334155", "stroke-width": 1.9,
+    }, g);
+    textLines(lines, cx, cy + 7, { size: 12.5, weight: 700, fill: "#1E293B", lineHeight: 1.22 }, g);
+    return { cx, cy, left: cx - rx, right: cx + rx, top: cy - h / 2, bottom: cy + h / 2 };
+  }
+
+  function groupFrame(x, y, w, h, title, stroke = "#2563EB", fill = "rgba(37, 99, 235, 0.03)") {
+    el("rect", {
+      x, y, width: w, height: h, rx: 10,
+      fill, stroke, "stroke-width": 1.8,
+    }, layerGroups);
+    el("rect", {
+      x, y, width: w, height: 32, rx: 10,
+      fill: stroke,
+    }, layerGroups);
+    el("rect", {
+      x, y: y + 18, width: w, height: 14,
+      fill: stroke,
+    }, layerGroups);
+    textLines([title], x + w / 2, y + 16, {
+      size: 13.5, weight: 700, fill: "#FFFFFF", letterSpacing: 0.4,
+    }, layerGroups);
+  }
+
+  function arrow(x1, y1, x2, y2, opts = {}) {
+    const { dashed = false, color = "#1E293B", marker = "arr-dark", both = false } = opts;
+    const attrs = {
+      x1, y1, x2, y2,
+      stroke: color, "stroke-width": 1.8,
+      "marker-end": `url(#${marker})`,
+    };
+    if (both) attrs["marker-start"] = `url(#${marker})`;
+    if (dashed) attrs["stroke-dasharray"] = "6 5";
+    el("line", attrs, layerLines);
+  }
+
+  function pathArrow(d, opts = {}) {
+    const { dashed = false, color = "#1E293B", marker = "arr-dark", both = false } = opts;
+    const attrs = {
+      d, fill: "none", stroke: color, "stroke-width": 1.8,
+      "marker-end": `url(#${marker})`,
+    };
+    if (both) attrs["marker-start"] = `url(#${marker})`;
+    if (dashed) attrs["stroke-dasharray"] = "6 5";
+    el("path", attrs, layerLines);
+  }
+
+  // Lane X centers
+  const xS = 270;   // Student lane
+  const xL = 790;   // Lecturer lane
+  const xA = 1310;  // Admin / Super Admin lane
+
+  // 1. START & SIGN IN
+  const nStart = oval(xL, 140, 128, 34, ["APPLICATION START"]);
+  const nLogin = processBox(xL, 240, 320, 62, ["SIGN IN PORTAL", "(Firebase Auth + Role Verification)"], "#EEF2FF", "#3730A3", "#1E1B4B", 700);
+  arrow(xL, nStart.bottom, xL, nLogin.top);
+
+  // 2. THREE DECISION DIAMONDS
+  const dStudent = diamond(xS, 385, 118, 62, ["STUDENT", "ROLE?"], "#EFF6FF", "#1E4D8C", "#1E3A8A");
+  const dLecturer = diamond(xL, 385, 118, 62, ["LECTURER", "ROLE?"], "#F0FDFA", "#0F766E", "#115E59");
+  const dAdmin = diamond(xA, 385, 128, 62, ["ADMIN / SUPER", "ADMIN ROLE?"], "#F5F3FF", "#5B3E96", "#4C1D95");
+
+  // Branches from Sign In to 3 decisions
+  pathArrow(`M ${nLogin.left} ${nLogin.cy} L ${xS} ${nLogin.cy} L ${xS} ${dStudent.top}`);
+  arrow(xL, nLogin.bottom, xL, dLecturer.top);
+  pathArrow(`M ${nLogin.right} ${nLogin.cy} L ${xA} ${nLogin.cy} L ${xA} ${dAdmin.top}`);
+
+  // NO retry dashed loops back to Sign In
+  pathArrow(`M ${dStudent.left} ${dStudent.cy} L 68 ${dStudent.cy} L 68 224 L ${nLogin.left} 224`, {
+    dashed: true, color: "#64748B", marker: "arr-muted",
+  });
+  textLines(["NO"], 92, 305, { size: 13, weight: 700, fill: "#64748B" }, layerShapes);
+
+  pathArrow(`M ${dLecturer.right} ${dLecturer.cy} L 948 ${dLecturer.cy} L 948 258 L ${nLogin.right} 258`, {
+    dashed: true, color: "#64748B", marker: "arr-muted",
+  });
+  textLines(["NO"], 968, 320, { size: 13, weight: 700, fill: "#64748B" }, layerShapes);
+
+  pathArrow(`M ${dAdmin.right} ${dAdmin.cy} L 1512 ${dAdmin.cy} L 1512 224 L ${nLogin.right} 224`, {
+    dashed: true, color: "#64748B", marker: "arr-muted",
+  });
+  textLines(["NO"], 1488, 305, { size: 13, weight: 700, fill: "#64748B" }, layerShapes);
+
+  // 3. PORTAL ENTRY + DATABASE CYLINDERS ROW (y = 535)
+  const pStudent = processBox(xS, 535, 224, 62, ["STUDENT MOBILE", "APP (Android)"], "#1E4D8C", "#1E4D8C", "#FFFFFF", 700);
+  const db1 = cylinder(530, 535, 148, 86, ["Cloud Firestore", "& Trusted API"]);
+  const pLecturer = processBox(xL, 535, 224, 62, ["LECTURER WEB", "PORTAL"], "#0F766E", "#0F766E", "#FFFFFF", 700);
+  const db2 = cylinder(1050, 535, 148, 86, ["Cloud Firestore", "& Trusted API"]);
+  const pAdmin = processBox(xA, 535, 244, 62, ["ADMIN & SUPER", "ADMIN CONSOLE"], "#5B3E96", "#5B3E96", "#FFFFFF", 700);
+
+  // YES arrows from diamonds to portals
+  arrow(xS, dStudent.bottom, xS, pStudent.top);
+  textLines(["YES"], xS - 26, 474, { size: 13, weight: 700, fill: "#059669" }, layerShapes);
+
+  arrow(xL, dLecturer.bottom, xL, pLecturer.top);
+  textLines(["YES"], xL + 26, 474, { size: 13, weight: 700, fill: "#059669" }, layerShapes);
+
+  arrow(xA, dAdmin.bottom, xA, pAdmin.top);
+  textLines(["YES"], xA + 26, 474, { size: 13, weight: 700, fill: "#059669" }, layerShapes);
+
+  // Bidirectional DB sync arrows
+  arrow(pStudent.right, 535, db1.left, 535, { both: true });
+  arrow(db1.right, 535, pLecturer.left, 535, { both: true });
+  arrow(pLecturer.right, 535, db2.left, 535, { both: true });
+  arrow(db2.right, 535, pAdmin.left, 535, { both: true });
+
+  // =========================================================================
+  // LANE 1: STUDENT MOBILE APP (Left)
+  // =========================================================================
+  groupFrame(88, 620, 364, 240, "Student Home Section", "#1E4D8C", "rgba(30, 77, 140, 0.03)");
+  const s1 = ioBox(xS, 700, 276, 62, ["View Today's Classes &", "Daily Motivation Quotes"], "#EFF6FF", "#2563EB");
+  const s2 = processBox(xS, 804, 296, 58, ["Quick Timetable & Attendance", "Status Overview"], "#FFFFFF", "#2563EB");
+  arrow(xS, pStudent.bottom, xS, s1.top);
+  arrow(xS, s1.bottom, xS, s2.top);
+
+  groupFrame(88, 892, 364, 344, "Activities & Academics", "#1E4D8C", "rgba(30, 77, 140, 0.03)");
+  const s3 = ioBox(xS, 972, 276, 58, ["View Full Weekly", "Class Timetable"], "#EFF6FF", "#2563EB");
+  const s4 = ioBox(xS, 1072, 276, 62, ["View Attendance History", "(Green / Yellow / Red)"], "#EFF6FF", "#2563EB");
+  const s5 = ioBox(xS, 1176, 276, 62, ["View Academic Results &", "USAS GPA / CGPA"], "#EFF6FF", "#2563EB");
+  arrow(xS, s2.bottom, xS, s3.top);
+  arrow(xS, s3.bottom, xS, s4.top);
+  arrow(xS, s4.bottom, xS, s5.top);
+
+  groupFrame(88, 1268, 364, 532, "Bottom Navigation & Utilities", "#1E4D8C", "rgba(30, 77, 140, 0.03)");
+  const s6 = ioBox(xS, 1362, 286, 74, ["Geo QR Scanner Section", "(60s Dynamic QR + GPS", "Location Evidence)"], "#DBEAFE", "#1D4ED8", "#1E3A8A");
+  const s7 = processBox(xS, 1490, 304, 68, ["Events Section", "(University & Club Bulletins", "+ PDF / Image Preview)"], "#FFFFFF", "#2563EB");
+  const s8 = processBox(xS, 1612, 304, 64, ["Profile & Preferences", "(Personal Info, Theme &", "Location Privacy)"], "#FFFFFF", "#2563EB");
+  const s9 = processBox(xS, 1730, 304, 58, ["Help & Support", "(Submit Technical Ticket)"], "#FFFFFF", "#2563EB");
+  arrow(xS, s5.bottom, xS, s6.top);
+  arrow(xS, s6.bottom, xS, s7.top);
+  arrow(xS, s7.bottom, xS, s8.top);
+  arrow(xS, s8.bottom, xS, s9.top);
+
+  // =========================================================================
+  // LANE 2: LECTURER WEB PORTAL (Center)
+  // =========================================================================
+  const l1 = processBox(xL, 675, 290, 66, ["View Assigned Courses &", "Enrolled Student Roster"], "#F0FDFA", "#0F766E");
+  const l2 = processBox(xL, 795, 290, 66, ["Create, Manage & Close", "Attendance Sessions"], "#F0FDFA", "#0F766E");
+  const l3 = ioBox(xL, 922, 272, 74, ["Generate 60s Rotating", "Dynamic / Static QR Code"], "#CCFBF1", "#0D9488", "#115E59");
+  const l4 = processBox(xL, 1054, 290, 74, ["Monitor Live Attendance,", "GPS Map Links & Manual", "Present / Absent Overrides"], "#F0FDFA", "#0F766E");
+  const l5 = processBox(xL, 1184, 290, 68, ["Enter Student Marks &", "Calculate USAS Grades", "(GPA / CGPA)"], "#F0FDFA", "#0F766E");
+  const l6 = processBox(xL, 1304, 290, 60, ["Submit & Track Technical", "Support Tickets"], "#F0FDFA", "#0F766E");
+
+  arrow(xL, pLecturer.bottom, xL, l1.top);
+  arrow(xL, l1.bottom, xL, l2.top);
+  arrow(xL, l2.bottom, xL, l3.top);
+  arrow(xL, l3.bottom, xL, l4.top);
+  arrow(xL, l4.bottom, xL, l5.top);
+  arrow(xL, l5.bottom, xL, l6.top);
+
+  // Dashed LIVE QR SCAN sync connector between Lecturer Generate QR / Monitor Attendance and Student Geo QR Scanner
+  pathArrow(`M ${l3.left - 8} ${l3.cy} L 548 ${l3.cy} L 548 ${s6.cy} L ${s6.right + 10} ${s6.cy}`, {
+    dashed: true, color: "#0D9488", marker: "arr-teal", both: true,
+  });
+  el("rect", {
+    x: 478, y: 1110, width: 140, height: 42, rx: 8,
+    fill: "#FFFFFF", stroke: "#0D9488", "stroke-width": 1.4, "stroke-dasharray": "4 3",
+  }, layerShapes);
+  textLines(["LIVE QR SCAN", "& GPS SYNC"], 548, 1131, {
+    size: 12.5, weight: 700, fill: "#0F766E",
+  }, layerShapes);
+
+  // =========================================================================
+  // LANE 3: ADMIN & SUPER ADMIN CONSOLE (Right)
+  // =========================================================================
+  const a1 = processBox(xA, 675, 306, 66, ["Manage Student & Lecturer", "Accounts (Add / Edit / Reset)"], "#F5F3FF", "#6D28D9");
+  const a2 = processBox(xA, 792, 306, 66, ["Manage Courses, Offerings", "& Class Timetables"], "#F5F3FF", "#6D28D9");
+  const a3 = processBox(xA, 909, 306, 62, ["Manage Course Registrations", "(Student Enrollments)"], "#F5F3FF", "#6D28D9");
+  const a4 = processBox(xA, 1026, 306, 68, ["Publish University & Club", "Bulletins (Logos & PDFs)"], "#F5F3FF", "#6D28D9");
+  const a5 = processBox(xA, 1143, 306, 58, ["Manage Daily Motivation", "Quotes"], "#F5F3FF", "#6D28D9");
+  const a6 = processBox(xA, 1258, 306, 66, ["Observe Academic Results &", "Attendance Records"], "#F5F3FF", "#6D28D9");
+  const a7 = processBox(xA, 1375, 306, 62, ["Review, Resolve & Clear", "Support Tickets"], "#F5F3FF", "#6D28D9");
+  const a8 = processBox(xA, 1500, 306, 74, ["Super Admin Exclusive:", "Manage Admin Roles &", "Inspect Security Audit Logs"], "#FEF2F2", "#DC2626", "#7F1D1D", 700);
+
+  arrow(xA, pAdmin.bottom, xA, a1.top);
+  arrow(xA, a1.bottom, xA, a2.top);
+  arrow(xA, a2.bottom, xA, a3.top);
+  arrow(xA, a3.bottom, xA, a4.top);
+  arrow(xA, a4.bottom, xA, a5.top);
+  arrow(xA, a5.bottom, xA, a6.top);
+  arrow(xA, a6.bottom, xA, a7.top);
+  arrow(xA, a7.bottom, xA, a8.top);
+
+  // =========================================================================
+  // CONVERGENCE -> SIGN OUT -> END
+  // =========================================================================
+  const nLogout = processBox(xL, 1916, 260, 62, ["SIGN OUT", "(Confirm & Clear Session)"], "#FFFFFF", "#1E293B", "#0F172A", 700);
+  const nEnd = oval(xL, 2036, 108, 34, ["END"]);
+
+  pathArrow(`M ${xS} ${s9.bottom} L ${xS} 1916 L ${nLogout.left} 1916`);
+  arrow(xL, l6.bottom, xL, nLogout.top);
+  pathArrow(`M ${xA} ${a8.bottom} L ${xA} 1916 L ${nLogout.right} 1916`);
+  arrow(xL, nLogout.bottom, xL, nEnd.top);
+
+  // Footer
+  textLines(["SmartUMC System Flowchart  •  Firebase Hosting (smartumcportal.web.app)  •  Render API (smartumc-api.onrender.com)  •  Android Release APK"], 790, 2110, {
+    size: 13, weight: 500, fill: "#64748B",
+  }, layerShapes);
+})();
+</script>
+</body>
+</html>
