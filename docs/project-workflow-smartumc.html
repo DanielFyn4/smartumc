@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartUMC — Project Workflow Diagram</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 2400px;
+      height: 1420px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 2400px;
+      height: 1420px;
+    }
+  </style>
+</head>
+<body>
+<svg id="wf" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1420"></svg>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("wf");
+
+  function el(tag, attrs = {}, parent = svg) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  }
+
+  function textLines(lines, x, y, opts = {}, parent = svg) {
+    const {
+      size = 14, weight = 600, fill = "#0F172A", anchor = "middle", lineHeight = 1.24, letterSpacing = 0,
+    } = opts;
+    const t = el("text", {
+      x, y,
+      "font-size": size,
+      "font-weight": weight,
+      fill,
+      "text-anchor": anchor,
+      "letter-spacing": letterSpacing,
+      "font-family": '"Segoe UI", "Inter", -apple-system, sans-serif',
+    }, parent);
+    const totalH = (lines.length - 1) * size * lineHeight;
+    const startDy = -totalH / 2 + size * 0.35;
+    lines.forEach((line, i) => {
+      const ts = el("tspan", { x, dy: i === 0 ? startDy : size * lineHeight }, t);
+      ts.textContent = line;
+    });
+    return t;
+  }
+
+  // Arrowhead marker
+  const defs = el("defs");
+  const m = el("marker", {
+    id: "arr-dark", viewBox: "0 0 12 12", refX: 10, refY: 6,
+    markerWidth: 8.5, markerHeight: 8.5, orient: "auto",
+  }, defs);
+  el("polygon", { points: "1,1.5 11,6 1,10.5", fill: "#334155" }, m);
+
+  // White canvas
+  el("rect", { x: 0, y: 0, width: 2400, height: 1420, fill: "#FFFFFF" });
+
+  // Title
+  textLines(["SMART USAS MOBILE CAMPUS (SmartUMC) — PROJECT WORKFLOW DIAGRAM"], 1200, 44, {
+    size: 34, weight: 800, fill: "#0F294A", letterSpacing: 0.7,
+  });
+  textLines(["7-Phase End-to-End SDLC Swimlane Workflow  •  Aligned with WBS Progress (Completed vs. In Progress vs. Remaining)"], 1200, 76, {
+    size: 15, weight: 500, fill: "#475569",
+  });
+
+  // 7 Swimlanes matching original color palette & WBS
+  const lanes = [
+    {
+      label: ["1.0 PROJECT", "INITIATION"],
+      barFill: "#2563EB", cardFill: "#EFF6FF", cardStroke: "#3B82F6",
+      steps: [
+        { lines: ["1.1 Identify Project", "Scope & Objectives"], done: true },
+        { lines: ["1.2 Conduct", "Feasibility Study"], done: true },
+        { lines: ["1.3 Define Success", "Criteria"], done: true },
+        { lines: ["1.4 Project Charter", "& Approval"], done: true },
+      ],
+    },
+    {
+      label: ["2.0 REQUIREMENT", "ANALYSIS"],
+      barFill: "#16A34A", cardFill: "#F0FDF4", cardStroke: "#22C55E",
+      steps: [
+        { lines: ["2.1 Elicit Requirements", "(Student, Lect, Admin)"], done: true },
+        { lines: ["2.2 Analyze", "User Needs"], done: true },
+        { lines: ["2.3 Document", "Functional Specs"], done: true },
+        { lines: ["2.4 Document", "Non-Functional Specs"], done: true },
+        { lines: ["2.5 Use Case &", "Flow Analysis"], done: true },
+        { lines: ["2.6 Validate", "Requirements"], done: true },
+      ],
+    },
+    {
+      label: ["3.0 SYSTEM", "DESIGN"],
+      barFill: "#7C3AED", cardFill: "#F5F3FF", cardStroke: "#8B5CF6",
+      steps: [
+        { lines: ["3.1 Design System", "Architecture"], done: true },
+        { lines: ["3.2 Design Database", "(Firestore ERD)"], done: true },
+        { lines: ["3.3 Design UI/UX", "(Figma)"], done: true },
+        { lines: ["3.4 Design", "Navigation Flow"], done: true },
+        { lines: ["3.5 Design API &", "Data Structures"], done: true },
+        { lines: ["3.6 Review &", "Approve Design"], done: true },
+      ],
+    },
+    {
+      label: ["4.0 DEVELOPMENT"],
+      barFill: "#EA580C", cardFill: "#FFF7ED", cardStroke: "#F97316",
+      steps: [
+        { lines: ["4.1 Setup Flutter,", "Firebase & Tools"], done: true },
+        { lines: ["4.2.1 Auth &", "Role Guard"], done: true },
+        { lines: ["4.2.2 Student", "Android Module"], done: true },
+        { lines: ["4.2.3 Lecturer", "Web Module"], done: true },
+        { lines: ["4.2.4 Admin &", "Super Admin"], done: true },
+        { lines: ["4.2.5 Dynamic QR", "& Geo-Location"], done: true },
+        { lines: ["4.3 Backend API", "& Firestore"], done: true },
+        { lines: ["4.4–4.5 State,", "Sync & Figma UI"], done: true },
+        { lines: ["4.6 Unit Testing", "(137 Tests)"], done: true },
+      ],
+    },
+    {
+      label: ["5.0 TESTING"],
+      barFill: "#0D9488", cardFill: "#F0FDFA", cardStroke: "#14B8A6",
+      steps: [
+        { lines: ["5.1 Prepare", "Test Plan"], done: true },
+        { lines: ["5.2 Functional", "Testing"], done: true },
+        { lines: ["5.3 Integration", "Testing"], done: true },
+        { lines: ["5.4 Usability", "Testing"], done: true },
+        { lines: ["5.5 Performance", "& Optimization"], done: true },
+        { lines: ["5.6 Security Audit", "& Hardening"], done: true },
+        { lines: ["5.7 Bug Reporting", "& Fixing"], done: true },
+        { lines: ["5.8 User Acceptance", "Testing (UAT)"], done: false, inProgress: true },
+      ],
+    },
+    {
+      label: ["6.0 DEPLOYMENT"],
+      barFill: "#DC2626", cardFill: "#FEF2F2", cardStroke: "#EF4444",
+      steps: [
+        { lines: ["6.1 Deploy Web", "(Firebase Hosting)"], done: true },
+        { lines: ["6.2 Deploy API", "(Render Cloud)"], done: true },
+        { lines: ["6.3 Build & Install", "Release APK"], done: true },
+        { lines: ["6.4 User Training", "& Documentation"], done: false },
+        { lines: ["6.5 Final", "Go-Live"], done: false },
+      ],
+    },
+    {
+      label: ["7.0 PROJECT", "CLOSURE"],
+      barFill: "#65A30D", cardFill: "#F7FEE7", cardStroke: "#84CC16",
+      steps: [
+        { lines: ["7.1 Conduct Project", "Evaluation"], done: false },
+        { lines: ["7.2 Produce Final", "Documentation"], done: false },
+        { lines: ["7.3 Handover &", "Knowledge Transfer"], done: false },
+        { lines: ["7.4 Complete Project", "Closure Report"], done: false },
+      ],
+    },
+  ];
+
+  const outerX = 36, outerY = 104, outerW = 2328;
+  const barW = 112;
+  const laneH = 172;
+  const totalH = lanes.length * laneH;
+
+  const layerGrid = el("g");
+  const layerArrows = el("g");
+  const layerCards = el("g");
+  const layerBadges = el("g");
+
+  // Outer swimlane frame
+  el("rect", {
+    x: outerX, y: outerY, width: outerW, height: totalH, rx: 10,
+    fill: "#FFFFFF", stroke: "#1E293B", "stroke-width": 2.4,
+  }, layerGrid);
+
+  const laneStepCoords = [];
+
+  lanes.forEach((lane, idx) => {
+    const y = outerY + idx * laneH;
+
+    // Horizontal lane divider
+    if (idx > 0) {
+      el("line", {
+        x1: outerX, y1: y, x2: outerX + outerW, y2: y,
+        stroke: "#1E293B", "stroke-width": 2,
+      }, layerGrid);
+    }
+
+    // Left colored phase strip
+    el("rect", {
+      x: outerX + 1, y: y + 1, width: barW, height: laneH - 2,
+      fill: lane.barFill,
+    }, layerGrid);
+    el("line", {
+      x1: outerX + barW, y1: y, x2: outerX + barW, y2: y + laneH,
+      stroke: "#1E293B", "stroke-width": 2,
+    }, layerGrid);
+
+    // Rotated vertical label in left strip
+    const lx = outerX + barW / 2;
+    const ly = y + laneH / 2;
+    const gRot = el("g", { transform: `rotate(-90 ${lx} ${ly})` }, layerGrid);
+    textLines(lane.label, lx, ly, {
+      size: 14.5, weight: 800, fill: "#FFFFFF", letterSpacing: 0.6, lineHeight: 1.2,
+    }, gRot);
+
+    // Step cards layout
+    const n = lane.steps.length;
+    const availX = outerX + barW + 34;
+    const availW = outerW - barW - 64;
+    const gap = n >= 9 ? 26 : n >= 8 ? 30 : 38;
+    const maxCardW = 248;
+    const cardW = Math.min(maxCardW, (availW - (n - 1) * gap) / n);
+    const cardH = 92;
+    const cardY = y + (laneH - cardH) / 2;
+
+    const coords = [];
+    lane.steps.forEach((step, sIdx) => {
+      const cx = availX + sIdx * (cardW + gap) + cardW / 2;
+      const x = cx - cardW / 2;
+      const cy = cardY + cardH / 2;
+
+      const fill = step.inProgress
+        ? "#FFFBEB"
+        : step.done
+          ? lane.cardFill
+          : "#F8FAFC";
+      const stroke = step.inProgress
+        ? "#D97706"
+        : step.done
+          ? lane.cardStroke
+          : "#94A3B8";
+      const sw = step.inProgress ? 2.6 : 2;
+
+      el("rect", {
+        x, y: cardY, width: cardW, height: cardH, rx: 10,
+        fill, stroke, "stroke-width": sw,
+      }, layerCards);
+
+      textLines(step.lines, cx, cy, {
+        size: n >= 9 ? 13.5 : 14.5,
+        weight: step.inProgress ? 700 : 600,
+        fill: step.inProgress ? "#78350F" : step.done ? "#0F172A" : "#475569",
+      }, layerCards);
+
+      // Completed checkmark badge
+      if (step.done) {
+        const bx = x + cardW - 14, by = cardY + 14;
+        el("circle", { cx: bx, cy: by, r: 9, fill: "#059669" }, layerBadges);
+        el("path", {
+          d: `M ${bx - 4} ${by} L ${bx - 1.2} ${by + 3} L ${bx + 4.5} ${by - 3.2}`,
+          fill: "none", stroke: "#FFFFFF", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+        }, layerBadges);
+      }
+
+      // In Progress pill
+      if (step.inProgress) {
+        const pw = 88, ph = 20;
+        el("rect", {
+          x: x + cardW - pw - 8, y: cardY - 10, width: pw, height: ph, rx: 10,
+          fill: "#D97706",
+        }, layerBadges);
+        textLines(["IN PROGRESS"], x + cardW - pw / 2 - 8, cardY, {
+          size: 10, weight: 800, fill: "#FFFFFF", letterSpacing: 0.4,
+        }, layerBadges);
+      }
+
+      // Horizontal arrow to next step in same lane
+      if (sIdx > 0) {
+        const prev = coords[sIdx - 1];
+        el("line", {
+          x1: prev.right, y1: cy, x2: x - 3, y2: cy,
+          stroke: "#334155", "stroke-width": 2,
+          "marker-end": "url(#arr-dark)",
+        }, layerArrows);
+      }
+
+      coords.push({ x, y: cardY, w: cardW, h: cardH, cx, cy, right: x + cardW, bottom: cardY + cardH });
+    });
+
+    laneStepCoords.push(coords);
+  });
+
+  // Stepped lane-to-lane transition arrows (last card of Lane i -> first card of Lane i+1)
+  for (let i = 0; i < lanes.length - 1; i++) {
+    const last = laneStepCoords[i][laneStepCoords[i].length - 1];
+    const firstNext = laneStepCoords[i + 1][0];
+    const midY = outerY + (i + 1) * laneH - 12;
+    el("path", {
+      d: `M ${last.cx} ${last.bottom} L ${last.cx} ${midY} L ${firstNext.cx} ${midY} L ${firstNext.cx} ${firstNext.y - 4}`,
+      fill: "none", stroke: "#334155", "stroke-width": 2,
+      "marker-end": "url(#arr-dark)",
+    }, layerArrows);
+  }
+
+  // Bottom Legend Bar
+  const ly = outerY + totalH + 24;
+  el("rect", {
+    x: outerX, y: ly, width: outerW, height: 64, rx: 10,
+    fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": 1.5,
+  });
+  textLines(["WORKFLOW PROGRESS LEGEND:"], outerX + 26, ly + 32, {
+    size: 13.5, weight: 800, fill: "#0F294A", anchor: "start", letterSpacing: 0.6,
+  });
+
+  // Completed item
+  el("circle", { cx: 392, cy: ly + 32, r: 9.5, fill: "#059669" });
+  el("path", {
+    d: `M 388 ${ly + 32} L 390.8 ${ly + 35} L 396.5 ${ly + 28.8}`,
+    fill: "none", stroke: "#FFFFFF", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+  });
+  textLines(["Completed Task (1.0 – 4.0, 5.1–5.7, 6.1–6.3)"], 412, ly + 32, {
+    size: 13.5, weight: 600, fill: "#065F46", anchor: "start",
+  });
+
+  // In Progress item
+  el("rect", { x: 805, y: ly + 22, width: 88, height: 20, rx: 10, fill: "#D97706" });
+  textLines(["IN PROGRESS"], 849, ly + 32, { size: 10, weight: 800, fill: "#FFFFFF" });
+  textLines(["Active Stage (5.8 Partner & Live UAT)"], 905, ly + 32, {
+    size: 13.5, weight: 600, fill: "#92400E", anchor: "start",
+  });
+
+  // Remaining item
+  el("rect", { x: 1248, y: ly + 22, width: 28, height: 20, rx: 5, fill: "#F8FAFC", stroke: "#94A3B8", "stroke-width": 1.8 });
+  textLines(["Remaining Scope (6.4–6.5 & 7.0 Project Closure)"], 1288, ly + 32, {
+    size: 13.5, weight: 600, fill: "#475569", anchor: "start",
+  });
+
+  // Sequential flow arrow
+  el("line", { x1: 1730, y1: ly + 32, x2: 1790, y2: ly + 32, stroke: "#334155", "stroke-width": 2, "marker-end": "url(#arr-dark)" });
+  textLines(["Sequential Phase & Task Transition"], 1804, ly + 32, {
+    size: 13.5, weight: 600, fill: "#334155", anchor: "start",
+  });
+})();
+</script>
+</body>
+</html>
