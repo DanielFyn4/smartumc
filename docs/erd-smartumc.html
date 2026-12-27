@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartUMC — Entity Relationship Diagram (ERD)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 2440px;
+      height: 1580px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 2440px;
+      height: 1580px;
+    }
+  </style>
+</head>
+<body>
+<svg id="erd" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1580"></svg>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("erd");
+
+  function el(tag, attrs = {}, parent = svg) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  }
+
+  function text(str, x, y, opts = {}, parent = svg) {
+    const {
+      size = 13.5, weight = 500, fill = "#0F172A", anchor = "start", letterSpacing = 0, mono = false,
+    } = opts;
+    const t = el("text", {
+      x, y,
+      "font-size": size,
+      "font-weight": weight,
+      fill,
+      "text-anchor": anchor,
+      "letter-spacing": letterSpacing,
+      "font-family": mono
+        ? '"Consolas", "Cascadia Code", monospace'
+        : '"Segoe UI", "Inter", -apple-system, sans-serif',
+    }, parent);
+    t.textContent = str;
+    return t;
+  }
+
+  // White background
+  el("rect", { x: 0, y: 0, width: 2440, height: 1580, fill: "#FFFFFF" });
+
+  // Title
+  text("ENTITY RELATIONSHIP DIAGRAM (ERD) — SMARTUMC CLOUD FIRESTORE", 1220, 48, {
+    size: 34, weight: 800, fill: "#0F294A", anchor: "middle", letterSpacing: 0.8,
+  });
+  text("14 Code-Verified Flat Collections (smartumc-2cdc4)  •  Zero Passwords Stored  •  Zero Client Writes (Trusted API + Firestore Rules)", 1220, 82, {
+    size: 15.5, weight: 500, fill: "#475569", anchor: "middle",
+  });
+
+  const layerLines = el("g");
+  const layerTables = el("g");
+  const layerLabels = el("g");
+
+  // Crow's Foot Drawing Helpers
+  // Draws a clean orthogonal path with optional Crow's Foot symbols at start and end
+  function drawCrowEnd(x, y, dir, type, color, targetLayer = layerLines) {
+    // dir: 'R' (line approaches from left), 'L' (from right), 'D' (from top), 'U' (from bottom)
+    // type: 'one' (||), 'zero_one' (o|), 'many' (|<), 'zero_many' (o<)
+    const g = el("g", { stroke: color, "stroke-width": 1.8, fill: "#FFFFFF" }, targetLayer);
+    const dx = dir === "R" ? -1 : dir === "L" ? 1 : 0;
+    const dy = dir === "D" ? -1 : dir === "U" ? 1 : 0;
+    // Perpendicular unit vector
+    const px = -dy, py = dx;
+
+    function bar(dist) {
+      const bx = x + dx * dist, by = y + dy * dist;
+      el("line", { x1: bx - px * 7, y1: by - py * 7, x2: bx + px * 7, y2: by + py * 7 }, g);
+    }
+    function circle(dist) {
+      el("circle", { cx: x + dx * dist, cy: y + dy * dist, r: 4.5, fill: "#FFFFFF" }, g);
+    }
+    function crow() {
+      const baseX = x + dx * 13, baseY = y + dy * 13;
+      el("line", { x1: baseX, y1: baseY, x2: x + px * 8, y2: y + py * 8 }, g);
+      el("line", { x1: baseX, y1: baseY, x2: x - px * 8, y2: y - py * 8 }, g);
+    }
+
+    if (type === "one") { bar(7); bar(13); }
+    else if (type === "zero_one") { bar(7); circle(15); }
+    else if (type === "many") { crow(); bar(15); }
+    else if (type === "zero_many") { crow(); circle(18); }
+  }
+
+  function relPath(points, startDir, startType, endDir, endType, label = "", labelPos = null, color = "#475569") {
+    const d = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0]} ${p[1]}`).join(" ");
+    el("path", { d, fill: "none", stroke: color, "stroke-width": 1.8 }, layerLines);
+    const s = points[0], e = points[points.length - 1];
+    drawCrowEnd(s[0], s[1], startDir, startType, color);
+    drawCrowEnd(e[0], e[1], endDir, endType, color);
+    if (label && labelPos) {
+      const w = label.length * 7.2 + 16;
+      el("rect", {
+        x: labelPos[0] - w / 2, y: labelPos[1] - 11, width: w, height: 22, rx: 5,
+        fill: "#FFFFFF", stroke: "#E2E8F0", "stroke-width": 1,
+      }, layerLabels);
+      text(label, labelPos[0], labelPos[1] + 4, {
+        size: 12, weight: 600, fill: "#334155", anchor: "middle",
+      }, layerLabels);
+    }
+  }
+
+  // Table Builder
+  const tables = {};
+  function drawTable(id, x, y, w, title, fields, theme, badge = null) {
+    const headerH = 38;
+    const rowH = 26;
+    const h = headerH + fields.length * rowH + 8;
+
+    const g = el("g", {}, layerTables);
+    // Card container
+    el("rect", {
+      x, y, width: w, height: h, rx: 10,
+      fill: "#FFFFFF", stroke: theme.border, "stroke-width": 2,
+    }, g);
+    // Header background
+    el("path", {
+      d: `M ${x + 10} ${y} L ${x + w - 10} ${y} Q ${x + w} ${y} ${x + w} ${y + 10} L ${x + w} ${y + headerH} L ${x} ${y + headerH} L ${x} ${y + 10} Q ${x} ${y} ${x + 10} ${y} Z`,
+      fill: theme.header,
+    }, g);
+    // Header title
+    text(title, x + 14, y + 24, {
+      size: 15.5, weight: 800, fill: "#FFFFFF", letterSpacing: 0.3,
+    }, g);
+
+    // Optional API-ONLY badge
+    if (badge) {
+      const bw = badge.length * 6.8 + 14;
+      el("rect", {
+        x: x + w - bw - 10, y: y + 9, width: bw, height: 20, rx: 10,
+        fill: "rgba(255,255,255,0.22)", stroke: "rgba(255,255,255,0.6)", "stroke-width": 1,
+      }, g);
+      text(badge, x + w - bw / 2 - 10, y + 23, {
+        size: 10.5, weight: 800, fill: "#FFFFFF", anchor: "middle", letterSpacing: 0.4,
+      }, g);
+    }
+
+    // Rows
+    fields.forEach((f, idx) => {
+      const ry = y + headerH + idx * rowH;
+      if (idx > 0) {
+        el("line", {
+          x1: x + 1, y1: ry, x2: x + w - 1, y2: ry,
+          stroke: "#E2E8F0", "stroke-width": 1,
+        }, g);
+      }
+      // Subtle tint for PK/FK rows
+      if (f.key) {
+        el("rect", {
+          x: x + 1, y: ry + 1, width: w - 2, height: rowH - 1,
+          fill: theme.tint,
+        }, g);
+      }
+      // Type column
+      text(f.type, x + 12, ry + 17.5, {
+        size: 12, weight: 600, fill: "#64748B", mono: true,
+      }, g);
+      // Field name
+      text(f.name, x + 98, ry + 17.5, {
+        size: 13, weight: f.key ? 700 : 500, fill: "#0F172A", mono: true,
+      }, g);
+      // PK / FK pill
+      if (f.key) {
+        const kw = f.key.length > 2 ? 42 : 28;
+        const kFill = f.key.includes("PK") ? theme.header : "#475569";
+        el("rect", {
+          x: x + w - kw - 10, y: ry + 4, width: kw, height: 18, rx: 4,
+          fill: kFill,
+        }, g);
+        text(f.key, x + w - kw / 2 - 10, ry + 16.5, {
+          size: 10, weight: 800, fill: "#FFFFFF", anchor: "middle",
+        }, g);
+      }
+    });
+
+    tables[id] = { x, y, w, h, cx: x + w / 2, cy: y + h / 2, right: x + w, bottom: y + h };
+    return tables[id];
+  }
+
+  // Color Themes (Domain-coded, crisp)
+  const T_TEAL   = { header: "#0F766E", border: "#0F766E", tint: "#F0FDFA" };
+  const T_BLUE   = { header: "#1E4D8C", border: "#2563EB", tint: "#EFF6FF" };
+  const T_INDIGO = { header: "#4338CA", border: "#4F46E5", tint: "#EEF2FF" };
+  const T_PURPLE = { header: "#6D28D9", border: "#7C3AED", tint: "#F5F3FF" };
+  const T_ROSE   = { header: "#BE123C", border: "#E11D48", tint: "#FFF1F2" };
+  const T_AMBER  = { header: "#B45309", border: "#D97706", tint: "#FFFBEB" };
+  const T_SLATE  = { header: "#991B1B", border: "#DC2626", tint: "#FEF2F2" };
+
+  // =========================================================================
+  // ROW 1 (TOP): semesters, courses, users (hub), auditLogs, dailyQuotes
+  // =========================================================================
+  drawTable("semesters", 56, 128, 340, "semesters", [
+    { type: "string", name: "semesterId", key: "PK" },
+    { type: "string", name: "academicSession" },
+    { type: "int",    name: "semesterNumber" },
+    { type: "string", name: "displayName" },
+    { type: "date",   name: "startDate / endDate" },
+    { type: "string", name: "status" },
+  ], T_BLUE);
+
+  drawTable("courses", 456, 128, 340, "courses", [
+    { type: "string", name: "courseId", key: "PK" },
+    { type: "string", name: "courseCode" },
+    { type: "string", name: "courseName" },
+    { type: "int",    name: "creditHours" },
+    { type: "string", name: "programme / faculty" },
+    { type: "string", name: "status (active/draft)" },
+  ], T_BLUE);
+
+  drawTable("users", 928, 128, 424, "users", [
+    { type: "string", name: "uid (Firebase Auth)", key: "PK" },
+    { type: "enum",   name: "role (student/lect/admin/sa)" },
+    { type: "string", name: "status (active/suspended)" },
+    { type: "string", name: "email / displayName" },
+    { type: "string", name: "matricNumber? / staffId?" },
+    { type: "string", name: "guardian1? / guardian2?" },
+    { type: "string", name: "avatarDataUrl?" },
+    { type: "tstamp", name: "createdAt / updatedAt" },
+  ], T_TEAL, "OWN-DOC READ");
+
+  drawTable("auditLogs", 1484, 128, 416, "auditLogs", [
+    { type: "string", name: "logId", key: "PK" },
+    { type: "string", name: "actorUid", key: "FK" },
+    { type: "string", name: "actorRole" },
+    { type: "string", name: "action (CRUD / auth)" },
+    { type: "string", name: "targetType / targetId" },
+    { type: "map",    name: "details" },
+    { type: "tstamp", name: "createdAt" },
+  ], T_SLATE, "SUPER ADMIN API");
+
+  drawTable("dailyQuotes", 1988, 128, 396, "dailyQuotes", [
+    { type: "string", name: "quoteId", key: "PK" },
+    { type: "string", name: "quoteText" },
+    { type: "string", name: "author" },
+    { type: "string", name: "category" },
+    { type: "string", name: "status" },
+    { type: "tstamp", name: "createdAt / updatedAt" },
+  ], T_AMBER, "API-ONLY");
+
+  // =========================================================================
+  // ROW 2 (MIDDLE): courseOfferings, enrollments, academicResults, supportTickets, bulletins
+  // =========================================================================
+  drawTable("courseOfferings", 56, 520, 392, "courseOfferings", [
+    { type: "string", name: "offeringId", key: "PK" },
+    { type: "string", name: "courseId", key: "FK" },
+    { type: "string", name: "semesterId", key: "FK" },
+    { type: "string", name: "lecturerUid", key: "FK" },
+    { type: "string", name: "groupId / venue" },
+    { type: "array",  name: "schedule[] (day/time/remark)" },
+    { type: "string", name: "status" },
+  ], T_INDIGO);
+
+  drawTable("enrollments", 514, 520, 392, "enrollments", [
+    { type: "string", name: "{offeringId}_{studentUid}", key: "PK" },
+    { type: "string", name: "courseOfferingId", key: "FK" },
+    { type: "string", name: "studentUid", key: "FK" },
+    { type: "string", name: "courseId / semesterId", key: "FK" },
+    { type: "string", name: "groupId" },
+    { type: "string", name: "status (enrolled)" },
+  ], T_INDIGO);
+
+  drawTable("academicResults", 972, 520, 412, "academicResults", [
+    { type: "string", name: "{sem}_{course}_{uid}", key: "PK" },
+    { type: "string", name: "studentUid", key: "FK" },
+    { type: "string", name: "courseId / semesterId", key: "FK" },
+    { type: "string", name: "updatedByUid (lecturer)", key: "FK" },
+    { type: "number", name: "marks (0–100)" },
+    { type: "string", name: "grade / gradePoint (USAS)" },
+    { type: "string", name: "status (draft/published)" },
+  ], T_ROSE);
+
+  drawTable("supportTickets", 1450, 520, 416, "supportTickets", [
+    { type: "string", name: "ticketId", key: "PK" },
+    { type: "string", name: "requesterUid", key: "FK" },
+    { type: "string", name: "ticketCode / requesterRole" },
+    { type: "string", name: "subject / category" },
+    { type: "string", name: "priority / status" },
+    { type: "string", name: "resolutionNote?" },
+    { type: "tstamp", name: "createdAt / updatedAt" },
+  ], T_AMBER);
+
+  drawTable("bulletins", 1932, 520, 452, "bulletins", [
+    { type: "string", name: "bulletinId", key: "PK" },
+    { type: "string", name: "createdByUid", key: "FK" },
+    { type: "string", name: "title / body" },
+    { type: "enum",   name: "category (university/club)" },
+    { type: "string", name: "audience / authorLabel" },
+    { type: "string", name: "logoDataUrl? (club icon)" },
+    { type: "string", name: "status / publishDate" },
+  ], T_AMBER);
+
+  // =========================================================================
+  // ROW 3 (BOTTOM): attendanceSessions, attendanceRecords, calendarEvents, bulletinAttachments
+  // =========================================================================
+  drawTable("attendanceSessions", 56, 986, 444, "attendanceSessions", [
+    { type: "string", name: "sessionId", key: "PK" },
+    { type: "string", name: "courseOfferingId", key: "FK" },
+    { type: "string", name: "lecturerUid", key: "FK" },
+    { type: "date",   name: "sessionDate / timeSlot" },
+    { type: "enum",   name: "attendanceMode (phys/online)" },
+    { type: "enum",   name: "qrMode (dynamic_60s/static)" },
+    { type: "string", name: "status (open/closed)" },
+    { type: "tstamp", name: "createdAt / closedAt?" },
+  ], T_PURPLE, "API-ONLY");
+
+  drawTable("attendanceRecords", 602, 986, 464, "attendanceRecords", [
+    { type: "string", name: "{sessionId}_{studentUid}", key: "PK" },
+    { type: "string", name: "sessionId", key: "FK" },
+    { type: "string", name: "studentUid", key: "FK" },
+    { type: "enum",   name: "displayIndicator (G / Y / R)" },
+    { type: "map",    name: "locationEvidence (lat/lng/status)" },
+    { type: "string", name: "qrTokenDigest? (replay guard)" },
+    { type: "bool",   name: "manualOverride? (present/absent)" },
+    { type: "tstamp", name: "scanAt? / updatedAt" },
+  ], T_PURPLE, "API-ONLY");
+
+  drawTable("calendarEvents", 1218, 986, 424, "calendarEvents", [
+    { type: "string", name: "eventId", key: "PK" },
+    { type: "string", name: "semesterId?", key: "FK" },
+    { type: "string", name: "createdByUid", key: "FK" },
+    { type: "string", name: "title / eventType" },
+    { type: "date",   name: "startDate / endDate" },
+    { type: "string", name: "academicSession / status" },
+  ], T_BLUE);
+
+  drawTable("bulletinAttachments", 1932, 986, 452, "bulletinAttachments", [
+    { type: "string", name: "bulletinId", key: "PK/FK" },
+    { type: "string", name: "fileName" },
+    { type: "string", name: "mimeType (pdf/image)" },
+    { type: "string", name: "dataBase64 (inline doc)" },
+    { type: "string", name: "audience / status" },
+    { type: "string", name: "createdByUid", key: "FK" },
+  ], T_AMBER);
+
+  // =========================================================================
+  // ORTHOGONAL CROW'S FOOT RELATIONSHIPS (ZERO SPAGHETTI!)
+  // =========================================================================
+  const T = tables;
+
+  // 1. semesters (1) -> (0..*) courseOfferings
+  relPath(
+    [[T.semesters.cx, T.semesters.bottom], [T.semesters.cx, T.courseOfferings.y]],
+    "U", "one", "D", "zero_many",
+    "runs in", [T.semesters.cx, 412], "#2563EB"
+  );
+
+  // 2. courses (1) -> (0..*) courseOfferings
+  relPath(
+    [[T.courses.x + 90, T.courses.bottom], [T.courses.x + 90, 444], [T.courseOfferings.x + 310, 444], [T.courseOfferings.x + 310, T.courseOfferings.y]],
+    "U", "one", "D", "zero_many",
+    "offered as", [456, 444], "#2563EB"
+  );
+
+  // 3. users [lecturer] (1) -> (0..*) courseOfferings
+  relPath(
+    [[T.users.x + 40, T.users.bottom], [T.users.x + 40, 412], [T.courseOfferings.x + 365, 412], [T.courseOfferings.x + 365, T.courseOfferings.y]],
+    "U", "one", "D", "zero_many",
+    "teaches", [705, 412], "#0F766E"
+  );
+
+  // 4. courseOfferings (1) -> (0..*) enrollments
+  relPath(
+    [[T.courseOfferings.right, T.courseOfferings.cy], [T.enrollments.x, T.enrollments.cy]],
+    "L", "one", "R", "zero_many",
+    "enrolls", [481, T.courseOfferings.cy - 18], "#4338CA"
+  );
+
+  // 5. users [student] (1) -> (0..*) enrollments
+  relPath(
+    [[T.users.x + 120, T.users.bottom], [T.users.x + 120, 456], [T.enrollments.cx, 456], [T.enrollments.cx, T.enrollments.y]],
+    "U", "one", "D", "zero_many",
+    "registers", [875, 456], "#0F766E"
+  );
+
+  // 6. users [student/lecturer] (1) -> (0..*) academicResults
+  relPath(
+    [[T.users.cx + 38, T.users.bottom], [T.users.cx + 38, T.academicResults.y]],
+    "U", "one", "D", "zero_many",
+    "earns / grades", [T.users.cx + 38, 448], "#BE123C"
+  );
+
+  // 7. courses (1) -> (0..*) academicResults
+  relPath(
+    [[T.courses.right - 40, T.courses.bottom], [T.courses.right - 40, 488], [T.academicResults.x + 56, 488], [T.academicResults.x + 56, T.academicResults.y]],
+    "U", "one", "D", "zero_many",
+    "evaluated in", [892, 488], "#2563EB"
+  );
+
+  // 8. users (1) -> (0..*) supportTickets
+  relPath(
+    [[T.users.right - 70, T.users.bottom], [T.users.right - 70, 446], [T.supportTickets.cx, 446], [T.supportTickets.cx, T.supportTickets.y]],
+    "U", "one", "D", "zero_many",
+    "submits", [1470, 446], "#B45309"
+  );
+
+  // 9. users [admin] (1) -> (0..*) bulletins
+  relPath(
+    [[T.users.right - 20, T.users.bottom], [T.users.right - 20, 412], [T.bulletins.cx, 412], [T.bulletins.cx, T.bulletins.y]],
+    "U", "one", "D", "zero_many",
+    "publishes", [1730, 412], "#B45309"
+  );
+
+  // 10. users (1) -> (0..*) auditLogs
+  relPath(
+    [[T.users.right, T.users.cy - 20], [T.auditLogs.x, T.users.cy - 20]],
+    "L", "one", "R", "zero_many",
+    "logs actions", [1418, T.users.cy - 38], "#991B1B"
+  );
+
+  // 11. courseOfferings (1) -> (0..*) attendanceSessions
+  relPath(
+    [[T.courseOfferings.cx, T.courseOfferings.bottom], [T.courseOfferings.cx, T.attendanceSessions.y]],
+    "U", "one", "D", "zero_many",
+    "opens sessions", [T.courseOfferings.cx, 868], "#6D28D9"
+  );
+
+  // 12. attendanceSessions (1) -> (0..*) attendanceRecords
+  relPath(
+    [[T.attendanceSessions.right, T.attendanceSessions.cy], [T.attendanceRecords.x, T.attendanceRecords.cy]],
+    "L", "one", "R", "zero_many",
+    "records", [551, T.attendanceSessions.cy - 18], "#6D28D9"
+  );
+
+  // 13. enrollments/student -> attendanceRecords (via users studentUid)
+  relPath(
+    [[T.enrollments.cx, T.enrollments.bottom], [T.enrollments.cx, 912], [T.attendanceRecords.cx - 40, 912], [T.attendanceRecords.cx - 40, T.attendanceRecords.y]],
+    "U", "one", "D", "zero_many",
+    "scans / attends", [750, 912], "#0F766E"
+  );
+
+  // 14. bulletins (1) -> (0..1) bulletinAttachments
+  relPath(
+    [[T.bulletins.cx, T.bulletins.bottom], [T.bulletins.cx, T.bulletinAttachments.y]],
+    "U", "one", "D", "zero_one",
+    "has attachment (0..1)", [T.bulletins.cx, 868], "#B45309"
+  );
+
+  // 15. academicResults / users -> calendarEvents (semesterId optional)
+  relPath(
+    [[T.users.cx + 100, T.users.bottom], [T.users.cx + 100, 488], [1418, 488], [1418, T.calendarEvents.y]],
+    "U", "one", "D", "zero_many",
+    "schedules", [1418, 868], "#2563EB"
+  );
+
+  // =========================================================================
+  // BOTTOM LEGEND BAR
+  // =========================================================================
+  const ly = 1480;
+  el("rect", {
+    x: 56, y: ly, width: 2328, height: 68, rx: 12,
+    fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": 1.5,
+  });
+  text("ERD CROW'S FOOT & SECURITY LEGEND:", 84, ly + 39, {
+    size: 13.5, weight: 800, fill: "#0F294A", letterSpacing: 0.6,
+  });
+
+  // 1-to-Many sample
+  el("line", { x1: 420, y1: ly + 34, x2: 500, y2: ly + 34, stroke: "#334155", "stroke-width": 1.8 });
+  drawCrowEnd(420, ly + 34, "L", "one", "#334155", svg);
+  drawCrowEnd(500, ly + 34, "R", "zero_many", "#334155", svg);
+  text("One-to-Zero-or-Many (1 : 0..*)", 516, ly + 39, { size: 13.5, weight: 600, fill: "#334155" });
+
+  // 1-to-0..1 sample
+  el("line", { x1: 785, y1: ly + 34, x2: 865, y2: ly + 34, stroke: "#334155", "stroke-width": 1.8 });
+  drawCrowEnd(785, ly + 34, "L", "one", "#334155", svg);
+  drawCrowEnd(865, ly + 34, "R", "zero_one", "#334155", svg);
+  text("One-to-Zero-or-One (1 : 0..1)", 881, ly + 39, { size: 13.5, weight: 600, fill: "#334155" });
+
+  // PK / FK pills
+  el("rect", { x: 1138, y: ly + 24, width: 32, height: 20, rx: 4, fill: "#0F766E" });
+  text("PK", 1154, ly + 38, { size: 10.5, weight: 800, fill: "#FFFFFF", anchor: "middle" });
+  text("Document ID / Primary Key", 1180, ly + 39, { size: 13.5, weight: 600, fill: "#334155" });
+
+  el("rect", { x: 1410, y: ly + 24, width: 32, height: 20, rx: 4, fill: "#475569" });
+  text("FK", 1426, ly + 38, { size: 10.5, weight: 800, fill: "#FFFFFF", anchor: "middle" });
+  text("Foreign Key Reference", 1452, ly + 39, { size: 13.5, weight: 600, fill: "#334155" });
+
+  // API-ONLY badge
+  el("rect", { x: 1656, y: ly + 23, width: 78, height: 22, rx: 11, fill: "#6D28D9" });
+  text("API-ONLY", 1695, ly + 38, { size: 10.5, weight: 800, fill: "#FFFFFF", anchor: "middle" });
+  text("Direct Client Read/Write Denied in Firestore Rules (Trusted Backend Only)", 1746, ly + 39, { size: 13.5, weight: 600, fill: "#334155" });
+})();
+</script>
+</body>
+</html>
