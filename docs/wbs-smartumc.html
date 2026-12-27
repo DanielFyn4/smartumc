@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartUMC — Work Breakdown Structure (WBS)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 2400px;
+      height: 1240px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 2400px;
+      height: 1240px;
+    }
+  </style>
+</head>
+<body>
+<svg id="wbs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1240"></svg>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("wbs");
+
+  function el(tag, attrs = {}, parent = svg) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  }
+
+  function textLines(lines, x, y, opts = {}, parent = svg) {
+    const {
+      size = 15,
+      weight = 500,
+      fill = "#1E293B",
+      anchor = "middle",
+      lineHeight = 1.32,
+      letterSpacing = 0,
+    } = opts;
+    const t = el("text", {
+      x,
+      y,
+      "font-size": size,
+      "font-weight": weight,
+      fill,
+      "text-anchor": anchor,
+      "letter-spacing": letterSpacing,
+      "font-family": '"Segoe UI", "Inter", -apple-system, sans-serif',
+    }, parent);
+    const totalH = (lines.length - 1) * size * lineHeight;
+    const startDy = -totalH / 2 + size * 0.35;
+    lines.forEach((line, i) => {
+      const ts = el("tspan", {
+        x,
+        dy: i === 0 ? startDy : size * lineHeight,
+      }, t);
+      ts.textContent = line;
+    });
+    return t;
+  }
+
+  // Subtle crisp background
+  el("rect", { x: 0, y: 0, width: 2400, height: 1240, fill: "#FFFFFF" });
+
+  // Layers so completed highlight box sits cleanly behind cards & lines
+  const layerBgBox = el("g", { id: "completed-box-layer" });
+  const layerLines = el("g", { id: "lines-layer" });
+  const layerCards = el("g", { id: "cards-layer" });
+  const layerBadges = el("g", { id: "badges-layer" });
+
+  // Title
+  textLines(["WORK BREAKDOWN STRUCTURE (WBS)"], 1200, 52, {
+    size: 40,
+    weight: 800,
+    fill: "#0F294A",
+    letterSpacing: 1.2,
+  }, layerCards);
+
+  // Root Node
+  const rootX = 780, rootY = 82, rootW = 840, rootH = 88;
+  el("rect", {
+    x: rootX, y: rootY, width: rootW, height: rootH, rx: 12,
+    fill: "#0F294A",
+  }, layerCards);
+  textLines(["SMART USAS MOBILE CAMPUS (SmartUMC)", "Mobile & Web Application Development"], 1200, rootY + rootH / 2, {
+    size: 22,
+    weight: 700,
+    fill: "#FFFFFF",
+    lineHeight: 1.35,
+  }, layerCards);
+
+  // Legend (Top Right)
+  const legX = 1710, legY = 82, legW = 638, legH = 88;
+  el("rect", {
+    x: legX, y: legY, width: legW, height: legH, rx: 10,
+    fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": 1.5,
+  }, layerCards);
+  textLines(["PROGRESS LEGEND"], legX + 18, legY + 22, {
+    size: 12, weight: 700, fill: "#475569", anchor: "start", letterSpacing: 1,
+  }, layerCards);
+
+  // Legend Item 1: Completed Box
+  el("rect", {
+    x: legX + 18, y: legY + 38, width: 24, height: 18, rx: 4,
+    fill: "rgba(16, 185, 129, 0.14)", stroke: "#059669", "stroke-width": 2.2, "stroke-dasharray": "5 3",
+  }, layerCards);
+  textLines(["Completed Scope (Boxed)"], legX + 50, legY + 47, {
+    size: 13.5, weight: 600, fill: "#065F46", anchor: "start",
+  }, layerCards);
+
+  // Legend Item 2: In Progress
+  el("rect", {
+    x: legX + 238, y: legY + 38, width: 24, height: 18, rx: 4,
+    fill: "#FEF3C7", stroke: "#D97706", "stroke-width": 2,
+  }, layerCards);
+  textLines(["In Progress (UAT)"], legX + 270, legY + 47, {
+    size: 13.5, weight: 600, fill: "#92400E", anchor: "start",
+  }, layerCards);
+
+  // Legend Item 3: Remaining
+  el("rect", {
+    x: legX + 430, y: legY + 38, width: 24, height: 18, rx: 4,
+    fill: "#F1F5F9", stroke: "#94A3B8", "stroke-width": 1.5,
+  }, layerCards);
+  textLines(["Remaining Scope"], legX + 462, legY + 47, {
+    size: 13.5, weight: 600, fill: "#475569", anchor: "start",
+  }, layerCards);
+
+  textLines(["Overall Technical Progress: Live Cloud Hosted (Firebase Hosting + Render + Release APK)"], legX + 18, legY + 72, {
+    size: 12, weight: 600, fill: "#059669", anchor: "start",
+  }, layerCards);
+
+  // Column definitions
+  const columns = [
+    {
+      x: 52, w: 274,
+      header: ["1.0 PROJECT", "INITIATION"],
+      headerFill: "#1E4D8C",
+      cardFill: "#EBF2FB",
+      cardStroke: "#93B4DC",
+      items: [
+        { lines: ["1.1 Identify Project", "Scope & Objectives"], done: true },
+        { lines: ["1.2 Feasibility Study"], done: true },
+        { lines: ["1.3 Define Success", "Criteria"], done: true },
+        { lines: ["1.4 Project Charter", "& Approval"], done: true },
+      ],
+    },
+    {
+      x: 350, w: 286,
+      header: ["2.0 REQUIREMENT", "ANALYSIS"],
+      headerFill: "#2B6E4F",
+      cardFill: "#EDF5EE",
+      cardStroke: "#98C1A8",
+      items: [
+        { lines: ["2.1 Elicit Requirements", "(Students, Lecturers,", "Admin)"], done: true },
+        { lines: ["2.2 Analyze User", "Needs"], done: true },
+        { lines: ["2.3 Document", "Functional", "Requirements"], done: true },
+        { lines: ["2.4 Document", "Non-Functional", "Requirements"], done: true },
+        { lines: ["2.5 Use Case &", "Flow Analysis", "(Refer Flowchart)"], done: true },
+        { lines: ["2.6 Requirement", "Validation"], done: true },
+      ],
+    },
+    {
+      x: 660, w: 280,
+      header: ["3.0 SYSTEM", "DESIGN"],
+      headerFill: "#5B3E96",
+      cardFill: "#F2ECF9",
+      cardStroke: "#B89FD9",
+      items: [
+        { lines: ["3.1 System", "Architecture", "Design"], done: true },
+        { lines: ["3.2 Database", "Design (ERD /", "Firestore Schema)"], done: true },
+        { lines: ["3.3 UI/UX Design", "(Figma)"], done: true },
+        { lines: ["3.4 Navigation", "Flow Design"], done: true },
+        { lines: ["3.5 API & Data", "Structure Design"], done: true },
+        { lines: ["3.6 Design Review", "& Approval"], done: true },
+      ],
+    },
+    {
+      x: 964, w: 438,
+      header: ["4.0 DEVELOPMENT"],
+      headerFill: "#E07A2B",
+      cardFill: "#FFF2E6",
+      cardStroke: "#E8B084",
+      items: [
+        { lines: ["4.1 Project Setup (Flutter, Firebase & Tools)"], done: true },
+        { lines: ["4.2 Core Module Development"], done: true, isParent: true },
+        { lines: ["4.2.1 Authentication & Role Verification"], done: true, sub: true },
+        { lines: ["4.2.2 Student Mobile Module (Android)"], done: true, sub: true },
+        { lines: ["4.2.3 Lecturer Web Portal Module"], done: true, sub: true },
+        { lines: ["4.2.4 Super Admin & Admin Module"], done: true, sub: true },
+        { lines: ["4.2.5 Dynamic QR Scanner & Geo-Location"], done: true, sub: true },
+        { lines: ["4.3 Backend & Database Integration"], done: true },
+        { lines: ["4.4 State Management & Connectivity"], done: true },
+        { lines: ["4.5 UI Implementation (From Figma)"], done: true },
+        { lines: ["4.6 Unit Testing (Per Module — 137 Tests)"], done: true },
+      ],
+    },
+    {
+      x: 1426, w: 296,
+      header: ["5.0 TESTING"],
+      headerFill: "#1F7E8C",
+      cardFill: "#EBF6F8",
+      cardStroke: "#8EC3CD",
+      items: [
+        { lines: ["5.1 Test Plan", "Preparation"], done: true },
+        { lines: ["5.2 Functional", "Testing"], done: true },
+        { lines: ["5.3 Integration", "Testing"], done: true },
+        { lines: ["5.4 Usability", "Testing"], done: true },
+        { lines: ["5.5 Performance", "& Optimization"], done: true },
+        { lines: ["5.6 Security Testing", "& Hardening"], done: true },
+        { lines: ["5.7 Bug Reporting", "& Fixing"], done: true },
+        { lines: ["5.8 User Acceptance", "Testing (UAT)"], done: false, inProgress: true },
+      ],
+    },
+    {
+      x: 1746, w: 296,
+      header: ["6.0 DEPLOYMENT"],
+      headerFill: "#C94545",
+      cardFill: "#FDEEEE",
+      cardStroke: "#DF9C9C",
+      items: [
+        { lines: ["6.1 Deploy Web Portal", "(Firebase Hosting)"], done: true },
+        { lines: ["6.2 Deploy Backend API", "(Render Cloud)"], done: true },
+        { lines: ["6.3 Release APK &", "Internal Deployment"], done: true },
+        { lines: ["6.4 User Training &", "Documentation"], done: false },
+        { lines: ["6.5 Final Go-Live"], done: false },
+      ],
+    },
+    {
+      x: 2066, w: 282,
+      header: ["7.0 PROJECT", "CLOSURE"],
+      headerFill: "#5E7437",
+      cardFill: "#F2F5EC",
+      cardStroke: "#ABB990",
+      items: [
+        { lines: ["7.1 Project Evaluation"], done: false },
+        { lines: ["7.2 Final", "Documentation"], done: false },
+        { lines: ["7.3 Handover &", "Knowledge Transfer"], done: false },
+        { lines: ["7.4 Project Closure", "Report"], done: false },
+      ],
+    },
+  ];
+
+  const barY = 204;
+  const headerY = 258;
+  const headerH = 72;
+
+  // Root down to horizontal distribution bar
+  el("line", {
+    x1: 1200, y1: rootY + rootH, x2: 1200, y2: barY,
+    stroke: "#475569", "stroke-width": 2.2,
+  }, layerLines);
+
+  const firstCenter = columns[0].x + columns[0].w / 2;
+  const lastCenter = columns[columns.length - 1].x + columns[columns.length - 1].w / 2;
+  el("line", {
+    x1: firstCenter, y1: barY, x2: lastCenter, y2: barY,
+    stroke: "#475569", "stroke-width": 2.2,
+  }, layerLines);
+
+  // Track bottom Y of last completed item per column for the stepped completed box
+  const colDoneBottom = [];
+
+  columns.forEach((col, colIdx) => {
+    const cx = col.x + col.w / 2;
+
+    // Connector from top bar to header
+    el("line", {
+      x1: cx, y1: barY, x2: cx, y2: headerY,
+      stroke: "#475569", "stroke-width": 2.2,
+    }, layerLines);
+
+    // Header box
+    el("rect", {
+      x: col.x, y: headerY, width: col.w, height: headerH, rx: 10,
+      fill: col.headerFill,
+    }, layerCards);
+    textLines(col.header, cx, headerY + headerH / 2, {
+      size: 16.5, weight: 700, fill: "#FFFFFF", lineHeight: 1.28, letterSpacing: 0.4,
+    }, layerCards);
+
+    // Layout items
+    let curY = headerY + headerH + 26;
+    const spineX = col.x + 14;
+    const cardLeft = col.x + 30;
+    const subIndent = 30;
+    let lastMainCenterY = headerY + headerH;
+    let subParentBottomY = null;
+    let lastSubCenterY = null;
+    let doneBottomY = headerY + headerH;
+
+    col.items.forEach((item) => {
+      const numLines = item.lines.length;
+      const isCompactCol4 = colIdx === 3;
+      const h = isCompactCol4
+        ? (item.sub ? 52 : 58)
+        : (numLines === 1 ? 62 : numLines === 2 ? 78 : 96);
+      const gap = isCompactCol4 ? (item.sub ? 14 : 18) : (colIdx === 4 ? 18 : 22);
+
+      // Extra small spacing before 5.8 and 6.4 so the completed box border cuts cleanly between Done and Remaining!
+      if ((colIdx === 4 && !item.done) || (colIdx === 5 && item.lines[0].startsWith("6.4"))) {
+        curY += 26;
+      }
+
+      const x = item.sub ? cardLeft + subIndent : cardLeft;
+      const w = col.x + col.w - x;
+      const cy = curY + h / 2;
+
+      if (item.sub) {
+        // Connect to sub-spine
+        const subSpineX = cardLeft + 14;
+        el("line", {
+          x1: subSpineX, y1: cy, x2: x, y2: cy,
+          stroke: "#64748B", "stroke-width": 1.8,
+        }, layerLines);
+        lastSubCenterY = cy;
+      } else {
+        el("line", {
+          x1: spineX, y1: cy, x2: x, y2: cy,
+          stroke: "#64748B", "stroke-width": 1.8,
+        }, layerLines);
+        lastMainCenterY = cy;
+        if (item.isParent) {
+          subParentBottomY = curY + h;
+        }
+      }
+
+      // Card styling
+      const fill = item.inProgress
+        ? "#FFFBEB"
+        : item.done
+          ? col.cardFill
+          : "#F8FAFC";
+      const stroke = item.inProgress
+        ? "#D97706"
+        : item.done
+          ? col.cardStroke
+          : "#CBD5E1";
+      const strokeW = item.inProgress ? 2.4 : 1.6;
+
+      el("rect", {
+        x, y: curY, width: w, height: h, rx: 9,
+        fill, stroke, "stroke-width": strokeW,
+      }, layerCards);
+
+      // Text
+      const textFill = item.inProgress
+        ? "#78350F"
+        : item.done
+          ? "#0F172A"
+          : "#475569";
+      textLines(item.lines, x + w / 2 - (item.done ? 8 : 0), cy, {
+        size: isCompactCol4 ? 15 : 15,
+        weight: item.isParent || item.inProgress ? 700 : 500,
+        fill: textFill,
+        lineHeight: 1.28,
+      }, layerCards);
+
+      // Subtle emerald check icon on completed items
+      if (item.done) {
+        const badgeCx = x + w - 16;
+        const badgeCy = curY + 16;
+        el("circle", {
+          cx: badgeCx, cy: badgeCy, r: 9,
+          fill: "#059669",
+        }, layerBadges);
+        el("path", {
+          d: `M ${badgeCx - 4} ${badgeCy} L ${badgeCx - 1.2} ${badgeCy + 3} L ${badgeCx + 4.5} ${badgeCy - 3.2}`,
+          fill: "none", stroke: "#FFFFFF", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+        }, layerBadges);
+        doneBottomY = curY + h;
+      }
+
+      // Amber "IN PROGRESS" pill on 5.8 UAT
+      if (item.inProgress) {
+        const pillW = 94, pillH = 20;
+        const px = x + w - pillW - 8;
+        const py = curY - 10;
+        el("rect", {
+          x: px, y: py, width: pillW, height: pillH, rx: 10,
+          fill: "#D97706",
+        }, layerBadges);
+        textLines(["IN PROGRESS"], px + pillW / 2, py + pillH / 2, {
+          size: 10.5, weight: 700, fill: "#FFFFFF", letterSpacing: 0.5,
+        }, layerBadges);
+      }
+
+      curY += h + gap;
+    });
+
+    // Main vertical spine
+    el("line", {
+      x1: spineX, y1: headerY + headerH, x2: spineX, y2: lastMainCenterY,
+      stroke: "#64748B", "stroke-width": 1.8,
+    }, layerLines);
+
+    // Sub-spine for 4.2.1 - 4.2.5
+    if (subParentBottomY !== null && lastSubCenterY !== null) {
+      const subSpineX = cardLeft + 14;
+      el("line", {
+        x1: subSpineX, y1: subParentBottomY, x2: subSpineX, y2: lastSubCenterY,
+        stroke: "#64748B", "stroke-width": 1.8,
+      }, layerLines);
+    }
+
+    colDoneBottom.push(doneBottomY);
+  });
+
+  // Draw the stepped "COMPLETED PROGRESS" highlight box around:
+  // Col 1 (1.0), Col 2 (2.0), Col 3 (3.0), Col 4 (4.0), Col 5 (5.1-5.7), Col 6 (6.1-6.3)
+  const boxLeft = 32;
+  const boxTop = 234;
+  const col6Right = columns[5].x + columns[5].w + 14; // 2056
+  const col6Bottom = colDoneBottom[5] + 16;           // right below 6.3
+  const col5Right = columns[4].x + columns[4].w + 12; // 1734
+  const col5Bottom = colDoneBottom[4] + 16;           // right below 5.7
+  const col4Right = columns[3].x + columns[3].w + 12; // 1414
+  const col4Bottom = colDoneBottom[3] + 22;           // right below 4.6
+
+  const r = 16;
+  const pathD = [
+    `M ${boxLeft + r} ${boxTop}`,
+    `L ${col6Right - r} ${boxTop}`,
+    `Q ${col6Right} ${boxTop} ${col6Right} ${boxTop + r}`,
+    `L ${col6Right} ${col6Bottom - r}`,
+    `Q ${col6Right} ${col6Bottom} ${col6Right - r} ${col6Bottom}`,
+    `L ${col5Right + r} ${col6Bottom}`,
+    `Q ${col5Right} ${col6Bottom} ${col5Right} ${col6Bottom + r}`,
+    `L ${col5Right} ${col5Bottom - r}`,
+    `Q ${col5Right} ${col5Bottom} ${col5Right - r} ${col5Bottom}`,
+    `L ${col4Right + r} ${col5Bottom}`,
+    `Q ${col4Right} ${col5Bottom} ${col4Right} ${col5Bottom + r}`,
+    `L ${col4Right} ${col4Bottom - r}`,
+    `Q ${col4Right} ${col4Bottom} ${col4Right - r} ${col4Bottom}`,
+    `L ${boxLeft + r} ${col4Bottom}`,
+    `Q ${boxLeft} ${col4Bottom} ${boxLeft} ${col4Bottom - r}`,
+    `L ${boxLeft} ${boxTop + r}`,
+    `Q ${boxLeft} ${boxTop} ${boxLeft + r} ${boxTop}`,
+    `Z`
+  ].join(" ");
+
+  el("path", {
+    d: pathD,
+    fill: "rgba(16, 185, 129, 0.055)",
+    stroke: "#059669",
+    "stroke-width": 3.5,
+    "stroke-dasharray": "12 6",
+    "stroke-linejoin": "round",
+  }, layerBgBox);
+
+  // Label pill on top-left of the Completed Path box
+  const pillX = 52, pillY = 219, pillW = 468, pillH = 30;
+  el("rect", {
+    x: pillX, y: pillY, width: pillW, height: pillH, rx: 15,
+    fill: "#059669",
+  }, layerBadges);
+  textLines(["COMPLETED PATH  (1.0 – 4.0, 5.1 – 5.7, 6.1 – 6.3)"], pillX + pillW / 2, pillY + pillH / 2, {
+    size: 13.5, weight: 700, fill: "#FFFFFF", letterSpacing: 0.6,
+  }, layerBadges);
+
+  // Subtle footer metadata
+  textLines([
+    "SmartUMC FYP Progress WBS  •  Live Portal: smartumcportal.web.app  •  Live API: smartumc-api.onrender.com  •  Untethered Android Release APK"
+  ], 1200, 1212, {
+    size: 13, weight: 500, fill: "#64748B",
+  }, layerCards);
+})();
+</script>
+</body>
+</html>
