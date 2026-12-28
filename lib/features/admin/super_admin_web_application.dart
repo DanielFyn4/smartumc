@@ -745,54 +745,8 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                         DataCell(Text(a.department ?? 'Administration')),
                         DataCell(adminStatusBadge(a.status)),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    _openResetAdminPasswordDialog(a),
-                                child: const Text('Reset Password'),
-                              ),
-                              TextButton(
-                                onPressed: () async {
-                                  final confirmed =
-                                      await showPortalDeleteDialog(
-                                    context: context,
-                                    title: 'Delete Admin Account',
-                                    itemLabel:
-                                        '${a.displayName} (${a.staffId ?? a.email})',
-                                    message:
-                                        'This permanently revokes access and deletes this administrator account. An audit log entry will be recorded.',
-                                  );
-                                  if (!confirmed || !mounted) return;
-                                  try {
-                                    await _repository.deleteAdminAccount(a.uid);
-                                    await _loadAll();
-                                    if (!mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Deleted admin account "${a.displayName}".',
-                                        ),
-                                      ),
-                                    );
-                                  } catch (e) {
-                                    if (!mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Unable to delete admin account: $e',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFB91C1C),
-                                ),
-                                child: const Text('Delete'),
-                              ),
-                            ],
+                          portalRowEditButton(
+                            onPressed: () => _openManageAdminDialog(a),
                           ),
                         ),
                       ],
@@ -801,6 +755,153 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                 ),
         ),
       ],
+    );
+  }
+
+  Future<void> _openManageAdminDialog(AdminUserRecord admin) async {
+    await showAdminFormModal<void>(
+      context: context,
+      builder: (ctx) => AdminFormModal(
+        title: 'Manage Admin Account',
+        subtitle:
+            'Staff ID: ${admin.staffId ?? admin.uid} · Review details or perform account actions.',
+        icon: LucideIcons.shieldUser,
+        primaryLabel: 'Done',
+        cancelLabel: 'Close',
+        maxWidth: 540,
+        onSubmit: () => Navigator.pop(ctx),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AdminFormSection(
+              title: 'Administrator Details',
+              icon: LucideIcons.userCheck,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Full Name',
+                        style: TextStyle(color: AppColors.slate, fontSize: 13),
+                      ),
+                      Text(
+                        admin.displayName,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Staff ID / Email',
+                        style: TextStyle(color: AppColors.slate, fontSize: 13),
+                      ),
+                      Text(
+                        admin.staffId ?? admin.email,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Department',
+                        style: TextStyle(color: AppColors.slate, fontSize: 13),
+                      ),
+                      Text(
+                        admin.department ?? 'Administration',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Account Status',
+                        style: TextStyle(color: AppColors.slate, fontSize: 13),
+                      ),
+                      adminStatusBadge(admin.status),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            AdminDangerZoneSection(
+              title: 'Account & Security Actions',
+              subtitle:
+                  'Reset sign-in password or permanently delete this administrator account.',
+              actions: [
+                portalActionButton(
+                  icon: LucideIcons.keyRound,
+                  label: 'Reset Password',
+                  tone: PortalActionTone.primary,
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _openResetAdminPasswordDialog(admin);
+                  },
+                ),
+                portalActionButton(
+                  icon: LucideIcons.trash2,
+                  label: 'Delete Admin Account',
+                  tone: PortalActionTone.danger,
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    final confirmed = await showPortalDeleteDialog(
+                      context: context,
+                      title: 'Delete Admin Account',
+                      itemLabel:
+                          '${admin.displayName} (${admin.staffId ?? admin.email})',
+                      message:
+                          'This permanently revokes access and deletes this administrator account. An audit log entry will be recorded.',
+                    );
+                    if (!confirmed || !mounted) return;
+                    try {
+                      await _repository.deleteAdminAccount(admin.uid);
+                      await _loadAll();
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Deleted admin account "${admin.displayName}".',
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Unable to delete admin account: $e'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1283,12 +1384,11 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                         DataCell(Text(s.contactEmail ?? s.email)),
                         DataCell(adminStatusBadge(s.status)),
                         DataCell(
-                          TextButton(
+                          portalRowEditButton(
                             onPressed: () => setState(() {
                               _selectedStudentUid = s.uid;
                               _sectionCache.remove(1);
                             }),
-                            child: const Text('View Profile'),
                           ),
                         ),
                       ],

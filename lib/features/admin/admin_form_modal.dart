@@ -946,3 +946,162 @@ Future<bool> showPortalDeleteDialog({
   );
   return confirmed == true;
 }
+
+enum PortalActionTone { neutral, primary, danger, success }
+
+/// Consistent, modern 10px-radius table row Edit button shared across every
+/// management table in the Administration Portal.
+Widget portalRowEditButton({
+  required VoidCallback onPressed,
+  String label = 'Edit',
+  IconData icon = LucideIcons.pencil,
+  Key? key,
+}) {
+  return OutlinedButton.icon(
+    key: key,
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: const Color(0xFF1E293B),
+      backgroundColor: AppColors.white,
+      side: const BorderSide(color: Color(0xFFCBD5E1)),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      minimumSize: const Size(0, 34),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+    ),
+    icon: Icon(icon, size: 13.5, color: kPortalPrimaryBlue),
+    label: Text(label),
+  );
+}
+
+/// Consistent modern action button for modal toolbars, Account Actions, and
+/// Danger Zone panels (replaces legacy stadium-pill OutlinedButtons).
+Widget portalActionButton({
+  required VoidCallback? onPressed,
+  required String label,
+  IconData? icon,
+  PortalActionTone tone = PortalActionTone.neutral,
+  Key? key,
+}) {
+  final (Color fg, Color bg, Color border) = switch (tone) {
+    PortalActionTone.primary => (
+      kPortalPrimaryBlue,
+      const Color(0xFFEFF6FF),
+      const Color(0xFFBFDBFE),
+    ),
+    PortalActionTone.danger => (
+      const Color(0xFFB91C1C),
+      const Color(0xFFFEF2F2),
+      const Color(0xFFFECACA),
+    ),
+    PortalActionTone.success => (
+      const Color(0xFF047857),
+      const Color(0xFFECFDF5),
+      const Color(0xFFA7F3D0),
+    ),
+    PortalActionTone.neutral => (
+      const Color(0xFF1E293B),
+      AppColors.white,
+      const Color(0xFFCBD5E1),
+    ),
+  };
+
+  final style = OutlinedButton.styleFrom(
+    foregroundColor: fg,
+    backgroundColor: bg,
+    side: BorderSide(color: border),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    minimumSize: const Size(0, 40),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+  );
+
+  if (icon != null) {
+    return OutlinedButton.icon(
+      key: key,
+      onPressed: onPressed,
+      style: style,
+      icon: Icon(icon, size: 15),
+      label: Text(label),
+    );
+  }
+  return OutlinedButton(
+    key: key,
+    onPressed: onPressed,
+    style: style,
+    child: Text(label),
+  );
+}
+
+/// Clean Account Actions / Danger Zone card rendered at the bottom of Edit
+/// modals to house Reset Password, Deactivate/Activate, Drop, and Delete
+/// controls safely separated from standard form inputs.
+class AdminDangerZoneSection extends StatelessWidget {
+  const AdminDangerZoneSection({
+    required this.actions,
+    this.title = 'Account & Record Actions',
+    this.subtitle =
+        'Sensitive or permanent actions require confirmation before taking effect.',
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBFB),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.shieldAlert,
+                size: 16,
+                color: Color(0xFFDC2626),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Color(0xFF991B1B),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: actions,
+          ),
+        ],
+      ),
+    );
+  }
+}

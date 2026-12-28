@@ -374,79 +374,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         DataCell(Text(l.email)),
                         DataCell(adminStatusBadge(l.status)),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    _openEditLecturerDialog(context, l),
-                                child: const Text('Edit'),
-                              ),
-                              TextButton(
-                                onPressed: () =>
-                                    _openResetLecturerPasswordDialog(
-                                      context,
-                                      l,
-                                    ),
-                                child: const Text('Reset Password'),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: l.status == 'active'
-                                      ? const Color(0xFFB91C1C)
-                                      : const Color(0xFF047857),
-                                ),
-                                onPressed: () async {
-                                  final isDeactivating = l.status == 'active';
-                                  if (isDeactivating) {
-                                    final confirmed =
-                                        await showPortalDeleteDialog(
-                                      context: context,
-                                      title: 'Deactivate Lecturer Account',
-                                      itemLabel:
-                                          '${l.displayName}${l.staffId != null ? ' (${l.staffId})' : ''}',
-                                      message:
-                                          'This will immediately revoke portal sign-in access for this lecturer until reactivated.',
-                                      confirmLabel: 'Deactivate',
-                                    );
-                                    if (!confirmed || !context.mounted) return;
-                                  }
-                                  try {
-                                    await repository.updateUserStatus(
-                                      targetUid: l.uid,
-                                      status: isDeactivating
-                                          ? 'inactive'
-                                          : 'active',
-                                    );
-                                    await onRefresh();
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          isDeactivating
-                                              ? 'Deactivated "${l.displayName}".'
-                                              : 'Activated "${l.displayName}".',
-                                        ),
-                                      ),
-                                    );
-                                  } catch (e) {
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Unable to update lecturer status: $e',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
-                                child: Text(
-                                  l.status == 'active'
-                                      ? 'Deactivate'
-                                      : 'Activate',
-                                ),
-                              ),
-                            ],
+                          portalRowEditButton(
+                            onPressed: () =>
+                                _openEditLecturerDialog(context, l),
                           ),
                         ),
                       ],
@@ -516,27 +446,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                           adminStatusBadge((c['status'] as String?) ?? 'active'),
                         ),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    _openAddCourseDialog(context, existing: c),
-                                child: const Text('Edit'),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFB91C1C),
-                                ),
-                                onPressed: () => _confirmDeleteRecord(
-                                  context: context,
-                                  entityType: 'course',
-                                  recordId: id,
-                                  displayLabel: '$code · $name',
-                                ),
-                                child: const Text('Delete'),
-                              ),
-                            ],
+                          portalRowEditButton(
+                            onPressed: () =>
+                                _openAddCourseDialog(context, existing: c),
                           ),
                         ),
                       ],
@@ -665,61 +577,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         DataCell(Text((e['semesterId'] as String?) ?? '-')),
                         DataCell(adminStatusBadge(status)),
                         DataCell(
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              foregroundColor: status == 'enrolled'
-                                  ? const Color(0xFFB91C1C)
-                                  : const Color(0xFF047857),
-                            ),
-                            onPressed: () async {
-                              final isDropping = status == 'enrolled';
-                              final studentName = _studentPrimaryLabel(
-                                e['studentUid'] as String?,
-                              );
-                              final offeringLabel = _offeringReadableLabel(
-                                e['courseOfferingId'] as String?,
-                              );
-                              if (isDropping) {
-                                final confirmed = await showPortalDeleteDialog(
-                                  context: context,
-                                  title: 'Drop Student Enrollment',
-                                  itemLabel: '$studentName · $offeringLabel',
-                                  message:
-                                      'Are you sure you want to drop $studentName from $offeringLabel? You can re-enroll the student later if needed.',
-                                  confirmLabel: 'Drop',
-                                );
-                                if (!confirmed || !context.mounted) return;
-                              }
-                              try {
-                                await repository.updateEnrollmentStatus(
-                                  enrollmentId: e['id'] as String,
-                                  status: isDropping ? 'dropped' : 'enrolled',
-                                );
-                                await onRefresh();
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      isDropping
-                                          ? 'Dropped $studentName from $offeringLabel.'
-                                          : 'Re-enrolled $studentName in $offeringLabel.',
-                                    ),
-                                  ),
-                                );
-                              } catch (err) {
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Unable to update enrollment: $err',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                            child: Text(
-                              status == 'enrolled' ? 'Drop' : 'Re-enroll',
-                            ),
+                          portalRowEditButton(
+                            onPressed: () =>
+                                _openEditEnrollmentDialog(context, e),
                           ),
                         ),
                       ],
@@ -773,7 +633,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                     DataColumn(label: Text('Actions')),
                   ],
                   rows: filtered.map((o) {
-                    final id = o['id'] as String;
                     final sched =
                         o['schedule'] is List &&
                             (o['schedule'] as List).isNotEmpty
@@ -807,30 +666,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                           ),
                         ),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () => _openAddOfferingDialog(
-                                  context,
-                                  existing: o,
-                                ),
-                                child: const Text('Edit'),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFB91C1C),
-                                ),
-                                onPressed: () => _confirmDeleteRecord(
-                                  context: context,
-                                  entityType: 'courseOffering',
-                                  recordId: id,
-                                  displayLabel:
-                                      '$courseLabel (${o['groupId'] ?? id})',
-                                ),
-                                child: const Text('Delete'),
-                              ),
-                            ],
+                          portalRowEditButton(
+                            onPressed: () =>
+                                _openAddOfferingDialog(context, existing: o),
                           ),
                         ),
                       ],
@@ -944,7 +782,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                     DataColumn(label: Text('Actions')),
                   ],
                   rows: filtered.map((b) {
-                    final id = b['id'] as String;
                     final title = (b['title'] as String?) ?? '-';
                     final attachName = b['attachmentName'] as String?;
                     return DataRow(
@@ -977,27 +814,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         ),
                         DataCell(Text((b['publishDate'] as String?) ?? '-')),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    _openBulletinDialog(context, existing: b),
-                                child: const Text('Edit'),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFB91C1C),
-                                ),
-                                onPressed: () => _confirmDeleteRecord(
-                                  context: context,
-                                  entityType: 'bulletin',
-                                  recordId: id,
-                                  displayLabel: title,
-                                ),
-                                child: const Text('Delete'),
-                              ),
-                            ],
+                          portalRowEditButton(
+                            onPressed: () =>
+                                _openBulletinDialog(context, existing: b),
                           ),
                         ),
                       ],
@@ -1051,7 +870,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                     DataColumn(label: Text('Actions')),
                   ],
                   rows: filtered.map((e) {
-                    final id = e['id'] as String;
                     final title = (e['title'] as String?) ?? '-';
                     return DataRow(
                       cells: [
@@ -1068,29 +886,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                           adminStatusBadge((e['status'] as String?) ?? 'draft'),
                         ),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () => _openAddCalendarDialog(
-                                  context,
-                                  existing: e,
-                                ),
-                                child: const Text('Edit'),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFB91C1C),
-                                ),
-                                onPressed: () => _confirmDeleteRecord(
-                                  context: context,
-                                  entityType: 'calendarEvent',
-                                  recordId: id,
-                                  displayLabel: title,
-                                ),
-                                child: const Text('Delete'),
-                              ),
-                            ],
+                          portalRowEditButton(
+                            onPressed: () =>
+                                _openAddCalendarDialog(context, existing: e),
                           ),
                         ),
                       ],
@@ -1366,6 +1164,37 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                   ),
                 ),
               ),
+              const SizedBox(height: 20),
+              AdminDangerZoneSection(
+                title: 'Account Actions',
+                subtitle:
+                    'Manage lecturer sign-in credentials or portal account status.',
+                actions: [
+                  portalActionButton(
+                    label: 'Reset Password',
+                    icon: LucideIcons.keyRound,
+                    onPressed: () {
+                      Navigator.pop(ctx, false);
+                      _openResetLecturerPasswordDialog(context, lecturer);
+                    },
+                  ),
+                  portalActionButton(
+                    label: lecturer.status == 'active'
+                        ? 'Deactivate Account'
+                        : 'Activate Account',
+                    icon: lecturer.status == 'active'
+                        ? LucideIcons.userX
+                        : LucideIcons.userCheck,
+                    tone: lecturer.status == 'active'
+                        ? PortalActionTone.danger
+                        : PortalActionTone.success,
+                    onPressed: () async {
+                      Navigator.pop(ctx, false);
+                      await _toggleLecturerStatus(context, lecturer);
+                    },
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -1399,6 +1228,189 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     } finally {
       disposeControllersAfterTransition([nameCtrl, deptCtrl, emailCtrl]);
     }
+  }
+
+  Future<void> _toggleLecturerStatus(
+    BuildContext context,
+    AdminUserRecord lecturer,
+  ) async {
+    final isDeactivating = lecturer.status == 'active';
+    if (isDeactivating) {
+      final confirmed = await showPortalDeleteDialog(
+        context: context,
+        title: 'Deactivate Lecturer Account',
+        itemLabel:
+            '${lecturer.displayName}${lecturer.staffId != null ? ' (${lecturer.staffId})' : ''}',
+        message:
+            'This will immediately revoke portal sign-in access for this lecturer until reactivated.',
+        confirmLabel: 'Deactivate',
+      );
+      if (!confirmed || !context.mounted) return;
+    }
+    try {
+      await repository.updateUserStatus(
+        targetUid: lecturer.uid,
+        status: isDeactivating ? 'inactive' : 'active',
+      );
+      await onRefresh();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isDeactivating
+                ? 'Deactivated "${lecturer.displayName}".'
+                : 'Activated "${lecturer.displayName}".',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to update lecturer status: $e')),
+      );
+    }
+  }
+
+  Future<void> _openEditEnrollmentDialog(
+    BuildContext context,
+    Map<String, dynamic> enrollment,
+  ) async {
+    final status = (enrollment['status'] as String?) ?? 'enrolled';
+    final isEnrolled = status == 'enrolled';
+    final studentUid = enrollment['studentUid'] as String?;
+    final studentName = _studentPrimaryLabel(studentUid);
+    final matric = _studentMatricLabel(studentUid) ?? '-';
+    final offeringLabel = _offeringReadableLabel(
+      enrollment['courseOfferingId'] as String?,
+    );
+    final semester = (enrollment['semesterId'] as String?) ?? '-';
+
+    await showAdminFormModal<void>(
+      context: context,
+      builder: (ctx) => AdminFormModal(
+        title: 'Manage Course Enrollment',
+        subtitle: 'Review registration details or update enrollment status.',
+        icon: LucideIcons.clipboardList,
+        primaryLabel: 'Done',
+        cancelLabel: 'Close',
+        maxWidth: 540,
+        onSubmit: () => Navigator.pop(ctx),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AdminFormSection(
+              title: 'Enrollment Details',
+              icon: LucideIcons.bookOpen,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _detailLine('Student', '$studentName ($matric)'),
+                  const SizedBox(height: 8),
+                  _detailLine('Course & Group', offeringLabel),
+                  const SizedBox(height: 8),
+                  _detailLine('Semester', semester),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Status',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.slate,
+                        ),
+                      ),
+                      adminStatusBadge(status),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            AdminDangerZoneSection(
+              title: 'Registration Actions',
+              subtitle: isEnrolled
+                  ? 'Dropping removes this course from the student\'s active timetable until re-enrolled.'
+                  : 'Re-enrolling restores this course to the student\'s active timetable.',
+              actions: [
+                portalActionButton(
+                  label: isEnrolled ? 'Drop Enrollment' : 'Re-enroll Student',
+                  icon: isEnrolled
+                      ? LucideIcons.userMinus
+                      : LucideIcons.userPlus,
+                  tone: isEnrolled
+                      ? PortalActionTone.danger
+                      : PortalActionTone.success,
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    if (isEnrolled) {
+                      final confirmed = await showPortalDeleteDialog(
+                        context: context,
+                        title: 'Drop Student Enrollment',
+                        itemLabel: '$studentName · $offeringLabel',
+                        message:
+                            'Are you sure you want to drop $studentName from $offeringLabel? You can re-enroll the student later if needed.',
+                        confirmLabel: 'Drop',
+                      );
+                      if (!confirmed || !context.mounted) return;
+                    }
+                    try {
+                      await repository.updateEnrollmentStatus(
+                        enrollmentId: enrollment['id'] as String,
+                        status: isEnrolled ? 'dropped' : 'enrolled',
+                      );
+                      await onRefresh();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isEnrolled
+                                ? 'Dropped $studentName from $offeringLabel.'
+                                : 'Re-enrolled $studentName in $offeringLabel.',
+                          ),
+                        ),
+                      );
+                    } catch (err) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Unable to update enrollment: $err'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detailLine(String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 120,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 13, color: AppColors.slate),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _openAddLecturerDialog(BuildContext context) async {
@@ -1547,6 +1559,33 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                 ),
               ),
             ),
+            if (isEdit) ...[
+              const SizedBox(height: 20),
+              AdminDangerZoneSection(
+                title: 'Danger Zone',
+                subtitle:
+                    'Deleting a course permanently removes it from the DIT catalogue if not linked to active enrollments.',
+                actions: [
+                  portalActionButton(
+                    label: 'Delete Course',
+                    icon: LucideIcons.trash2,
+                    tone: PortalActionTone.danger,
+                    onPressed: () {
+                      final id = existing['id'] as String;
+                      final code = (existing['courseCode'] as String?) ?? id;
+                      final name = (existing['courseName'] as String?) ?? id;
+                      Navigator.pop(ctx, false);
+                      _confirmDeleteRecord(
+                        context: context,
+                        entityType: 'course',
+                        recordId: id,
+                        displayLabel: '$code · $name',
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -1861,6 +1900,35 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                   ),
                 ),
               ),
+              if (isEdit) ...[
+                const SizedBox(height: 20),
+                AdminDangerZoneSection(
+                  title: 'Danger Zone',
+                  subtitle:
+                      'Deleting this class slot removes it from the weekly timetable if not linked to active enrollments.',
+                  actions: [
+                    portalActionButton(
+                      label: 'Delete Class Slot',
+                      icon: LucideIcons.trash2,
+                      tone: PortalActionTone.danger,
+                      onPressed: () {
+                        final id = existing['id'] as String;
+                        final courseLabel = _courseReadableLabel(
+                          existing['courseId'] as String?,
+                        );
+                        Navigator.pop(ctx, false);
+                        _confirmDeleteRecord(
+                          context: context,
+                          entityType: 'courseOffering',
+                          recordId: id,
+                          displayLabel:
+                              '$courseLabel (${existing['groupId'] ?? id})',
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -2301,6 +2369,32 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                     ],
                   ),
                 ),
+                if (isEdit) ...[
+                  const SizedBox(height: 20),
+                  AdminDangerZoneSection(
+                    title: 'Danger Zone',
+                    subtitle:
+                        'Permanently delete this announcement and any attached PDF or JPEG document.',
+                    actions: [
+                      portalActionButton(
+                        label: 'Delete Announcement',
+                        icon: LucideIcons.trash2,
+                        tone: PortalActionTone.danger,
+                        onPressed: () {
+                          final id = existing['id'] as String;
+                          final title = (existing['title'] as String?) ?? id;
+                          Navigator.pop(ctx, false);
+                          _confirmDeleteRecord(
+                            context: context,
+                            entityType: 'bulletin',
+                            recordId: id,
+                            displayLabel: title,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           );
@@ -2453,6 +2547,32 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                   ),
                 ),
               ),
+              if (isEdit) ...[
+                const SizedBox(height: 20),
+                AdminDangerZoneSection(
+                  title: 'Danger Zone',
+                  subtitle:
+                      'Permanently delete this event from the academic calendar.',
+                  actions: [
+                    portalActionButton(
+                      label: 'Delete Event',
+                      icon: LucideIcons.trash2,
+                      tone: PortalActionTone.danger,
+                      onPressed: () {
+                        final id = existing['id'] as String;
+                        final title = (existing['title'] as String?) ?? id;
+                        Navigator.pop(ctx, false);
+                        _confirmDeleteRecord(
+                          context: context,
+                          entityType: 'calendarEvent',
+                          recordId: id,
+                          displayLabel: title,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

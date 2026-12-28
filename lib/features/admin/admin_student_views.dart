@@ -817,33 +817,39 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
   Future<void> _toggleStatus() async {
     final student = _detail?.student;
     if (student == null) return;
-    final nextStatus = student.status == 'active' ? 'inactive' : 'active';
-    await widget.repository.updateUserStatus(
-      targetUid: student.uid,
-      status: nextStatus,
-    );
-    await _load();
-  }
-
-  Future<void> _uploadAvatar() async {
-    final student = _detail?.student;
-    if (student == null) return;
-    final picked = await pickWebAvatarDataUrl();
-    if (picked == null || !mounted) return;
+    final isDeactivating = student.status == 'active';
+    if (isDeactivating) {
+      final confirmed = await showPortalDeleteDialog(
+        context: context,
+        title: 'Deactivate Student Account',
+        itemLabel:
+            '${student.displayName} (${(student.matricNumber ?? '').toUpperCase()})',
+        message:
+            'This immediately revokes SmartUMC mobile app sign-in access for this student until reactivated.',
+        confirmLabel: 'Deactivate',
+      );
+      if (!confirmed || !mounted) return;
+    }
     try {
-      await widget.repository.updateStudentProfile({
-        'studentUid': student.uid,
-        'avatarDataUrl': picked,
-      });
+      await widget.repository.updateUserStatus(
+        targetUid: student.uid,
+        status: isDeactivating ? 'inactive' : 'active',
+      );
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Student profile photo updated.')),
+        SnackBar(
+          content: Text(
+            isDeactivating
+                ? 'Deactivated "${student.displayName}".'
+                : 'Activated "${student.displayName}".',
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update photo: $e')),
+        SnackBar(content: Text('Unable to update student status: $e')),
       );
     }
   }
@@ -1028,6 +1034,39 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
                   ),
                 ),
               ),
+              const SizedBox(height: 20),
+              AdminDangerZoneSection(
+                title: 'Account & Security Actions',
+                subtitle:
+                    'Reset sign-in password or change account access status for this student.',
+                actions: [
+                  portalActionButton(
+                    key: const ValueKey('admin-reset-student-password'),
+                    icon: LucideIcons.keyRound,
+                    label: 'Reset Password',
+                    tone: PortalActionTone.primary,
+                    onPressed: () {
+                      Navigator.pop(context, false);
+                      _resetStudentPassword();
+                    },
+                  ),
+                  portalActionButton(
+                    icon: student.status == 'active'
+                        ? LucideIcons.userX
+                        : LucideIcons.userCheck,
+                    label: student.status == 'active'
+                        ? 'Deactivate Account'
+                        : 'Activate Account',
+                    tone: student.status == 'active'
+                        ? PortalActionTone.danger
+                        : PortalActionTone.success,
+                    onPressed: () {
+                      Navigator.pop(context, false);
+                      _toggleStatus();
+                    },
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -1105,41 +1144,17 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              TextButton.icon(
+              portalActionButton(
                 onPressed: widget.onBack,
-                icon: const Icon(LucideIcons.arrowLeft, size: 18),
-                label: const Text('Back to Student Management'),
+                icon: LucideIcons.arrowLeft,
+                label: 'Back to Student Management',
               ),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _uploadAvatar,
-                    icon: const Icon(LucideIcons.camera, size: 16),
-                    label: const Text('Upload Photo'),
-                  ),
-                  OutlinedButton.icon(
-                    key: const ValueKey('admin-reset-student-password'),
-                    onPressed: _resetStudentPassword,
-                    icon: const Icon(LucideIcons.keySquare, size: 16),
-                    label: const Text('Reset Password'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _toggleStatus,
-                    child: Text(
-                      student.status == 'active'
-                          ? 'Deactivate Account'
-                          : 'Activate Account',
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: _editProfile,
-                    style: adminPrimaryButtonStyle(),
-                    icon: const Icon(LucideIcons.pencil, size: 16),
-                    label: const Text('Edit Profile'),
-                  ),
-                ],
+              FilledButton.icon(
+                key: const ValueKey('admin-edit-student-button'),
+                onPressed: _editProfile,
+                style: adminPrimaryButtonStyle(),
+                icon: const Icon(LucideIcons.pencil, size: 15),
+                label: const Text('Edit Student'),
               ),
             ],
           ),

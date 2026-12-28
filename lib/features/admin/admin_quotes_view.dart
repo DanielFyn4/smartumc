@@ -168,7 +168,6 @@ class _AdminQuotesViewState extends State<AdminQuotesView> {
                     DataColumn(label: Text('Actions')),
                   ],
                   rows: filtered.map((q) {
-                    final id = (q['id'] as String?) ?? '';
                     final quoteText = (q['quoteText'] as String?) ?? '';
                     final author = (q['author'] as String?) ?? '-';
                     final category = (q['category'] as String?) ?? 'Stoicism';
@@ -212,24 +211,9 @@ class _AdminQuotesViewState extends State<AdminQuotesView> {
                         ),
                         DataCell(adminStatusBadge(status)),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    _openQuoteModal(context, existing: q),
-                                child: const Text('Edit'),
-                              ),
-                              if (id.isNotEmpty)
-                                TextButton(
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFFB91C1C),
-                                  ),
-                                  onPressed: () =>
-                                      _confirmDeleteQuote(context, id, author),
-                                  child: const Text('Delete'),
-                                ),
-                            ],
+                          portalRowEditButton(
+                            onPressed: () =>
+                                _openQuoteModal(context, existing: q),
                           ),
                         ),
                       ],
@@ -335,6 +319,29 @@ class _AdminQuotesViewState extends State<AdminQuotesView> {
                   ),
                 ),
               ),
+              if (isEdit && (existing['id'] as String?)?.isNotEmpty == true) ...[
+                const SizedBox(height: 20),
+                AdminDangerZoneSection(
+                  title: 'Danger Zone',
+                  subtitle:
+                      'Permanently remove this quote from the Student Homepage rotation.',
+                  actions: [
+                    portalActionButton(
+                      icon: LucideIcons.trash2,
+                      label: 'Delete Quote',
+                      tone: PortalActionTone.danger,
+                      onPressed: () {
+                        Navigator.pop(ctx, false);
+                        _confirmDeleteQuote(
+                          context,
+                          existing['id'] as String,
+                          (existing['author'] as String?) ?? 'SmartUMC',
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
