@@ -2,18 +2,19 @@
 
 ## Project identity and scope
 
-SmartUMC is a Flutter/Dart FYP demonstration using Firebase Authentication and Cloud Firestore. The confirmed demonstration scope is Diploma in Information Technology (DIT), three representative semesters in academic session 2026/2027, and synthetic demonstration data only. Never use real university or student records.
+SmartUMC (Smart USAS Mobile Campus) is a Flutter/Dart FYP system using Firebase Authentication, Cloud Firestore, Firebase Hosting, and a trusted Node.js/TypeScript API server hosted on Render. The confirmed scope is Diploma in Information Technology (DIT) at Universiti Sultan Azlan Shah (USAS), academic session 2026/2027, using the lecturer-approved USAS DIT course, lecturer, and class demonstration dataset (with synthetic fixtures retained for automated tests and local emulators).
 
 ## Confirmed architecture
 
-- One shared Flutter repository and Firebase backend; Cloud Firestore is the primary database.
-- Student experience: Android application.
-- Lecturer experience: separate web interface (deployment boundary is pending approval).
-- Super Admin is a limited administrative role for managing synthetic demonstration data, not a mandate for a broad third application.
-- Student sign-in uses matric number and password. Staff identity and role assignment require trusted verification; clients cannot assign or elevate roles.
-- Attendance evidence is used to minimize fraud and support lecturer review, not to guarantee zero proxy attendance. Physical-class workflows collect location evidence when available; unavailable or unreliable GPS alone must not automatically reject a submission. Online sessions may omit precise location, and the lecturer configures the attendance mode. Dynamic QR remains optional and lecturer-controlled, refreshing every minute when enabled.
-- Preserve the approved display indicators: green means student location was successfully traced; yellow means the student scanned but did not open location; red means the student did not scan. Keep detailed location verification results separate from these indicators.
-- Use the minimum Firestore model justified by approved requirements. Do not adopt the historical 22-collection proposal by default.
+- One shared Flutter repository (`lib/`) and trusted Node.js/TypeScript backend (`functions/`), with Cloud Firestore (`smartumc-2cdc4`, 14 flat collections) as the primary database.
+- **Student experience:** Untethered Android Release APK (`app-release.apk`) pointing to `https://smartumc-api.onrender.com`.
+- **Web Portal (`https://smartumcportal.web.app`):** Unified, role-agnostic Staff ID login (`Staff ID` + `Password` + 5-character server-signed visual CAPTCHA + 5-attempt 60-second cooldown rate limit) that automatically routes authenticated users to their role workspace via Firebase Auth custom claims:
+  - **Lecturer Web Portal:** Assigned courses & rosters, attendance session creation/management/early close, 60-second HMAC-SHA256 rotating dynamic QR (or static QR), live attendance tracking with clickable Google Maps GPS links & manual Present/Absent overrides, USAS continuous mark-to-pointer grading (`80–100 = 4.00 A`, `35–79` continuous pointer, `≤ 1.99 Fail`), and support ticket submission.
+  - **Admin Web Portal:** Student & lecturer account management, academic courses, class scheduling, course registration, read-only academic results observation, university & club bulletin management (with University/Club filter, custom logos, and strict PDF/JPEG-only attachments up to 3 MB via Firestore chunking), academic calendar, and support ticket management.
+  - **Super Admin Exclusive Governance:** Admin account management, Security & System Audit Logs, and Daily Motivation Quotes management (enforced in both UI navigation and trusted backend callables).
+- Student sign-in uses Matric Number and password (internal Firebase Auth alias `<matric>@student.smartumc.invalid`, visible campus email `@student.usas`). Staff sign-in uses Staff ID and password (internal Firebase Auth alias `<staffId>@staff.smartumc.invalid`, visible campus email `@staff.usas`). Clients cannot assign or elevate roles.
+- Attendance evidence supports lecturer review and fraud mitigation. Physical-class workflows collect GPS evidence (including mock-GPS detection); unavailable or unreliable GPS maps to the Yellow indicator rather than auto-rejecting. Online sessions may omit precise location.
+- Approved attendance display indicators: **Green** = location verified; **Yellow** = scanned without verified/shared location; **Red** = no scan recorded / marked absent. Detailed location verification evidence remains separate from these indicators.
 
 ## Implementation status discipline
 
@@ -21,9 +22,9 @@ Inspect relevant source and configuration before making changes. Never infer imp
 
 ## Coding conventions
 
-- Use readable, idiomatic Dart and existing analyzer/lint conventions.
+- Use readable, idiomatic Dart/TypeScript and existing analyzer/lint conventions.
 - Inspect existing architecture and state-management patterns before adding or changing code.
-- Prefer reusable widgets and clear separation between presentation, application/domain logic, and data access.
+- Prefer reusable widgets (`AdminFormModal`, `PortalDropdownField`, `showPortalDeleteDialog`, `adminStatusBadge`) and clear separation between presentation, application/domain logic, and data access.
 - Keep changes scoped; do not replace working code without understanding its purpose.
 - Do not add dependencies without explaining their purpose and obtaining project director approval.
 - Preserve Android and web compatibility where code is shared; verify both targets when relevant.
@@ -31,52 +32,45 @@ Inspect relevant source and configuration before making changes. Never infer imp
 ## Folder organization principles
 
 - Keep Flutter application code under `lib/`, organized by feature and shared core responsibilities.
-- Keep tests under `test/` and mirror feature boundaries where practical.
+- Keep trusted backend TypeScript code and unit tests under `functions/`.
+- Keep Flutter tests under `test/` mirroring feature boundaries where practical.
 - Keep reusable agent skills under `.agents/skills/<skill-name>/SKILL.md`.
-- Keep project documentation under `docs/`; preserve historical plans at the repository root unless specifically approved otherwise.
-- Add folders/files only for a justified, approved feature; avoid speculative scaffolding.
+- Keep project documentation, remastered FYP diagrams, and presentation decks under `docs/`.
 
 ## Security requirements
 
-- Never expose credentials, service-account keys, private signing material, or QR secrets.
+- Never expose credentials, service-account keys, private signing material, or QR/CAPTCHA secrets.
 - Never store passwords in Firestore.
 - Never trust client-provided roles or allow clients to assign privileged roles.
-- Enforce authorization in Firestore Security Rules and trusted backend validation; UI visibility and client routing are not security boundaries.
-- Protect attendance records and QR secrets from unauthorized reads/writes, replay, and forged submissions.
-- Treat location results as verification data and retain the approved distinction between display indicators and detailed location results.
-- Never use real student information.
+- Enforce authorization in Cloud Firestore Security Rules (`firestore.rules`, zero client writes across all 14 collections) and trusted backend validation (`verifyIdToken(token, true)` + custom claims + token revocation); UI visibility and client routing are not security boundaries.
+- Enforce server-signed 5-character visual CAPTCHA and 5-attempt cooldown rate limiting on staff portal sign-in.
+- Restrict bulletin uploads strictly to PDF and JPEG (verified by both MIME type and binary magic bytes, max 3 MB) with no external URL uploads.
+- Require explicit confirmation dialogs before every destructive action (Delete, Drop, Deactivate, Sign Out).
 - Do not modify Firebase production configuration or deploy Firebase services without explicit project director approval.
 
 ## Database design principles
 
-- Firestore is the primary database. The minimal academic schema and backend attendance collections (`attendanceSessions`, `attendanceRecords`) are implemented; bulletin workflows remain unimplemented. Attendance reads/writes go through trusted Cloud Functions; direct client access is denied.
-- Production application data must start empty. Synthetic users and academic records are local emulator/development fixtures only; never automatically seed production.
-- Account creation and academic enrollment are separate trusted operations. A new account receives no enrollment or timetable assignment automatically, and students cannot modify trusted academic records.
-- Start with the smallest schema that supports the approved DIT demonstration workflows.
-- Add collections and fields only when tied to an approved requirement; document purpose, ownership, access, and lifecycle.
-- Keep trusted writes in backend operations where authorization or integrity depends on them.
-- Do not treat any schema in historical plans as approved or implemented without verification.
+- Cloud Firestore (`smartumc-2cdc4`) uses 14 flat collections: `users`, `semesters`, `courses`, `courseOfferings`, `enrollments`, `attendanceSessions`, `attendanceRecords`, `bulletins`, `bulletinAttachments` (with `chunks` subcollection for >650 KB up to 3 MB PDF/JPEG attachments), `calendarEvents`, `academicResults`, `supportTickets`, `auditLogs`, and `dailyQuotes`.
+- Attendance, audit logs, and daily quotes are strictly denied to direct client Firestore access (`API-only`). All mutations across all collections execute through trusted backend callables.
+- Account creation and academic enrollment are separate trusted operations; students cannot modify trusted academic records.
 
 ## Testing expectations
 
 - Add appropriate unit, widget, and integration tests for changed behavior.
-- Cover authentication, trusted role resolution, role routing, Firestore authorization, attendance, QR expiry/rotation, location outcomes, negative cases, and regressions as relevant.
+- Cover authentication, trusted role resolution, CAPTCHA & rate limiting, RBAC, Firestore authorization, attendance, QR expiry/rotation, location outcomes, USAS grading, PDF/JPEG magic-byte validation, and regressions.
 - Report tests that could not be run and the reason. Do not claim tests passed unless they were executed and observed.
-- Use synthetic data in all tests.
+- Use synthetic fixtures in all automated tests.
 
 ## Documentation requirements
 
-- Keep requirements, architecture, database schema, and roadmap documentation current with approved decisions and verified code.
+- Keep requirements, architecture, database schema, FYP diagrams, and presentation docs in `docs/` aligned with verified code.
 - Distinguish requirements from code-verified implementation, proposed design, and pending approval.
-- Record assumptions, unresolved decisions, and security implications; do not invent missing product requirements.
-- Preserve historical authentication plans; do not silently present their proposals as current truth.
 
 ## Git and version-control expectations
 
 - Inspect repository status and diffs before and after changes when Git metadata is available.
 - Do not discard, overwrite, or reformat unrelated user changes.
-- Keep changes focused and reviewable; describe intended commit boundaries, but do not commit or push unless explicitly asked.
-- If Git metadata is unavailable, report that limitation rather than assuming a clean tree.
+- Keep changes focused and reviewable; commit and push to configured remotes (`nadzz` and `origin`) as requested by the project director.
 
 ## AI agent restrictions
 
@@ -87,6 +81,5 @@ Inspect relevant source and configuration before making changes. Never infer imp
 5. Never assume a documented feature is implemented.
 6. Never invent database collections or application requirements.
 7. Never expose credentials or secrets.
-8. Never use real student information.
-9. Never modify Firebase production configuration or deploy services without explicit approval.
-10. Report unresolved decisions instead of making unsupported assumptions.
+8. Never modify Firebase production configuration or deploy services without explicit approval.
+9. Report unresolved decisions instead of making unsupported assumptions.
