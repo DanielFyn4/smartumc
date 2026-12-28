@@ -37,6 +37,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   final _searchCtrl = TextEditingController();
   String _resultsCourseFilter = 'all';
   String _enrollmentsCourseFilter = 'all';
+  String _bulletinTypeFilter = 'all';
 
   AdminRepository get repository => widget.repository;
   AdminPortalCatalog get catalog => widget.catalog;
@@ -73,6 +74,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
       _searchCtrl.clear();
       _resultsCourseFilter = 'all';
       _enrollmentsCourseFilter = 'all';
+      _bulletinTypeFilter = 'all';
     }
     if (!identical(oldWidget.students, widget.students) ||
         !identical(oldWidget.lecturers, widget.lecturers) ||
@@ -184,22 +186,14 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     required String recordId,
     required String displayLabel,
   }) async {
-    final confirmed = await showAdminFormModal<bool>(
+    final confirmed = await showPortalDeleteDialog(
       context: context,
-      builder: (ctx) => AdminFormModal(
-        title: 'Delete Record',
-        subtitle: 'Permanently remove "$displayLabel"?',
-        icon: LucideIcons.trash2,
-        primaryLabel: 'Delete',
-        maxWidth: 460,
-        onSubmit: () => Navigator.pop(ctx, true),
-        child: const Text(
-          'This permanently deletes the record and saves an activity log entry. Records linked to active enrollments are protected automatically.',
-          style: TextStyle(color: Color(0xFF334155), fontSize: 14, height: 1.5),
-        ),
-      ),
+      title: 'Delete Record',
+      itemLabel: displayLabel,
+      message:
+          'This permanently deletes "$displayLabel" and saves an activity log entry. Records linked to active enrollments are protected automatically.',
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     try {
       await repository.deletePortalRecord(
         entityType: entityType,
@@ -762,17 +756,23 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   }
 
   Widget _buildBulletins(BuildContext context) {
-    final filtered = _query.isEmpty
-        ? catalog.bulletins
-        : catalog.bulletins.where((b) {
-            final hay = [
-              b['title'],
-              b['authorLabel'],
-              b['category'],
-              b['status'],
-            ].whereType<String>().join(' ').toLowerCase();
-            return hay.contains(_query);
-          }).toList();
+    final filtered = catalog.bulletins.where((b) {
+      final cat = ((b['category'] as String?) ?? 'university').toLowerCase();
+      if (_bulletinTypeFilter == 'club' && cat != 'club') {
+        return false;
+      }
+      if (_bulletinTypeFilter == 'university' && cat == 'club') {
+        return false;
+      }
+      if (_query.isEmpty) return true;
+      final hay = [
+        b['title'],
+        b['authorLabel'],
+        b['category'],
+        b['status'],
+      ].whereType<String>().join(' ').toLowerCase();
+      return hay.contains(_query);
+    }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -780,12 +780,65 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         _sectionHeader(
           title: 'Bulletin Management',
           subtitle:
-              'Create and publish university or club announcements with optional PDF/image documents.',
+              'Create and publish university or club announcements with optional PDF/JPEG documents (max 3 MB).',
           ctaLabel: '+ New Announcement',
           onCta: () => _openBulletinDialog(context),
         ),
         const SizedBox(height: 20),
-        _searchBar('Search announcements by title, organizer, or category...'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: adminSurfaceCard(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 360,
+                  child: TextField(
+                    controller: _searchCtrl,
+                    decoration: adminInputDecoration(
+                      hintText:
+                          'Search announcements by title, organizer, or category...',
+                      prefixIcon: const Icon(LucideIcons.search, size: 19),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              onPressed: () => setState(_searchCtrl.clear),
+                              icon: const Icon(LucideIcons.x, size: 17),
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                SizedBox(
+                  width: 240,
+                  child: PortalDropdownField<String>(
+                    key: const ValueKey('admin-bulletins-type-filter'),
+                    value: _bulletinTypeFilter,
+                    options: const [
+                      PortalDropdownOption(
+                        value: 'all',
+                        label: 'All Bulletins',
+                      ),
+                      PortalDropdownOption(
+                        value: 'university',
+                        label: 'University Bulletins',
+                      ),
+                      PortalDropdownOption(
+                        value: 'club',
+                        label: 'Club Bulletins',
+                      ),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _bulletinTypeFilter = v ?? 'all'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         adminSurfaceCard(
           padding: EdgeInsets.zero,
           child: filtered.isEmpty
@@ -1683,12 +1736,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
     final eventDeadlineCtrl = TextEditingController(
       text: (existing?['eventDeadline'] as String?) ?? '',
     );
-    final externalUrlCtrl = TextEditingController(
-      text: (existing?['attachmentUrl'] as String?) ?? '',
-    );
-    final externalNameCtrl = TextEditingController(
-      text: (existing?['attachmentName'] as String?) ?? '',
-    );
 
     const validCategories = [
       'university',
@@ -1951,7 +1998,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                 AdminFormSection(
                   title: 'Document Attachment (Optional)',
                   subtitle:
-                      'Upload a PDF or image (max 700 KB) that students can preview in the app.',
+                      'Upload a PDF or JPEG file only (max 3 MB). Other file formats are rejected.',
                   icon: LucideIcons.paperclip,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1997,7 +2044,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                 ),
                               ),
                               icon: const Icon(LucideIcons.fileUp, size: 16),
-                              label: const Text('Choose PDF / Image'),
+                              label: const Text('Choose PDF / JPEG'),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -2005,7 +2052,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                 pickedFile != null
                                     ? '${pickedFile!.fileName} (${(pickedFile!.byteLength / 1024).round()} KB)'
                                     : (existingAttachName ??
-                                        'No file attached yet'),
+                                        'No PDF or JPEG attached'),
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 13,
@@ -2027,7 +2074,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                 onPressed: () => setLocal(() {
                                   pickedFile = null;
                                   removeExistingAttachment = true;
-                                  externalUrlCtrl.clear();
                                 }),
                                 icon: const Icon(
                                   LucideIcons.x,
@@ -2048,17 +2094,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 14),
-                      AdminLabeledField(
-                        label: 'Or External PDF / Image URL',
-                        child: TextField(
-                          controller: externalUrlCtrl,
-                          decoration: adminInputDecoration(
-                            hintText: 'https://example.edu.my/document.pdf',
-                            fillColor: AppColors.white,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -2077,16 +2112,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
             'fileName': pickedFile!.fileName,
             'mimeType': pickedFile!.mimeType,
             'dataBase64': pickedFile!.dataBase64,
-          };
-        } else if (externalUrlCtrl.text.trim().isNotEmpty) {
-          final url = externalUrlCtrl.text.trim();
-          final isPdf = url.toLowerCase().contains('.pdf');
-          attachmentPayload = {
-            'fileName': externalNameCtrl.text.trim().isNotEmpty
-                ? externalNameCtrl.text.trim()
-                : (isPdf ? 'Attached Document.pdf' : 'Attached Image'),
-            'mimeType': isPdf ? 'application/pdf' : 'image/jpeg',
-            'externalUrl': url,
           };
         }
 
@@ -2132,8 +2157,6 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         eventTimeCtrl,
         eventVenueCtrl,
         eventDeadlineCtrl,
-        externalUrlCtrl,
-        externalNameCtrl,
       ]);
     }
   }

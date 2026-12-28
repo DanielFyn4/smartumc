@@ -86,13 +86,18 @@ rules_version = '2';
 //             via listAuditLogs callable).
 //
 // 13. bulletinAttachments/{bulletinId}
-//     Fields: bulletinId, fileName, mimeType, dataBase64, audience?,
-//             status ('draft' | 'scheduled' | 'published' | 'archived'),
-//             createdByUid, createdAt, updatedAt
+//     Fields: bulletinId, fileName, mimeType, dataBase64?, chunkCount?,
+//             audience?, status ('draft' | 'scheduled' | 'published' |
+//             'archived'), createdByUid, createdAt, updatedAt
+//     Subcollection: chunks/{chunkId} (stores ~650 KB base64 chunks for
+//                    attachments up to 3 MB)
 //     Access: get for isAdmin() or authenticatedActiveUser() where
 //             status == 'published' and (audience is absent for legacy
 //             records or audience matches role); list for isAdmin() only;
-//             no client writes (managed by upsertBulletin callable).
+//             chunks/{chunkId} allows get, list for isAdmin() or
+//             authenticatedActiveUser() when the parent attachment exists,
+//             is published, and matches audience; no client writes
+//             (managed by upsertBulletin callable).
 //
 // 14. dailyQuotes/{quoteId}
 //     Fields: quoteText, author, category, status, dataClassification,
@@ -208,6 +213,16 @@ service cloud.firestore {
             || canReadAudience(resource.data.audience)));
       allow list: if isAdmin();
       allow create, update, delete: if false;
+
+      match /chunks/{chunkId} {
+        allow get, list: if isAdmin()
+          || (authenticatedActiveUser()
+            && exists(/databases/$(database)/documents/bulletinAttachments/$(bulletinId))
+            && get(/databases/$(database)/documents/bulletinAttachments/$(bulletinId)).data.status == 'published'
+            && (!('audience' in get(/databases/$(database)/documents/bulletinAttachments/$(bulletinId)).data)
+              || canReadAudience(get(/databases/$(database)/documents/bulletinAttachments/$(bulletinId)).data.audience)));
+        allow create, update, delete: if false;
+      }
     }
 
     match /calendarEvents/{eventId} {

@@ -138,26 +138,53 @@ Future<String?> pickWebAvatarDataUrl() async {
 }
 
 Future<PickedWebFile?> pickWebBulletinAttachment({
-  int maxBytes = 700 * 1024,
+  int maxBytes = 3 * 1024 * 1024,
 }) async {
   final file = await _pickSingleFile(
-    'application/pdf,image/jpeg,image/png,image/webp',
+    '.pdf,.jpg,.jpeg,application/pdf,image/jpeg',
   );
   if (file == null) return null;
 
   final mime = _normalizeMime(file.type, file.name);
   if (mime == null) {
     throw const FormatException(
-      'Unsupported file type. Please choose a PDF, JPG, PNG, or WebP file.',
+      'Unsupported file format. Only PDF and JPEG (.jpg / .jpeg) files are allowed.',
     );
   }
   if (file.size > maxBytes) {
+    final sizeMb = (file.size / (1024 * 1024)).toStringAsFixed(2);
+    final maxMb = (maxBytes / (1024 * 1024)).toStringAsFixed(0);
     throw FormatException(
-      'File is too large (${(file.size / 1024).round()} KB). Max upload size is ${(maxBytes / 1024).round()} KB — use External URL for larger PDFs.',
+      'File is too large ($sizeMb MB). Maximum allowed size is $maxMb MB.',
     );
   }
   final bytes = await _readAsBytes(file);
   if (bytes == null || bytes.isEmpty) return null;
+
+  // Verify binary magic bytes to reject disguised/spoofed file types.
+  if (mime == 'application/pdf') {
+    final isPdf = bytes.length >= 5 &&
+        bytes[0] == 0x25 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x44 &&
+        bytes[3] == 0x46 &&
+        bytes[4] == 0x2D;
+    if (!isPdf) {
+      throw const FormatException(
+        'Invalid PDF file. Please upload a genuine PDF document.',
+      );
+    }
+  } else if (mime == 'image/jpeg') {
+    final isJpeg = bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF;
+    if (!isJpeg) {
+      throw const FormatException(
+        'Invalid JPEG file. Only genuine JPEG (.jpg / .jpeg) images are allowed.',
+      );
+    }
+  }
 
   return PickedWebFile(
     fileName: file.name,
@@ -169,10 +196,7 @@ Future<PickedWebFile?> pickWebBulletinAttachment({
 
 String? _normalizeMime(String rawType, String fileName) {
   final lower = rawType.trim().toLowerCase();
-  if (lower == 'application/pdf' ||
-      lower == 'image/jpeg' ||
-      lower == 'image/png' ||
-      lower == 'image/webp') {
+  if (lower == 'application/pdf' || lower == 'image/jpeg') {
     return lower;
   }
   final nameLower = fileName.toLowerCase();
@@ -180,7 +204,5 @@ String? _normalizeMime(String rawType, String fileName) {
   if (nameLower.endsWith('.jpg') || nameLower.endsWith('.jpeg')) {
     return 'image/jpeg';
   }
-  if (nameLower.endsWith('.png')) return 'image/png';
-  if (nameLower.endsWith('.webp')) return 'image/webp';
   return null;
 }

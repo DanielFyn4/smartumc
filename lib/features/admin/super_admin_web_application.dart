@@ -47,10 +47,10 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     ('Bulletin Management', LucideIcons.megaphone),
     ('Academic Calendar', LucideIcons.calendarRange),
     ('Support Tickets', LucideIcons.lifeBuoy),
-    ('Daily Quotes', LucideIcons.quote),
   ];
 
   static const _superAdminOnlyNavItems = <(String, IconData)>[
+    ('Daily Quotes', LucideIcons.quote),
     ('Admin Management', LucideIcons.shieldUser),
     ('Audit Logs', LucideIcons.history),
   ];
@@ -649,7 +649,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         onRefresh: _loadAll,
       );
     }
-    if (sectionIndex == 10) {
+    if (_isSuperAdmin && sectionIndex == 10) {
       return AdminQuotesView(
         quotes: _catalog.dailyQuotes,
         repository: _repository,
@@ -755,8 +755,37 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                               ),
                               TextButton(
                                 onPressed: () async {
-                                  await _repository.deleteAdminAccount(a.uid);
-                                  await _loadAll();
+                                  final confirmed =
+                                      await showPortalDeleteDialog(
+                                    context: context,
+                                    title: 'Delete Admin Account',
+                                    itemLabel:
+                                        '${a.displayName} (${a.staffId ?? a.email})',
+                                    message:
+                                        'This permanently revokes access and deletes this administrator account. An audit log entry will be recorded.',
+                                  );
+                                  if (!confirmed || !mounted) return;
+                                  try {
+                                    await _repository.deleteAdminAccount(a.uid);
+                                    await _loadAll();
+                                    if (!mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Deleted admin account "${a.displayName}".',
+                                        ),
+                                      ),
+                                    );
+                                  } catch (e) {
+                                    if (!mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Unable to delete admin account: $e',
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 },
                                 style: TextButton.styleFrom(
                                   foregroundColor: const Color(0xFFB91C1C),

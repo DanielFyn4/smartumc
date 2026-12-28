@@ -377,22 +377,14 @@ class _AdminQuotesViewState extends State<AdminQuotesView> {
     String id,
     String author,
   ) async {
-    final ok = await showAdminFormModal<bool>(
+    final ok = await showPortalDeleteDialog(
       context: context,
-      builder: (ctx) => AdminFormModal(
-        title: 'Delete Quote',
-        subtitle: 'Remove quote by "$author"?',
-        icon: LucideIcons.trash2,
-        primaryLabel: 'Delete',
-        maxWidth: 460,
-        onSubmit: () => Navigator.pop(ctx, true),
-        child: const Text(
-          'This removes the quote from the Student Homepage rotation and records an audit log entry.',
-          style: TextStyle(color: AppColors.slate, fontSize: 13.5, height: 1.5),
-        ),
-      ),
+      title: 'Delete Quote',
+      itemLabel: 'Quote by "$author"',
+      message:
+          'This permanently removes the quote from the Student Homepage rotation and records an audit log entry.',
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await widget.repository.deletePortalRecord(
         entityType: 'dailyQuote',

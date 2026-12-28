@@ -14,7 +14,8 @@ import { cert, getApps, initializeApp, ServiceAccount } from 'firebase-admin/app
 import { getAuth } from 'firebase-admin/auth';
 import { HttpsError } from 'firebase-functions/v2/https';
 
-const MAX_BODY_BYTES = 1024 * 1024; // 1 MB payload limit
+const MAX_BODY_BYTES = 1024 * 1024; // 1 MB default payload limit
+const MAX_BULLETIN_BODY_BYTES = 5 * 1024 * 1024; // 5 MB for 3 MB base64 PDF/JPEG bulletin attachments
 
 const HTTP_STATUS_BY_CODE: Record<string, { http: number; status: string }> = {
   'invalid-argument': { http: 400, status: 'INVALID_ARGUMENT' },
@@ -193,13 +194,16 @@ function decodeCallableValue(value: unknown, depth = 0): unknown {
   return decoded;
 }
 
-function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+function readJsonBody(
+  req: http.IncomingMessage,
+  maxBytes: number = MAX_BODY_BYTES,
+): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let totalBytes = 0;
     const chunks: Buffer[] = [];
     req.on('data', (chunk: Buffer) => {
       totalBytes += chunk.length;
-      if (totalBytes > MAX_BODY_BYTES) {
+      if (totalBytes > maxBytes) {
         reject(new HttpsError('invalid-argument', 'Request payload is too large.'));
         req.destroy();
         return;
@@ -279,7 +283,9 @@ export function createSmartUmcServer(options: {
     }
 
     try {
-      const body = await readJsonBody(req);
+      const bodyLimit =
+        fnName === 'upsertBulletin' ? MAX_BULLETIN_BODY_BYTES : MAX_BODY_BYTES;
+      const body = await readJsonBody(req, bodyLimit);
       const rawData = Object.prototype.hasOwnProperty.call(body, 'data') ? body.data : body;
       const data = decodeCallableValue(rawData);
 

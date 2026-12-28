@@ -29,11 +29,10 @@ const BULLETIN_CATEGORIES = ['university', 'club', 'academic', 'general', 'exami
 const ALLOWED_ATTACHMENT_MIMES = [
   'application/pdf',
   'image/jpeg',
-  'image/png',
-  'image/webp',
 ] as const;
 const MAX_AVATAR_DATA_URL_LENGTH = 140_000;
-const MAX_ATTACHMENT_BASE64_LENGTH = 980_000;
+const MAX_ATTACHMENT_BINARY_BYTES = 3 * 1024 * 1024; // 3 MB
+const MAX_ATTACHMENT_BASE64_LENGTH = 4_250_000; // ~3 MB binary encoded as base64
 const BULLETIN_AUDIENCES = ['all_students', 'lecturers', 'all_users'] as const;
 const BULLETIN_STATUSES = ['draft', 'scheduled', 'published', 'archived'] as const;
 const CALENDAR_TYPES = ['examination', 'break', 'public_holiday', 'registration', 'academic'] as const;
@@ -179,15 +178,41 @@ function parseBulletinAttachment(value: unknown): BulletinAttachmentInput | null
   const fileName = requiredText(obj.fileName, 'attachment.fileName', 160);
   const mimeType = oneOf(obj.mimeType, ALLOWED_ATTACHMENT_MIMES, 'attachment.mimeType');
   const type: 'pdf' | 'image' = mimeType === 'application/pdf' ? 'pdf' : 'image';
-  const dataBase64 = optionalText(obj.dataBase64, MAX_ATTACHMENT_BASE64_LENGTH);
-  const externalUrl = optionalText(obj.externalUrl, 1000);
-  if (!dataBase64 && !externalUrl) {
-    return invalid('Bulletin attachment requires either uploaded file data or an external URL.');
+  if (obj.externalUrl !== undefined && obj.externalUrl !== null && String(obj.externalUrl).trim() !== '') {
+    return invalid('External URL attachments are not supported. Upload a PDF or JPEG file instead.');
   }
-  if (externalUrl && !/^https?:\/\//i.test(externalUrl)) {
-    return invalid('attachment.externalUrl must start with http:// or https://.');
+  const rawBase64 = optionalText(obj.dataBase64, MAX_ATTACHMENT_BASE64_LENGTH);
+  if (!rawBase64) {
+    return invalid('Bulletin attachment requires an uploaded PDF or JPEG file.');
   }
-  return { fileName, mimeType, type, dataBase64, externalUrl };
+  const cleanBase64 = rawBase64.replace(/\s+/g, '');
+  const decoded = Buffer.from(cleanBase64, 'base64');
+  if (decoded.length === 0 || decoded.length > MAX_ATTACHMENT_BINARY_BYTES) {
+    return invalid('Bulletin attachment must be a valid PDF or JPEG file of 3 MB or less.');
+  }
+  // Verify binary magic bytes to reject spoofed extensions / non-PDF/JPEG files.
+  if (mimeType === 'application/pdf') {
+    const isPdf =
+      decoded.length >= 5 &&
+      decoded[0] === 0x25 && // %
+      decoded[1] === 0x50 && // P
+      decoded[2] === 0x44 && // D
+      decoded[3] === 0x46 && // F
+      decoded[4] === 0x2d;   // -
+    if (!isPdf) {
+      return invalid('Uploaded file is not a valid PDF document.');
+    }
+  } else if (mimeType === 'image/jpeg') {
+    const isJpeg =
+      decoded.length >= 3 &&
+      decoded[0] === 0xff &&
+      decoded[1] === 0xd8 &&
+      decoded[2] === 0xff;
+    if (!isJpeg) {
+      return invalid('Uploaded file is not a valid JPEG image.');
+    }
+  }
+  return { fileName, mimeType, type, dataBase64: cleanBase64, externalUrl: null };
 }
 
 export function validateCreateStudentInput(raw: unknown) {

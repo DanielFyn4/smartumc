@@ -256,13 +256,36 @@ class FirebaseStudentPortalRepository implements StudentPortalRepository {
     if (_attachmentCache.containsKey(trimmed)) {
       return _attachmentCache[trimmed];
     }
-    final doc = await _firestore
-        .collection('bulletinAttachments')
-        .doc(trimmed)
-        .get();
+    final docRef = _firestore.collection('bulletinAttachments').doc(trimmed);
+    final doc = await docRef.get();
     if (!doc.exists) return null;
-    final data = doc.data();
-    if (data == null) return null;
+    final raw = doc.data();
+    if (raw == null) return null;
+    final data = Map<String, dynamic>.from(raw);
+
+    // Reassemble chunked 3 MB PDF/JPEG attachments transparently.
+    final chunkCount = (data['chunkCount'] as num?)?.toInt() ?? 0;
+    final inlineB64 = (data['dataBase64'] as String?)?.trim() ?? '';
+    if (inlineB64.isEmpty && chunkCount > 0) {
+      final chunksSnap = await docRef.collection('chunks').get();
+      final sorted = chunksSnap.docs.toList()
+        ..sort((a, b) {
+          final ai = (a.data()['index'] as num?)?.toInt() ??
+              int.tryParse(a.id) ??
+              0;
+          final bi = (b.data()['index'] as num?)?.toInt() ??
+              int.tryParse(b.id) ??
+              0;
+          return ai.compareTo(bi);
+        });
+      final buffer = StringBuffer();
+      for (final chunk in sorted) {
+        final piece = chunk.data()['data'];
+        if (piece is String) buffer.write(piece);
+      }
+      data['dataBase64'] = buffer.toString();
+    }
+
     final parsed = StudentBulletinAttachment.fromMap(doc.id, data);
     _attachmentCache[trimmed] = parsed;
     return parsed;

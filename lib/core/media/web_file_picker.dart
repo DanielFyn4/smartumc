@@ -6,7 +6,7 @@ import 'web_file_picker_stub.dart'
     if (dart.library.js_interop) 'web_file_picker_web.dart' as impl;
 
 const int _kMaxDecodedCacheEntries = 64;
-const int _kMaxBase64InputLength = 1500000;
+const int _kMaxBase64InputLength = 4500000;
 final LinkedHashMap<String, Uint8List> _decodedBase64Cache =
     LinkedHashMap<String, Uint8List>();
 
@@ -31,11 +31,12 @@ class PickedWebFile {
 /// string (~15-35 KB). Returns null if cancelled or on non-web platforms.
 Future<String?> pickWebAvatarDataUrl() => impl.pickWebAvatarDataUrl();
 
-/// Opens a browser file picker for a bulletin attachment (PDF or Image, max
-/// 700 KB). Throws [FormatException] with a clear message if too large or
+/// Opens a browser file picker for a bulletin attachment (PDF or JPEG only, max
+/// 3 MB). Throws [FormatException] with a clear message if too large or
 /// unsupported; returns null if cancelled or on non-web platforms.
-Future<PickedWebFile?> pickWebBulletinAttachment({int maxBytes = 700 * 1024}) =>
-    impl.pickWebBulletinAttachment(maxBytes: maxBytes);
+Future<PickedWebFile?> pickWebBulletinAttachment({
+  int maxBytes = 3 * 1024 * 1024,
+}) => impl.pickWebBulletinAttachment(maxBytes: maxBytes);
 
 /// Safely decodes a `data:image/...;base64,...` URI or raw base64 string into
 /// bytes with a bounded LRU cache so repeated `build()` calls avoid redundant

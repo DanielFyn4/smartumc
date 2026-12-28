@@ -27,28 +27,28 @@ void disposeControllersAfterTransition(Iterable<ChangeNotifier> controllers) {
   });
 }
 
-/// Unified spacious input decoration for all Admin and Lecturer portal forms.
+/// Unified spacious, decluttered input decoration for all Admin & Lecturer forms.
 InputDecoration adminInputDecoration({
   String? hintText,
   String? helperText,
   Widget? prefixIcon,
   Widget? suffixIcon,
-  Color fillColor = kPortalInputFill,
+  Color fillColor = AppColors.white,
 }) {
   final baseBorder = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(10),
-    borderSide: const BorderSide(color: kPortalInputBorder),
+    borderRadius: BorderRadius.circular(11),
+    borderSide: const BorderSide(color: Color(0xFFD5DDE8)),
   );
   return InputDecoration(
     hintText: hintText,
     helperText: helperText,
     helperStyle: const TextStyle(color: AppColors.slate, fontSize: 12),
-    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13.5),
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     filled: true,
     fillColor: fillColor,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
     border: baseBorder,
     enabledBorder: baseBorder,
     focusedBorder: baseBorder.copyWith(
@@ -358,11 +358,11 @@ class AdminFormSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: kPortalInputFill,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kPortalBorder),
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -370,8 +370,8 @@ class AdminFormSection extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 17, color: kPortalPrimaryBlue),
-                const SizedBox(width: 8),
+                Icon(icon, size: 15, color: AppColors.slate),
+                const SizedBox(width: 7),
               ],
               Expanded(
                 child: Column(
@@ -381,7 +381,7 @@ class AdminFormSection extends StatelessWidget {
                       title,
                       style: const TextStyle(
                         color: AppColors.ink,
-                        fontSize: 13.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -392,6 +392,7 @@ class AdminFormSection extends StatelessWidget {
                         style: const TextStyle(
                           color: AppColors.slate,
                           fontSize: 12,
+                          height: 1.35,
                         ),
                       ),
                     ],
@@ -785,6 +786,154 @@ Future<bool> showPortalSignOutDialog(BuildContext context) async {
                         ),
                       ),
                       child: const Text('Sign Out'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  return confirmed == true;
+}
+
+/// Unified destructive confirmation dialog used before every delete action in
+/// the Administration Portal so no record can be deleted accidentally.
+Future<bool> showPortalDeleteDialog({
+  required BuildContext context,
+  required String title,
+  required String itemLabel,
+  String message =
+      'This action permanently deletes the selected record and cannot be undone.',
+  String confirmLabel = 'Delete',
+}) async {
+  final confirmed = await showAdminFormModal<bool>(
+    context: context,
+    builder: (ctx) => Dialog(
+      backgroundColor: AppColors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: kPortalBorder),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 22, 20, 18),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: const Icon(
+                        LucideIcons.trash2,
+                        size: 20,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            itemLabel,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.slate,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(ctx, false),
+                      icon: const Icon(
+                        LucideIcons.x,
+                        size: 20,
+                        color: AppColors.slate,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: kPortalBorder),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 20, 26, 22),
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    color: Color(0xFF334155),
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(26, 14, 26, 16),
+                decoration: const BoxDecoration(
+                  color: kPortalInputFill,
+                  border: Border(top: BorderSide(color: kPortalBorder)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.ink,
+                        backgroundColor: AppColors.white,
+                        side: const BorderSide(color: kPortalInputBorder),
+                        minimumSize: const Size(96, 42),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      key: const ValueKey('portal-confirm-delete'),
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFDC2626),
+                        foregroundColor: AppColors.white,
+                        minimumSize: const Size(112, 42),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: Text(confirmLabel),
                     ),
                   ],
                 ),

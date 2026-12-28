@@ -258,6 +258,7 @@ test('validates student avatarDataUrl and bulletin event details + PDF/image att
   assert.equal(bulletin.attachment.mimeType, 'application/pdf');
   assert.equal(bulletin.attachment.type, 'pdf');
 
+  // Reject non-PDF/JPEG MIME types (e.g. PNG, EXE) and External URLs.
   assert.throws(
     () =>
       validateBulletinInput({
@@ -273,6 +274,71 @@ test('validates student avatarDataUrl and bulletin event details + PDF/image att
       }),
     /attachment|mime/i,
   );
+
+  assert.throws(
+    () =>
+      validateBulletinInput({
+        title: 'PNG Rejected',
+        body: 'Only PDF and JPEG allowed.',
+        category: 'university',
+        status: 'published',
+        attachment: {
+          fileName: 'poster.png',
+          mimeType: 'image/png',
+          dataBase64: 'iVBORw0KGgo=',
+        },
+      }),
+    /attachment\.mimeType/i,
+  );
+
+  assert.throws(
+    () =>
+      validateBulletinInput({
+        title: 'External URL Rejected',
+        body: 'External URLs removed.',
+        category: 'university',
+        status: 'published',
+        attachment: {
+          fileName: 'doc.pdf',
+          mimeType: 'application/pdf',
+          externalUrl: 'https://example.edu.my/doc.pdf',
+        },
+      }),
+    /external url/i,
+  );
+
+  assert.throws(
+    () =>
+      validateBulletinInput({
+        title: 'Spoofed PDF Rejected',
+        body: 'Magic bytes mismatch.',
+        category: 'university',
+        status: 'published',
+        attachment: {
+          fileName: 'fake.pdf',
+          mimeType: 'application/pdf',
+          dataBase64: Buffer.from('not-a-pdf-file').toString('base64'),
+        },
+      }),
+    /not a valid pdf/i,
+  );
+
+  // Accept genuine JPEG magic bytes up to 3 MB.
+  const jpegBytes = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(1024)]);
+  const jpegBulletin = validateBulletinInput({
+    title: 'JPEG Poster',
+    body: 'Valid JPEG.',
+    category: 'club',
+    status: 'published',
+    attachment: {
+      fileName: 'poster.jpg',
+      mimeType: 'image/jpeg',
+      dataBase64: jpegBytes.toString('base64'),
+    },
+  });
+  assert.equal(jpegBulletin.attachment.mimeType, 'image/jpeg');
+  assert.equal(jpegBulletin.attachment.type, 'image');
+  assert.equal(jpegBulletin.attachment.externalUrl, null);
 });
 
 test('validates portal record deletion allowlist and role-gated password reset rules', () => {

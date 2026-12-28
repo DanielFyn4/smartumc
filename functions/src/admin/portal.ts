@@ -21,6 +21,22 @@ import {
 
 const firestore = getFirestore();
 const ADMIN_ROLES = ['admin', 'super_admin'] as const;
+const SUPER_ADMIN_ROLES = ['super_admin'] as const;
+const ATTACHMENT_CHUNK_SIZE = 650_000; // safely under Firestore 1 MiB doc limit
+
+async function deleteAttachmentChunks(bulletinId: string): Promise<void> {
+  const chunksSnap = await firestore
+    .collection('bulletinAttachments')
+    .doc(bulletinId)
+    .collection('chunks')
+    .get();
+  if (chunksSnap.empty) return;
+  const batch = firestore.batch();
+  for (const doc of chunksSnap.docs) {
+    batch.delete(doc.ref);
+  }
+  await batch.commit();
+}
 
 function rethrow(error: unknown): never {
   if (error instanceof HttpsError) throw error;
@@ -290,20 +306,38 @@ export const upsertBulletin = onCall(async (request) => {
       attachmentMimeType = null;
       attachmentUrl = null;
       hasInlineAttachment = false;
+      await deleteAttachmentChunks(ref.id).catch(() => {});
       await attachmentRef.delete().catch(() => {});
     } else if (input.attachment) {
       attachmentName = input.attachment.fileName;
       attachmentType = input.attachment.type;
       attachmentMimeType = input.attachment.mimeType;
-      attachmentUrl = input.attachment.externalUrl;
+      attachmentUrl = null;
       hasInlineAttachment = Boolean(input.attachment.dataBase64);
+      await deleteAttachmentChunks(ref.id).catch(() => {});
       if (input.attachment.dataBase64) {
+        const b64 = input.attachment.dataBase64;
+        const needsChunking = b64.length > ATTACHMENT_CHUNK_SIZE;
+        let chunkCount = 0;
+        if (needsChunking) {
+          const batch = firestore.batch();
+          for (let offset = 0; offset < b64.length; offset += ATTACHMENT_CHUNK_SIZE) {
+            const chunkRef = attachmentRef.collection('chunks').doc(String(chunkCount));
+            batch.set(chunkRef, {
+              index: chunkCount,
+              data: b64.slice(offset, offset + ATTACHMENT_CHUNK_SIZE),
+            });
+            chunkCount++;
+          }
+          await batch.commit();
+        }
         await attachmentRef.set(
           {
             bulletinId: ref.id,
             fileName: input.attachment.fileName,
             mimeType: input.attachment.mimeType,
-            dataBase64: input.attachment.dataBase64,
+            dataBase64: needsChunking ? null : b64,
+            chunkCount,
             audience: input.audience,
             status: input.status,
             createdByUid: existing?.exists ? existingData?.createdByUid ?? caller.uid : caller.uid,
@@ -571,8 +605,11 @@ export const upsertLecturerAcademicResult = onCall(async (request) => {
 
 export const deletePortalRecord = onCall(async (request) => {
   try {
-    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
     const { entityType, collectionName, recordId } = validateDeletePortalRecordInput(request.data);
+    const caller = await requireActiveIdentity(
+      request,
+      entityType === 'dailyQuote' ? SUPER_ADMIN_ROLES : ADMIN_ROLES,
+    );
     const ref = firestore.collection(collectionName).doc(recordId);
     const existing = await ref.get();
     if (!existing.exists) {
@@ -618,6 +655,7 @@ export const deletePortalRecord = onCall(async (request) => {
 
     await ref.delete();
     if (entityType === 'bulletin') {
+      await deleteAttachmentChunks(recordId).catch(() => {});
       await firestore.collection('bulletinAttachments').doc(recordId).delete().catch(() => {});
     }
 
@@ -798,7 +836,7 @@ export const listDailyQuotes = onCall(async (request) => {
 
 export const upsertDailyQuote = onCall(async (request) => {
   try {
-    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
+    const caller = await requireActiveIdentity(request, SUPER_ADMIN_ROLES);
     const input = validateDailyQuoteInput(request.data);
     const ref = input.quoteId
       ? firestore.collection('dailyQuotes').doc(input.quoteId)
