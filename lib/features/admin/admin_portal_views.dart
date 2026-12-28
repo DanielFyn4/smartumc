@@ -386,14 +386,54 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                                 child: const Text('Reset Password'),
                               ),
                               TextButton(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: l.status == 'active'
+                                      ? const Color(0xFFB91C1C)
+                                      : const Color(0xFF047857),
+                                ),
                                 onPressed: () async {
-                                  await repository.updateUserStatus(
-                                    targetUid: l.uid,
-                                    status: l.status == 'active'
-                                        ? 'inactive'
-                                        : 'active',
-                                  );
-                                  await onRefresh();
+                                  final isDeactivating = l.status == 'active';
+                                  if (isDeactivating) {
+                                    final confirmed =
+                                        await showPortalDeleteDialog(
+                                      context: context,
+                                      title: 'Deactivate Lecturer Account',
+                                      itemLabel:
+                                          '${l.displayName}${l.staffId != null ? ' (${l.staffId})' : ''}',
+                                      message:
+                                          'This will immediately revoke portal sign-in access for this lecturer until reactivated.',
+                                      confirmLabel: 'Deactivate',
+                                    );
+                                    if (!confirmed || !context.mounted) return;
+                                  }
+                                  try {
+                                    await repository.updateUserStatus(
+                                      targetUid: l.uid,
+                                      status: isDeactivating
+                                          ? 'inactive'
+                                          : 'active',
+                                    );
+                                    await onRefresh();
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isDeactivating
+                                              ? 'Deactivated "${l.displayName}".'
+                                              : 'Activated "${l.displayName}".',
+                                        ),
+                                      ),
+                                    );
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Unable to update lecturer status: $e',
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 },
                                 child: Text(
                                   l.status == 'active'
@@ -621,14 +661,56 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         DataCell(adminStatusBadge(status)),
                         DataCell(
                           TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: status == 'enrolled'
+                                  ? const Color(0xFFB91C1C)
+                                  : const Color(0xFF047857),
+                            ),
                             onPressed: () async {
-                              await repository.updateEnrollmentStatus(
-                                enrollmentId: e['id'] as String,
-                                status: status == 'enrolled'
-                                    ? 'dropped'
-                                    : 'enrolled',
+                              final isDropping = status == 'enrolled';
+                              final studentName = _studentPrimaryLabel(
+                                e['studentUid'] as String?,
                               );
-                              await onRefresh();
+                              final offeringLabel = _offeringReadableLabel(
+                                e['courseOfferingId'] as String?,
+                              );
+                              if (isDropping) {
+                                final confirmed = await showPortalDeleteDialog(
+                                  context: context,
+                                  title: 'Drop Student Enrollment',
+                                  itemLabel: '$studentName · $offeringLabel',
+                                  message:
+                                      'Are you sure you want to drop $studentName from $offeringLabel? You can re-enroll the student later if needed.',
+                                  confirmLabel: 'Drop',
+                                );
+                                if (!confirmed || !context.mounted) return;
+                              }
+                              try {
+                                await repository.updateEnrollmentStatus(
+                                  enrollmentId: e['id'] as String,
+                                  status: isDropping ? 'dropped' : 'enrolled',
+                                );
+                                await onRefresh();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isDropping
+                                          ? 'Dropped $studentName from $offeringLabel.'
+                                          : 'Re-enrolled $studentName in $offeringLabel.',
+                                    ),
+                                  ),
+                                );
+                              } catch (err) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Unable to update enrollment: $err',
+                                    ),
+                                  ),
+                                );
+                              }
                             },
                             child: Text(
                               status == 'enrolled' ? 'Drop' : 'Re-enroll',

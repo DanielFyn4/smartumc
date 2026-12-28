@@ -129,15 +129,69 @@ Widget adminStatusBadge(String status) {
             .where((w) => w.isNotEmpty)
             .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
             .join(' ');
-  final color = switch (normalized) {
-    'inactive' || 'rejected' || 'dropped' || 'archived' || 'conflict' =>
+
+  final (Color fg, Color bg, Color border) = switch (normalized) {
+    'active' || 'enrolled' || 'published' || 'resolved' || 'pass' => (
+      const Color(0xFF047857),
+      const Color(0xFFECFDF5),
+      const Color(0xFFA7F3D0),
+    ),
+    'inactive' ||
+    'rejected' ||
+    'dropped' ||
+    'archived' ||
+    'conflict' ||
+    'suspended' ||
+    'withdrawn' ||
+    'fail' => (
       const Color(0xFFB91C1C),
-    _ => AppColors.ink,
+      const Color(0xFFFEF2F2),
+      const Color(0xFFFECACA),
+    ),
+    'pending' || 'draft' || 'scheduled' || 'in_progress' || 'on_leave' => (
+      const Color(0xFFB45309),
+      const Color(0xFFFFFBEB),
+      const Color(0xFFFDE68A),
+    ),
+    'open' => (
+      const Color(0xFF1D4ED8),
+      const Color(0xFFEFF6FF),
+      const Color(0xFFBFDBFE),
+    ),
+    _ => (
+      const Color(0xFF334155),
+      const Color(0xFFF1F5F9),
+      const Color(0xFFE2E8F0),
+    ),
   };
 
-  return Text(
-    label,
-    style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500),
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: border),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: fg,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+          ),
+        ),
+      ],
+    ),
   );
 }
 
