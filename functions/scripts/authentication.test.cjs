@@ -157,9 +157,36 @@ test('restores prior claims after a failed reconciliation and retries safely', a
 });
 
 const {
+  CAPTCHA_ALPHABET,
+  FONT_5X7,
+  checkStaffCaptchaRateLimit,
   issueStaffLoginCaptcha,
   validateStaffLoginCaptcha,
 } = require('../lib/auth/captcha.js');
+
+test('every character in CAPTCHA_ALPHABET has a complete 5x7 glyph and rate limit blocks after 5 attempts', () => {
+  assert.ok(!CAPTCHA_ALPHABET.includes('L'));
+  for (const ch of CAPTCHA_ALPHABET) {
+    const glyph = FONT_5X7[ch];
+    assert.ok(Array.isArray(glyph), `Missing glyph for ${ch}`);
+    assert.equal(glyph.length, 7, `Glyph ${ch} must have 7 rows`);
+    for (const row of glyph) {
+      assert.equal(row.length, 5, `Glyph ${ch} rows must have 5 cols`);
+    }
+  }
+
+  const rateMap = new Map();
+  const baseNow = 1_750_000_000_000;
+  for (let i = 0; i < 5; i++) {
+    checkStaffCaptchaRateLimit(rateMap, '203.0.113.10', 5, baseNow + i * 1000);
+  }
+  assert.throws(
+    () => checkStaffCaptchaRateLimit(rateMap, '203.0.113.10', 5, baseNow + 6000),
+    /too many login attempts/i,
+  );
+  // After 60-second cooldown elapses, attempts succeed again.
+  checkStaffCaptchaRateLimit(rateMap, '203.0.113.10', 5, baseNow + 61_000);
+});
 
 test('staff login CAPTCHA issues valid PNG, verifies once, and blocks wrong/expired/replayed answers', () => {
   const secret = 'test-captcha-signing-secret-with-more-than-32-bytes';

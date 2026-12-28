@@ -454,7 +454,7 @@ class _StubLecturerAttendanceRepo implements LecturerAttendanceRepository {
 }
 
 void main() {
-  testWidgets('WebPortalLoginScreen toggles Super Admin / Lecturer and resolves Staff ID alias', (
+  testWidgets('WebPortalLoginScreen uses unified Staff ID login without role selector', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 900);
@@ -477,10 +477,10 @@ void main() {
 
     expect(find.text('Welcome to Academic Portal'), findsOneWidget);
     expect(find.text('ADMINISTRATION PORTAL'), findsNothing);
-    expect(find.text('Sign In as Admin'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('portal-role-lecturer')));
-    await tester.pump();
-    expect(find.text('Sign In as Lecturer'), findsOneWidget);
+    expect(find.byKey(const ValueKey('portal-role-super-admin')), findsNothing);
+    expect(find.byKey(const ValueKey('portal-role-lecturer')), findsNothing);
+    expect(find.text('Staff ID'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('portal-identifier-field')), 'L001');
     await tester.enterText(find.byKey(const ValueKey('portal-password-field')), 'DemoPassword123!');
@@ -490,7 +490,7 @@ void main() {
     expect(authRepo.lastStaffEmail, 'l001@staff.smartumc.invalid');
   });
 
-  testWidgets('WebPortalLoginScreen enforces CAPTCHA before calling staff auth', (
+  testWidgets('WebPortalLoginScreen enforces CAPTCHA and 5-attempt cooldown before calling staff auth', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -509,6 +509,7 @@ void main() {
           authService: authService,
           captchaClient: stubCaptcha,
           enableAmbientAnimation: false,
+          cooldownDuration: const Duration(seconds: 2),
         ),
       ),
     );
@@ -517,23 +518,30 @@ void main() {
     expect(find.byKey(const ValueKey('portal-captcha-image')), findsOneWidget);
     expect(stubCaptcha.createdCount, 1);
 
-    await tester.enterText(find.byKey(const ValueKey('portal-identifier-field')), 'L001');
+    await tester.enterText(find.byKey(const ValueKey('portal-identifier-field')), 'ADM001');
     await tester.enterText(find.byKey(const ValueKey('portal-password-field')), 'DemoPassword123!');
-    await tester.enterText(find.byKey(const ValueKey('portal-captcha-field')), 'WRONG');
-    await tester.tap(find.byKey(const ValueKey('portal-sign-in-button')));
+
+    // 5 consecutive failed attempts trigger the cooldown lock.
+    for (var i = 0; i < 5; i++) {
+      await tester.enterText(find.byKey(const ValueKey('portal-captcha-field')), 'WRONG');
+      await tester.tap(find.byKey(const ValueKey('portal-sign-in-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(authRepo.lastStaffEmail, isNull);
+    expect(find.textContaining('Too many failed attempts (5/5)'), findsOneWidget);
+    expect(find.textContaining('Try again in'), findsOneWidget);
+
+    // Wait out the 2-second test cooldown, then sign in with valid CAPTCHA.
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    // Wrong CAPTCHA must block loginStaff and auto-refresh the challenge.
-    expect(authRepo.lastStaffEmail, isNull);
-    expect(stubCaptcha.createdCount, 2);
-    expect(find.textContaining('Incorrect'), findsOneWidget);
-
-    // Correct CAPTCHA allows loginStaff to proceed.
     await tester.enterText(find.byKey(const ValueKey('portal-captcha-field')), 'k7m4p');
     await tester.tap(find.byKey(const ValueKey('portal-sign-in-button')));
     await tester.pumpAndSettle();
 
-    expect(authRepo.lastStaffEmail, 'l001@staff.smartumc.invalid');
+    expect(authRepo.lastStaffEmail, 'adm001@staff.smartumc.invalid');
   });
 
   testWidgets('SuperAdminWebApplication renders live counts and Student Management', (

@@ -4,16 +4,16 @@ import { deflateSync } from 'node:zlib';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 // Unambiguous uppercase alphanumeric set (excludes 0/O, 1/I/L).
-const CAPTCHA_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const CAPTCHA_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CAPTCHA_LENGTH = 5;
 const CAPTCHA_TTL_MS = 3 * 60 * 1000; // 3 minutes
 const MAX_USED_NONCES = 5000;
 const RATE_WINDOW_MS = 60 * 1000;
 const MAX_CREATE_PER_MIN = 20;
-const MAX_VERIFY_PER_MIN = 15;
+const MAX_VERIFY_PER_MIN = 5;
 
 // Crisp 5x7 bitmap font for CAPTCHA_ALPHABET characters.
-const FONT_5X7: Record<string, string[]> = {
+export const FONT_5X7: Record<string, string[]> = {
   A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
   B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
   C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
@@ -160,7 +160,9 @@ export function renderCaptchaPng(code: string): Buffer {
   for (let i = 0; i < code.length; i++) {
     const ch = code[i];
     const glyph = FONT_5X7[ch];
-    if (!glyph) continue;
+    if (!glyph) {
+      throw new Error(`Missing CAPTCHA bitmap glyph for character "${ch}".`);
+    }
     const [cr, cg, cb] = palette[(i + randomInt(0, palette.length)) % palette.length];
     const angle = (randomInt(-14, 15) * Math.PI) / 180;
     const cos = Math.cos(angle);
@@ -243,13 +245,23 @@ function evictExpiredNonces(nowMs: number): void {
   }
 }
 
-function checkRateLimit(map: Map<string, number[]>, ip: string, maxPerMin: number, nowMs: number): void {
+export function checkStaffCaptchaRateLimit(
+  map: Map<string, number[]>,
+  ip: string,
+  maxPerMin: number,
+  nowMs: number,
+): void {
   const cutoff = nowMs - RATE_WINDOW_MS;
   const recent = (map.get(ip) ?? []).filter((t) => t > cutoff);
   if (recent.length >= maxPerMin) {
+    const oldestActive = recent[0] ?? nowMs;
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldestActive + RATE_WINDOW_MS - nowMs) / 1000),
+    );
     throw new HttpsError(
       'resource-exhausted',
-      'Too many verification attempts. Please wait a moment and try again.',
+      `Too many login attempts (${maxPerMin}/${maxPerMin}). Please wait ${retryAfterSec}s before trying again.`,
     );
   }
   recent.push(nowMs);
@@ -358,13 +370,13 @@ export function validateStaffLoginCaptcha(options: {
 
 export const createStaffLoginCaptcha = onCall(async (request) => {
   const ip = extractClientIp(request.rawRequest);
-  checkRateLimit(createRateMap, ip, MAX_CREATE_PER_MIN, Date.now());
+  checkStaffCaptchaRateLimit(createRateMap, ip, MAX_CREATE_PER_MIN, Date.now());
   return issueStaffLoginCaptcha();
 });
 
 export const verifyStaffLoginCaptcha = onCall(async (request) => {
   const ip = extractClientIp(request.rawRequest);
-  checkRateLimit(verifyRateMap, ip, MAX_VERIFY_PER_MIN, Date.now());
+  checkStaffCaptchaRateLimit(verifyRateMap, ip, MAX_VERIFY_PER_MIN, Date.now());
   const payload =
     request.data && typeof request.data === 'object'
       ? (request.data as Record<string, unknown>)

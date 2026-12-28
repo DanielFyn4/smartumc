@@ -15,8 +15,6 @@ import '../../core/design_system/widgets/smart_umc_app_icon.dart';
 import '../../core/firebase/smartumc_callable.dart';
 import '../admin/admin_repository.dart';
 
-enum WebPortalRoleTab { superAdmin, lecturer }
-
 class StaffCaptchaChallenge {
   const StaffCaptchaChallenge({
     required this.challengeToken,
@@ -80,6 +78,7 @@ class WebPortalLoginScreen extends StatefulWidget {
     required this.authService,
     this.captchaClient,
     this.enableAmbientAnimation = true,
+    this.cooldownDuration = const Duration(seconds: 60),
     this.message,
     super.key,
   });
@@ -87,6 +86,7 @@ class WebPortalLoginScreen extends StatefulWidget {
   final AuthService authService;
   final StaffLoginCaptchaClient? captchaClient;
   final bool enableAmbientAnimation;
+  final Duration cooldownDuration;
   final String? message;
 
   @override
@@ -96,19 +96,24 @@ class WebPortalLoginScreen extends StatefulWidget {
 class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
   static const _primaryBlue = Color(0xFF1A6EBF);
   static const _primaryBlueDark = Color(0xFF155A9E);
+  static const _maxFailedAttempts = 5;
 
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
   final _captchaController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
-  WebPortalRoleTab _selectedRole = WebPortalRoleTab.superAdmin;
   bool _obscurePassword = true;
   bool _submitting = false;
   bool _loadingCaptcha = false;
   StaffCaptchaChallenge? _captcha;
   String? _captchaLoadError;
   String? _errorMessage;
+  int _failedAttempts = 0;
+  int _cooldownRemainingSeconds = 0;
+  Timer? _cooldownTimer;
+
+  bool get _isInCooldown => _cooldownRemainingSeconds > 0;
 
   StaffLoginCaptchaClient? get _effectiveCaptchaClient {
     if (widget.captchaClient != null) return widget.captchaClient;
@@ -137,10 +142,57 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _identifierController.dispose();
     _passwordController.dispose();
     _captchaController.dispose();
     super.dispose();
+  }
+
+  void _startCooldown([int? seconds]) {
+    _cooldownTimer?.cancel();
+    final totalSec = seconds ?? widget.cooldownDuration.inSeconds.clamp(1, 300);
+    setState(() {
+      _cooldownRemainingSeconds = totalSec;
+      _errorMessage =
+          'Too many failed attempts ($_maxFailedAttempts/$_maxFailedAttempts). Please wait ${_cooldownRemainingSeconds}s before trying again.';
+    });
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownRemainingSeconds <= 1) {
+        timer.cancel();
+        setState(() {
+          _cooldownRemainingSeconds = 0;
+          _failedAttempts = 0;
+          _errorMessage = null;
+        });
+        if (_captchaEnabled) {
+          unawaited(_loadCaptcha());
+        }
+      } else {
+        setState(() {
+          _cooldownRemainingSeconds--;
+          _errorMessage =
+              'Too many failed attempts ($_maxFailedAttempts/$_maxFailedAttempts). Please wait ${_cooldownRemainingSeconds}s before trying again.';
+        });
+      }
+    });
+  }
+
+  void _recordFailedAttempt(String baseMessage, {bool forceCooldown = false}) {
+    _failedAttempts++;
+    if (forceCooldown || _failedAttempts >= _maxFailedAttempts) {
+      _startCooldown();
+      return;
+    }
+    final remaining = _maxFailedAttempts - _failedAttempts;
+    setState(() {
+      _errorMessage =
+          '$baseMessage ($remaining attempt${remaining == 1 ? '' : 's'} remaining)';
+    });
   }
 
   Future<void> _loadCaptcha({bool clearInput = true}) async {
@@ -192,7 +244,7 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    if (_submitting || _isInCooldown) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final captchaClient = _effectiveCaptchaClient;
@@ -210,7 +262,6 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     });
 
     final rawIdentifier = _identifierController.text.trim();
-    final isAdminTab = _selectedRole == WebPortalRoleTab.superAdmin;
 
     try {
       if (captchaClient != null && _captcha != null) {
@@ -221,13 +272,13 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
           );
         } catch (captchaError) {
           if (!mounted) return;
+          final isRateLimited = captchaError is FirebaseFunctionsException &&
+              captchaError.code == 'resource-exhausted';
           final msg = captchaError is FirebaseFunctionsException &&
                   (captchaError.message?.trim().isNotEmpty ?? false)
               ? captchaError.message!.trim()
               : 'Incorrect or expired security code. Please try again.';
-          setState(() {
-            _errorMessage = msg;
-          });
+          _recordFailedAttempt(msg, forceCooldown: isRateLimited);
           unawaited(_loadCaptcha());
           return;
         }
@@ -237,6 +288,8 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
         email: rawIdentifier,
         password: _passwordController.text,
       );
+      _failedAttempts = 0;
+      _cooldownTimer?.cancel();
       if (user.role.isAdmin) {
         unawaited(
           FirebaseAdminRepository.logAdminAuthEventBestEffort(
@@ -245,22 +298,22 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
         );
       }
     } catch (error) {
-      if (isAdminTab) {
-        unawaited(
-          FirebaseAdminRepository.logAdminAuthEventBestEffort(
-            eventType: 'login_failed',
-            identifier: rawIdentifier,
-            reasonCode: _classifyLoginFailure(error),
-          ),
-        );
-      }
+      final reasonCode = _classifyLoginFailure(error);
+      unawaited(
+        FirebaseAdminRepository.logAdminAuthEventBestEffort(
+          eventType: 'login_failed',
+          identifier: rawIdentifier,
+          reasonCode: reasonCode,
+        ),
+      );
       if (_captchaEnabled) {
         unawaited(_loadCaptcha());
       }
       if (!mounted) return;
-      setState(() {
-        _errorMessage = 'Unable to sign in with those credentials.';
-      });
+      _recordFailedAttempt(
+        'Unable to sign in with those credentials.',
+        forceCooldown: reasonCode == 'too_many_requests',
+      );
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
@@ -405,12 +458,6 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
   }
 
   Widget _buildLoginForm() {
-    final isAdmin = _selectedRole == WebPortalRoleTab.superAdmin;
-    final identifierLabel =
-        isAdmin ? 'Admin ID or Email' : 'Staff ID or University Email';
-    const identifierHint = 'Enter your ID/Email';
-    final ctaLabel = isAdmin ? 'Sign In as Admin' : 'Sign In as Lecturer';
-
     return Form(
       key: _formKey,
       child: Column(
@@ -436,74 +483,27 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Select your role and enter your university credentials.',
+            'Enter your Staff ID and password to continue.',
             style: TextStyle(color: AppColors.slate, fontSize: 14),
           ),
           const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _RoleTogglePill(
-                    key: const ValueKey('portal-role-super-admin'),
-                    icon: LucideIcons.shield,
-                    label: 'Admin',
-                    selected: isAdmin,
-                    onTap: () => setState(() {
-                      _selectedRole = WebPortalRoleTab.superAdmin;
-                      _errorMessage = null;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: _RoleTogglePill(
-                    key: const ValueKey('portal-role-lecturer'),
-                    icon: LucideIcons.graduationCap,
-                    label: 'Lecturer',
-                    selected: !isAdmin,
-                    onTap: () => setState(() {
-                      _selectedRole = WebPortalRoleTab.lecturer;
-                      _errorMessage = null;
-                    }),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: Align(
-              key: ValueKey('id-label-$_selectedRole'),
-              alignment: Alignment.centerLeft,
-              child: Text(
-                identifierLabel,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+          const Text(
+            'Staff ID',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
           TextFormField(
             key: const ValueKey('portal-identifier-field'),
             controller: _identifierController,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.username, AutofillHints.email],
+            keyboardType: TextInputType.text,
+            autofillHints: const [AutofillHints.username],
             decoration: InputDecoration(
-              hintText: identifierHint,
-              prefixIcon: const Icon(LucideIcons.mail, size: 20),
+              hintText: 'Enter Staff ID',
+              prefixIcon: const Icon(LucideIcons.idCard, size: 20),
               filled: true,
               fillColor: AppColors.white,
               border: OutlineInputBorder(
@@ -521,7 +521,7 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'Enter your email or staff ID.';
+                return 'Enter your Staff ID.';
               }
               return null;
             },
@@ -752,14 +752,22 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: _isInCooldown
+                    ? const Color(0xFFFFFBEB)
+                    : const Color(0xFFFEF2F2),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFFECACA)),
+                border: Border.all(
+                  color: _isInCooldown
+                      ? const Color(0xFFFDE68A)
+                      : const Color(0xFFFECACA),
+                ),
               ),
               child: Text(
                 _errorMessage!,
-                style: const TextStyle(
-                  color: Color(0xFFB91C1C),
+                style: TextStyle(
+                  color: _isInCooldown
+                      ? const Color(0xFF92400E)
+                      : const Color(0xFFB91C1C),
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -769,10 +777,10 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
           const SizedBox(height: 22),
           FilledButton(
             key: const ValueKey('portal-sign-in-button'),
-            onPressed: _submitting ? null : _submit,
+            onPressed: (_submitting || _isInCooldown) ? null : _submit,
             style: FilledButton.styleFrom(
               backgroundColor: _primaryBlue,
-              disabledBackgroundColor: _primaryBlueDark.withValues(alpha: 0.65),
+              disabledBackgroundColor: _primaryBlueDark.withValues(alpha: 0.55),
               foregroundColor: AppColors.white,
               minimumSize: const Size.fromHeight(50),
               shape: RoundedRectangleBorder(
@@ -788,25 +796,23 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
                       color: AppColors.white,
                     ),
                   )
-                : AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    child: Row(
-                      key: ValueKey('cta-$_selectedRole'),
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          ctaLabel,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _isInCooldown
+                            ? 'Try again in ${_cooldownRemainingSeconds}s'
+                            : 'Sign In',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                         ),
+                      ),
+                      if (!_isInCooldown) ...[
                         const SizedBox(width: 8),
                         const Icon(LucideIcons.arrowRight, size: 18),
                       ],
-                    ),
+                    ],
                   ),
           ),
           const SizedBox(height: 20),
@@ -818,63 +824,6 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
             style: TextStyle(color: AppColors.slate, fontSize: 12),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _RoleTogglePill extends StatelessWidget {
-  const _RoleTogglePill({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFF1A6EBF) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: selected ? AppColors.white : AppColors.slate,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? AppColors.white : AppColors.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
