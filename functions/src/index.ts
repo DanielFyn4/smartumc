@@ -36,6 +36,7 @@ export {
   recordAdminAuthEvent,
   resetAdminPassword,
   resetUserPassword,
+  updateLecturerProfile,
   updateStudentProfile,
   updateUserStatus,
 } from './admin/users';

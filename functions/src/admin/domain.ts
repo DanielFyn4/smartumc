@@ -316,6 +316,40 @@ export function validateCreateLecturerInput(raw: unknown) {
   };
 }
 
+export function validateUpdateLecturerProfileInput(raw: unknown) {
+  const data = asObject(raw, 'lecturerProfile');
+  const lecturerUid = requiredId(data.lecturerUid, 'lecturerUid');
+  const fields: Record<string, unknown> = {};
+
+  if (data.displayName !== undefined) {
+    fields.displayName = requiredText(data.displayName, 'displayName', 120);
+  }
+  if (data.department !== undefined) {
+    fields.department = optionalText(data.department, 120);
+  }
+  if (data.contactEmail !== undefined) {
+    const email = optionalText(data.contactEmail, 160);
+    fields.contactEmail = email;
+    if (email) {
+      fields.email = email;
+    }
+  }
+  if (data.employmentStatus !== undefined) {
+    const emp = oneOf(data.employmentStatus, EMPLOYMENT_STATUSES, 'employmentStatus');
+    fields.employmentStatus = emp;
+    fields.status = emp === 'inactive' ? 'inactive' : 'active';
+  }
+  if (data.dateJoined !== undefined) {
+    fields.dateJoined = data.dateJoined ? validDateOnly(data.dateJoined, 'dateJoined') : null;
+  }
+
+  if (Object.keys(fields).length === 0) {
+    return invalid('At least one lecturer field is required to update.');
+  }
+
+  return { lecturerUid, fields };
+}
+
 export function validateCourseInput(raw: unknown) {
   const data = asObject(raw, 'course');
   const courseName = requiredText(data.courseName, 'courseName', 160);

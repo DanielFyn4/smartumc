@@ -183,6 +183,20 @@ class _StubAdminRepo implements AdminRepository {
       {'uid': 'lec-new'};
 
   @override
+  Future<AdminUserRecord> updateLecturerProfile(Map<String, dynamic> payload) async =>
+      AdminUserRecord(
+        uid: (payload['lecturerUid'] as String?) ?? 'lec-1',
+        role: 'lecturer',
+        status: (payload['employmentStatus'] as String?) == 'inactive'
+            ? 'inactive'
+            : 'active',
+        email: (payload['contactEmail'] as String?) ?? 'l001@staff.usas',
+        displayName: (payload['displayName'] as String?) ?? 'Dr. Amir Hassan',
+        staffId: 'L001',
+        department: payload['department'] as String?,
+      );
+
+  @override
   Future<Map<String, dynamic>> createSyntheticAdmin(Map<String, dynamic> payload) async =>
       {'uid': 'adm-new'};
 

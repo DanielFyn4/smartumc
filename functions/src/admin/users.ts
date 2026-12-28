@@ -14,6 +14,7 @@ import {
   validateCreateLecturerInput,
   validateCreateStudentInput,
   validateResetUserPasswordInput,
+  validateUpdateLecturerProfileInput,
   validateUpdateStudentProfileInput,
 } from './domain';
 
@@ -285,6 +286,94 @@ export const createSyntheticStudent = onCall(async (request) => {
       displayName: input.displayName,
       status: input.status,
     };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const updateLecturerProfile = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
+    const { lecturerUid, fields } = validateUpdateLecturerProfileInput(request.data);
+    const ref = firestore.collection('users').doc(lecturerUid);
+    const snapshot = await ref.get();
+    if (!snapshot.exists || snapshot.data()?.role !== 'lecturer') {
+      throw new HttpsError('not-found', 'Lecturer profile was not found.');
+    }
+
+    const auth = getAuth();
+    const authUpdates: { displayName?: string; disabled?: boolean } = {};
+    if (typeof fields.displayName === 'string') {
+      authUpdates.displayName = fields.displayName;
+    }
+    if (typeof fields.status === 'string') {
+      authUpdates.disabled = fields.status !== 'active';
+    }
+    if (Object.keys(authUpdates).length > 0) {
+      await auth.updateUser(lecturerUid, authUpdates);
+    }
+    if (typeof fields.status === 'string') {
+      const isActive = fields.status === 'active';
+      await auth.setCustomUserClaims(lecturerUid, { role: 'lecturer', active: isActive });
+      if (!isActive) {
+        await auth.revokeRefreshTokens(lecturerUid);
+      }
+    }
+
+    await ref.update({
+      ...fields,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    // Propagate updated lecturer display name to assigned course offerings & schedule slots.
+    if (typeof fields.displayName === 'string') {
+      const offeringsSnap = await firestore
+        .collection('courseOfferings')
+        .where('lecturerUid', '==', lecturerUid)
+        .get();
+      if (!offeringsSnap.empty) {
+        const batch = firestore.batch();
+        for (const doc of offeringsSnap.docs) {
+          const data = doc.data();
+          const updatedSchedule = Array.isArray(data.schedule)
+            ? data.schedule.map((slot) =>
+                slot && typeof slot === 'object'
+                  ? { ...(slot as Record<string, unknown>), lecturerName: fields.displayName }
+                  : slot,
+              )
+            : data.schedule;
+          batch.update(doc.ref, {
+            lecturerName: fields.displayName,
+            ...(updatedSchedule !== undefined ? { schedule: updatedSchedule } : {}),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      }
+    }
+
+    const existingData = snapshot.data() ?? {};
+    const labelName =
+      typeof fields.displayName === 'string' && fields.displayName.trim() !== ''
+        ? fields.displayName.trim()
+        : typeof existingData.displayName === 'string' && existingData.displayName.trim() !== ''
+          ? existingData.displayName.trim()
+          : lecturerUid;
+    const staffIdLabel =
+      typeof existingData.staffId === 'string' && existingData.staffId.trim() !== ''
+        ? ` (${existingData.staffId.trim().toUpperCase()})`
+        : '';
+
+    await recordAuditLog(caller, {
+      action: 'update_lecturer_profile',
+      category: 'users',
+      targetType: 'lecturer',
+      targetId: lecturerUid,
+      summary: `Updated lecturer profile for ${labelName}${staffIdLabel}`,
+    });
+
+    const updated = await ref.get();
+    return { lecturer: serializeUserDoc(updated.id, updated.data()!) };
   } catch (error) {
     return rethrow(error);
   }

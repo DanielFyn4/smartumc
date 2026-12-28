@@ -17,9 +17,30 @@ const {
   validateLecturerAcademicResultInput,
   validateResetUserPasswordInput,
   validateSupportTicketInput,
+  validateUpdateLecturerProfileInput,
   validateUpdateStudentProfileInput,
   validateUpdateSupportTicketInput,
 } = require('../lib/admin/domain');
+
+test('validates lecturer profile updates and rejects empty payloads', () => {
+  const updated = validateUpdateLecturerProfileInput({
+    lecturerUid: 'lec-1',
+    displayName: '  Dr. Ummu Salmah  ',
+    department: 'Information Technology',
+    contactEmail: 'l001@staff.usas',
+    employmentStatus: 'on_leave',
+  });
+  assert.equal(updated.lecturerUid, 'lec-1');
+  assert.equal(updated.fields.displayName, 'Dr. Ummu Salmah');
+  assert.equal(updated.fields.email, 'l001@staff.usas');
+  assert.equal(updated.fields.employmentStatus, 'on_leave');
+  assert.equal(updated.fields.status, 'active');
+
+  assert.throws(
+    () => validateUpdateLecturerProfileInput({ lecturerUid: 'lec-1' }),
+    /at least one lecturer field/i,
+  );
+});
 
 test('validates student creation input, normalizes matric alias, and rejects short passwords', () => {
   const valid = validateCreateStudentInput({

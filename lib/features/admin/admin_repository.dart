@@ -15,6 +15,7 @@ abstract interface class AdminRepository {
   Future<Map<String, dynamic>> createSyntheticStudent(Map<String, dynamic> payload);
   Future<AdminUserRecord> updateStudentProfile(Map<String, dynamic> payload);
   Future<Map<String, dynamic>> createSyntheticLecturer(Map<String, dynamic> payload);
+  Future<AdminUserRecord> updateLecturerProfile(Map<String, dynamic> payload);
   Future<Map<String, dynamic>> createSyntheticAdmin(Map<String, dynamic> payload);
   Future<void> resetAdminPassword({required String targetUid, required String newPassword});
   Future<void> resetUserPassword({required String targetUid, required String newPassword});
@@ -136,6 +137,15 @@ class FirebaseAdminRepository implements AdminRepository {
   @override
   Future<Map<String, dynamic>> createSyntheticLecturer(Map<String, dynamic> payload) =>
       _call('createSyntheticLecturer', payload);
+
+  @override
+  Future<AdminUserRecord> updateLecturerProfile(Map<String, dynamic> payload) async {
+    final map = await _call('updateLecturerProfile', payload);
+    final lecturerMap = map['lecturer'] is Map
+        ? Map<String, dynamic>.from(map['lecturer'] as Map)
+        : <String, dynamic>{};
+    return AdminUserRecord.fromMap(lecturerMap);
+  }
 
   @override
   Future<Map<String, dynamic>> createSyntheticAdmin(Map<String, dynamic> payload) =>

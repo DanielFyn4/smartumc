@@ -379,6 +379,11 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                             children: [
                               TextButton(
                                 onPressed: () =>
+                                    _openEditLecturerDialog(context, l),
+                                child: const Text('Edit'),
+                              ),
+                              TextButton(
+                                onPressed: () =>
                                     _openResetLecturerPasswordDialog(
                                       context,
                                       l,
@@ -1277,6 +1282,123 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
         ),
       ],
     );
+  }
+
+  Future<void> _openEditLecturerDialog(
+    BuildContext context,
+    AdminUserRecord lecturer,
+  ) async {
+    final nameCtrl = TextEditingController(text: lecturer.displayName);
+    final deptCtrl = TextEditingController(
+      text: lecturer.department ?? 'Information Technology',
+    );
+    final emailCtrl = TextEditingController(
+      text: lecturer.contactEmail ?? lecturer.email,
+    );
+    const validStatuses = ['active', 'on_leave', 'inactive'];
+    final initialStatus = validStatuses.contains(lecturer.status)
+        ? lecturer.status
+        : 'active';
+    var employmentStatus = initialStatus;
+
+    final ok = await showAdminFormModal<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AdminFormModal(
+          title: 'Edit Lecturer',
+          subtitle:
+              'Staff ID: ${lecturer.staffId ?? lecturer.uid} · Updates sync automatically with class timetables.',
+          icon: LucideIcons.graduationCap,
+          primaryLabel: 'Save Changes',
+          onSubmit: () => Navigator.pop(ctx, true),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AdminLabeledField(
+                label: 'Full Name',
+                requiredField: true,
+                child: TextField(
+                  controller: nameCtrl,
+                  decoration: adminInputDecoration(
+                    hintText: 'e.g. Dr. Ummu Salmah binti Mohamad Hussin',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              AdminModalRow(
+                left: AdminLabeledField(
+                  label: 'Department',
+                  child: TextField(
+                    controller: deptCtrl,
+                    decoration: adminInputDecoration(
+                      hintText: 'e.g. Information Technology',
+                    ),
+                  ),
+                ),
+                right: AdminLabeledField(
+                  label: 'Employment Status',
+                  child: PortalDropdownField<String>(
+                    value: employmentStatus,
+                    options: const [
+                      PortalDropdownOption(value: 'active', label: 'Active'),
+                      PortalDropdownOption(
+                        value: 'on_leave',
+                        label: 'On Leave',
+                      ),
+                      PortalDropdownOption(
+                        value: 'inactive',
+                        label: 'Inactive',
+                      ),
+                    ],
+                    onChanged: (v) => setLocal(
+                      () => employmentStatus = v ?? employmentStatus,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              AdminLabeledField(
+                label: 'Campus / Contact Email',
+                child: TextField(
+                  controller: emailCtrl,
+                  decoration: adminInputDecoration(
+                    hintText: 'e.g. l001@staff.usas',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    try {
+      if (ok == true) {
+        await repository.updateLecturerProfile({
+          'lecturerUid': lecturer.uid,
+          'displayName': nameCtrl.text.trim(),
+          'department': deptCtrl.text.trim(),
+          'contactEmail': emailCtrl.text.trim(),
+          'employmentStatus': employmentStatus,
+        });
+        await onRefresh();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Updated lecturer "${nameCtrl.text.trim()}".'),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to update lecturer: $e')),
+        );
+      }
+    } finally {
+      disposeControllersAfterTransition([nameCtrl, deptCtrl, emailCtrl]);
+    }
   }
 
   Future<void> _openAddLecturerDialog(BuildContext context) async {
