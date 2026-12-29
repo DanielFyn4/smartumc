@@ -111,13 +111,13 @@ void main() {
     expect(find.text('View full schedule'), findsOneWidget);
     expect(find.text('IN PROGRESS'), findsOneWidget);
     expect(find.text('Ends 11:00 AM'), findsOneWidget);
-    expect(find.text('Database Systems'), findsOneWidget);
+    expect(find.text('DIT 2033: Database Systems'), findsOneWidget);
     expect(find.text('DIT 2033 · Group DIT 2A'), findsOneWidget);
     expect(find.text('Lab B2'), findsOneWidget);
     expect(find.text('9:00–11:00 AM'), findsOneWidget);
     expect(find.text('UP NEXT'), findsOneWidget);
     expect(find.text('In 4h'), findsOneWidget);
-    expect(find.text('Web Development'), findsOneWidget);
+    expect(find.text('DIT 2053: Web Development'), findsOneWidget);
     expect(find.text('DIT 2053 · Group DIT 2A'), findsOneWidget);
     expect(find.text('Room A-04'), findsOneWidget);
     expect(find.text('2:00–4:00 PM'), findsOneWidget);

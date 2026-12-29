@@ -486,7 +486,10 @@ class _ClassStatusCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            item.entry.courseName,
+            item.entry.courseCode != null &&
+                    item.entry.courseCode!.trim().isNotEmpty
+                ? '${item.entry.courseCode!.trim()}: ${item.entry.courseName}'
+                : item.entry.courseName,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
