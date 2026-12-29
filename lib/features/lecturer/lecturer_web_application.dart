@@ -122,6 +122,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   // Session default preferences (local to this browser session).
   bool _defaultDynamicQr = true;
   bool _defaultRequireLocation = true;
+  bool _sidebarCollapsed = false;
 
   @override
   void initState() {
@@ -828,7 +829,28 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
             final showSidebar = constraints.maxWidth >= 900;
             return Row(
               children: [
-                if (showSidebar) _buildSidebar(),
+                if (showSidebar)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeInOutCubic,
+                    width: _sidebarCollapsed ? 0 : 260,
+                    clipBehavior: Clip.hardEdge,
+                    decoration: const BoxDecoration(),
+                    child: OverflowBox(
+                      alignment: Alignment.centerLeft,
+                      minWidth: 260,
+                      maxWidth: 260,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        opacity: _sidebarCollapsed ? 0.0 : 1.0,
+                        child: IgnorePointer(
+                          ignoring: _sidebarCollapsed,
+                          child: _buildSidebar(),
+                        ),
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: Column(
                     children: [
@@ -1124,6 +1146,42 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
               ],
             ),
             const SizedBox(width: 6),
+          ] else ...[
+            Tooltip(
+              message: _sidebarCollapsed ? 'Show sidebar' : 'Minimize sidebar',
+              child: Material(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  key: const ValueKey('lecturer-sidebar-toggle'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(
+                    () => _sidebarCollapsed = !_sidebarCollapsed,
+                  ),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: kLecturerBorder),
+                    ),
+                    alignment: Alignment.center,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: Icon(
+                        _sidebarCollapsed
+                            ? LucideIcons.panelLeftOpen
+                            : LucideIcons.panelLeftClose,
+                        key: ValueKey(_sidebarCollapsed),
+                        size: 18,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
           ],
           Expanded(
             child: Column(

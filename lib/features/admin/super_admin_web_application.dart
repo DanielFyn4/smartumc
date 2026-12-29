@@ -69,6 +69,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
   final Map<int, Widget> _sectionCache = {};
   bool _addingStudent = false;
   String? _selectedStudentUid;
+  bool _sidebarCollapsed = false;
 
   void _invalidateSections([Iterable<int>? indices]) {
     if (indices == null) {
@@ -260,7 +261,27 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         backgroundColor: const Color(0xFFF5F7FA),
         body: Row(
           children: [
-            _buildSidebar(),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeInOutCubic,
+              width: _sidebarCollapsed ? 0 : 260,
+              clipBehavior: Clip.hardEdge,
+              decoration: const BoxDecoration(),
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: 260,
+                maxWidth: 260,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  opacity: _sidebarCollapsed ? 0.0 : 1.0,
+                  child: IgnorePointer(
+                    ignoring: _sidebarCollapsed,
+                    child: _buildSidebar(),
+                  ),
+                ),
+              ),
+            ),
             Expanded(
               child: Column(
                 children: [
@@ -391,39 +412,6 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Icon(LucideIcons.shieldCheck, size: 18, color: kAdminPrimaryBlue),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _isSuperAdmin ? 'Super Admin workspace' : 'Admin workspace',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        _isSuperAdmin
-                            ? 'Full governance & audit access'
-                            : 'University administration',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.slate, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -513,21 +501,60 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+              Tooltip(
+                message: _sidebarCollapsed ? 'Show sidebar' : 'Minimize sidebar',
+                child: Material(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    key: const ValueKey('admin-sidebar-toggle'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(
+                      () => _sidebarCollapsed = !_sidebarCollapsed,
+                    ),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      alignment: Alignment.center,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          _sidebarCollapsed
+                              ? LucideIcons.panelLeftOpen
+                              : LucideIcons.panelLeftClose,
+                          key: ValueKey(_sidebarCollapsed),
+                          size: 18,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              Text(
-                '${_isSuperAdmin ? 'Super Admin' : 'Admin'} > $title',
-                style: const TextStyle(color: AppColors.slate, fontSize: 12),
+              const SizedBox(width: 14),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '${_isSuperAdmin ? 'Super Admin' : 'Admin'} > $title',
+                    style: const TextStyle(color: AppColors.slate, fontSize: 12),
+                  ),
+                ],
               ),
             ],
           ),
