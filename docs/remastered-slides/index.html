@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartUMC — Remastered FYP Presentation Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0B1F3A;
+      --navy-2: #122B4E;
+      --blue: #1A6EBF;
+      --blue-bright: #2563EB;
+      --blue-soft: #EFF6FF;
+      --cyan: #0EA5E9;
+      --teal: #0F766E;
+      --teal-soft: #F0FDFA;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --purple: #6D28D9;
+      --purple-soft: #F5F3FF;
+      --slate-900: #0F172A;
+      --slate-800: #1E293B;
+      --slate-700: #334155;
+      --slate-500: #64748B;
+      --slate-300: #CBD5E1;
+      --slate-200: #E2E8F0;
+      --slate-100: #F1F5F9;
+      --surface: #F8FAFC;
+      --white: #FFFFFF;
+      --radius: 18px;
+      --shadow-sm: 0 2px 10px rgba(11, 31, 58, 0.05);
+      --shadow-md: 0 12px 32px rgba(11, 31, 58, 0.10);
+      --shadow-lg: 0 26px 64px rgba(11, 31, 58, 0.24);
+      --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+      --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #07111F;
+      font-family: var(--font-body);
+      color: var(--slate-900);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Progress Bar */
+    .top-progress {
+      position: fixed; top: 0; left: 0; height: 3px; width: 3.125%;
+      background: linear-gradient(90deg, var(--blue-bright), var(--cyan), #38BDF8);
+      z-index: 90;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Presentation Stage */
+    .stage {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px 22px 72px;
+    }
+    .deck {
+      position: relative;
+      width: min(100%, calc((100vh - 90px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      background: var(--surface);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* Slide Base */
+    .slide {
+      position: absolute; inset: 0;
+      padding: 36px 46px 32px;
+      display: flex; flex-direction: column;
+      opacity: 0; pointer-events: none;
+      transform: translateX(26px) scale(0.992);
+      transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      background:
+        radial-gradient(circle at 96% 4%, rgba(26, 110, 191, 0.07), transparent 36%),
+        radial-gradient(circle at 4% 96%, rgba(15, 118, 110, 0.055), transparent 38%),
+        var(--surface);
+    }
+    .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0) scale(1); z-index: 5; }
+    .slide.prev-exit { opacity: 0; transform: translateX(-26px) scale(0.992); z-index: 2; }
+
+    /* Dark Keynote Hero & Chapter Dividers */
+    .slide.dark-hero {
+      background: var(--navy);
+      color: var(--white);
+      position: absolute;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0.48;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .hero-scrim {
+      position: absolute; inset: 0;
+      background: linear-gradient(105deg, rgba(11, 31, 58, 0.94) 0%, rgba(11, 31, 58, 0.80) 52%, rgba(11, 31, 58, 0.48) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .dark-hero > *:not(.hero-bg):not(.hero-scrim) { position: relative; z-index: 2; }
+
+    /* Entrance Animations */
+    .slide.active .anim { animation: fadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .slide.active .d1 { animation-delay: 0.05s; }
+    .slide.active .d2 { animation-delay: 0.11s; }
+    .slide.active .d3 { animation-delay: 0.17s; }
+    .slide.active .d4 { animation-delay: 0.23s; }
+    .slide.active .d5 { animation-delay: 0.29s; }
+    .slide.active .d6 { animation-delay: 0.35s; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Slide Header & Footer */
+    .slide-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      padding-bottom: 13px; margin-bottom: 18px;
+      border-bottom: 1px solid var(--slate-200);
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px; font-weight: 700;
+      letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 4px;
+    }
+    .slide-title {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.3vw, 31px);
+      font-weight: 800; color: var(--navy);
+      letter-spacing: -0.025em; line-height: 1.12;
+    }
+    .slide-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px; font-weight: 700;
+      padding: 6px 13px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--blue);
+      border: 1px solid #BFDBFE; white-space: nowrap;
+    }
+    .slide-tag.teal { background: var(--teal-soft); color: var(--teal); border-color: #99F6E4; }
+    .slide-tag.amber { background: var(--amber-soft); color: #B45309; border-color: #FDE68A; }
+    .slide-tag.purple { background: var(--purple-soft); color: var(--purple); border-color: #DDD6FE; }
+
+    .slide-foot {
+      margin-top: auto; padding-top: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px; font-weight: 600;
+      color: var(--slate-500); letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+    .dark-hero .slide-foot { color: rgba(203, 213, 225, 0.78); }
+
+    /* Hero Layouts */
+    .hero-grid {
+      flex: 1; display: grid; grid-template-columns: 1.16fr 0.84fr;
+      gap: 34px; align-items: center; min-height: 0;
+    }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #7DD3FC; font-family: var(--font-mono);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 3vw, 41px);
+      font-weight: 800; line-height: 1.12;
+      letter-spacing: -0.025em; color: var(--white);
+      margin-bottom: 14px;
+    }
+    .hero-sub {
+      font-size: clamp(14px, 1.35vw, 18px);
+      line-height: 1.55; color: #CBD5E1;
+      margin-bottom: 22px; max-width: 94%;
+    }
+    .hero-meta {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      border-radius: 14px; padding: 15px 19px;
+      font-size: 13px; line-height: 1.62; color: #E2E8F0;
+    }
+    .hero-meta strong { color: var(--white); font-weight: 700; }
+    .hero-meta .sup { color: #94A3B8; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+    .phone-pair {
+      display: flex; align-items: center; justify-content: center;
+      gap: 18px; height: 100%;
+    }
+    .phone-mockup {
+      height: clamp(240px, 49vh, 430px);
+      border-radius: 22px; padding: 7px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.06));
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.40);
+      transition: transform 0.35s ease;
+    }
+    .phone-mockup:hover { transform: translateY(-6px); }
+    .phone-mockup.offset { transform: translateY(16px); }
+    .phone-mockup.offset:hover { transform: translateY(8px); }
+    .phone-mockup img {
+      height: 100%; width: auto; display: block;
+      border-radius: 16px; object-fit: cover;
+    }
+
+    /* Editorial Visual Splits */
+    .split-left-visual {
+      flex: 1; display: grid; grid-template-columns: 0.37fr 0.63fr;
+      gap: 24px; align-items: stretch; min-height: 0;
+    }
+    .split-top-visual {
+      flex: 1; display: flex; flex-direction: column;
+      gap: 16px; min-height: 0;
+    }
+    .visual-banner {
+      height: 176px;
+      flex-shrink: 0;
+      border-radius: var(--radius);
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      align-items: stretch;
+    }
+    .visual-banner img {
+      width: 100%; height: 176px;
+      object-fit: cover; display: block;
+    }
+    .visual-banner-copy {
+      padding: 14px 22px;
+      display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    }
+    .visual-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .visual-card img {
+      width: 100%; flex: 1; min-height: 0;
+      object-fit: cover; display: block;
+    }
+    .visual-card-cap {
+      padding: 13px 16px;
+      background: var(--white);
+      border-top: 1px solid var(--slate-100);
+      font-size: 12px; line-height: 1.45; color: var(--slate-700);
+    }
+    .visual-card-cap strong {
+      display: block; color: var(--navy);
+      font-family: var(--font-display); font-size: 13px; margin-bottom: 2px;
+    }
+
+    /* Dark Editorial Accent Pillar (Vector Visual) */
+    .accent-pillar {
+      background: linear-gradient(155deg, var(--navy) 0%, #153661 65%, #0F4C5C 100%);
+      border-radius: var(--radius);
+      padding: 24px 22px;
+      color: var(--white);
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+    .accent-pillar.teal-grad {
+      background: linear-gradient(155deg, #0B253A 0%, #0F5257 65%, #1A6EBF 100%);
+    }
+    .accent-pillar .pillar-tag {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+      letter-spacing: 1.1px; text-transform: uppercase;
+      color: #7DD3FC;
+    }
+    .accent-pillar h3 {
+      font-family: var(--font-display); font-size: clamp(19px, 1.8vw, 24px);
+      font-weight: 800; line-height: 1.22; margin-top: 6px;
+    }
+    .accent-pillar p {
+      font-size: 13px; line-height: 1.5; color: #CBD5E1; margin-top: 8px;
+    }
+    .pillar-svg {
+      width: 100%; max-height: 165px;
+      margin: 10px 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pillar-stat {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--font-mono); font-size: 11px; color: #94A3B8;
+    }
+    .pillar-stat strong { color: #FFFFFF; font-size: 14px; }
+
+    /* Grids & Cards */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; flex: 1; align-items: stretch; min-height: 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; flex: 1; align-items: stretch; min-height: 0; }
+    .grid-3x2 { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px; flex: 1; min-height: 0; }
+    .stack { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; min-height: 0; }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius);
+      padding: 20px 22px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column;
+      position: relative; overflow: hidden;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: var(--accent, var(--blue));
+    }
+    .card.blue { --accent: #2563EB; background: linear-gradient(180deg, #F5F9FF 0%, #FFFFFF 34%); }
+    .card.amber { --accent: #D97706; background: linear-gradient(180deg, #FFFBF2 0%, #FFFFFF 34%); }
+    .card.teal { --accent: #0F766E; background: linear-gradient(180deg, #F0FDFA 0%, #FFFFFF 34%); }
+    .card.purple { --accent: #6D28D9; background: linear-gradient(180deg, #F8F5FF 0%, #FFFFFF 34%); }
+
+    .card-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 8px;
+      background: var(--accent, var(--blue)); color: var(--white);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .card-title {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.4vw, 19px);
+      font-weight: 800; color: var(--navy); line-height: 1.24;
+    }
+    .card-body {
+      font-size: clamp(13.5px, 1.22vw, 16.5px);
+      line-height: 1.54; color: var(--slate-700);
+    }
+    .card-body em { color: var(--slate-500); font-style: italic; font-size: 0.92em; }
+
+    /* Horizontal Row Cards */
+    .row-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-left: 5px solid var(--accent, var(--blue));
+      border-radius: 15px; padding: 17px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex; align-items: center; gap: 18px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .row-card:hover { transform: translateX(3px); box-shadow: var(--shadow-md); }
+    .row-badge {
+      min-width: 60px; padding: 9px 12px; border-radius: 11px;
+      background: var(--badge-bg, var(--blue-soft));
+      color: var(--accent, var(--blue));
+      font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+      text-align: center; flex-shrink: 0;
+    }
+    .row-title {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.9px; text-transform: uppercase;
+      color: var(--accent, var(--blue)); margin-bottom: 3px;
+    }
+    .row-text {
+      font-size: clamp(14px, 1.32vw, 17.5px);
+      line-height: 1.46; color: var(--slate-800); font-weight: 500;
+    }
+
+    /* Metric Ribbon (Scope Slide) */
+    .metric-ribbon {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      margin-bottom: 14px; flex-shrink: 0;
+    }
+    .metric-chip {
+      background: var(--white); border: 1px solid var(--slate-200);
+      border-radius: 12px; padding: 10px 14px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .metric-val {
+      font-family: var(--font-display); font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.1;
+    }
+    .metric-lbl { font-size: 11px; color: var(--slate-500); font-weight: 600; }
+
+    /* Clean Bullet Lists */
+    .clean-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+    .clean-list li {
+      position: relative; padding-left: 16px;
+      font-size: clamp(12.5px, 1.12vw, 14.8px);
+      line-height: 1.44; color: var(--slate-700);
+    }
+    .clean-list li::before {
+      content: ""; position: absolute; left: 0; top: 7px;
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent, var(--blue));
+    }
+    code {
+      font-family: var(--font-mono); font-size: 0.9em;
+      background: var(--slate-100); padding: 1px 5px; border-radius: 5px; color: var(--navy);
+    }
+
+    /* Product Reference Split */
+    .ref-split {
+      flex: 1; display: grid; grid-template-columns: 0.92fr 1.08fr;
+      gap: 30px; align-items: center; min-height: 0;
+    }
+    .ref-img-box {
+      height: 100%; max-height: 430px;
+      background: var(--white); border: 1px solid var(--slate-200);
+      border-radius: var(--radius); padding: 14px;
+      box-shadow: var(--shadow-md);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .ref-img-box img { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; }
+    .ref-panel {
+      background: var(--white); border: 1px solid var(--slate-200);
+      border-top: 5px solid var(--accent, var(--blue));
+      border-radius: var(--radius); padding: 26px 28px;
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 13px;
+    }
+    .ref-name { font-family: var(--font-display); font-size: clamp(21px, 2vw, 27px); font-weight: 800; line-height: 1.18; }
+    .ref-desc { font-size: clamp(14.5px, 1.3vw, 17px); color: var(--slate-700); line-height: 1.5; }
+    .ref-subhead {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.9px; text-transform: uppercase;
+      color: var(--slate-500); margin-top: 4px;
+    }
+    .ref-cite {
+      margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--slate-200);
+      font-size: 13px; color: var(--slate-500);
+    }
+
+    /* Styled Tables */
+    .table-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+    table.styled {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      background: var(--white); border-radius: 14px; overflow: hidden;
+      box-shadow: var(--shadow-sm); border: 1px solid var(--slate-200);
+      font-size: clamp(11.5px, 1.02vw, 13.5px);
+    }
+    table.styled th {
+      background: var(--navy); color: var(--white);
+      font-family: var(--font-display); font-weight: 700;
+      text-align: left; padding: 12px 13px;
+    }
+    table.styled th.hl { background: var(--blue); }
+    table.styled td {
+      padding: 11px 13px; border-top: 1px solid var(--slate-200);
+      color: var(--slate-700); vertical-align: middle;
+    }
+    table.styled td:first-child { font-weight: 700; color: var(--navy); }
+    table.styled td.hl { background: #EFF6FF; color: #1E40AF; font-weight: 700; }
+    table.styled tr.total-row td { background: var(--navy); color: var(--white); font-weight: 800; }
+    table.styled tr.total-row td.hl { background: var(--teal); color: var(--white); }
+
+    /* Cost Split */
+    .cost-split {
+      flex: 1; display: grid; grid-template-columns: 1.45fr 0.55fr;
+      gap: 20px; align-items: stretch; min-height: 0;
+    }
+
+    /* Full-Stage Diagram Canvas */
+    .diagram-stage {
+      flex: 1; min-height: 0;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 16px; padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; cursor: zoom-in; overflow: hidden;
+      transition: box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .diagram-stage:hover { box-shadow: var(--shadow-md); border-color: #93C5FD; }
+    .diagram-stage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    .zoom-hint {
+      position: absolute; bottom: 12px; right: 14px;
+      background: rgba(11, 31, 58, 0.86); color: var(--white);
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+      padding: 6px 12px; border-radius: 999px;
+    }
+
+    /* References */
+    .ref-list { flex: 1; display: flex; flex-direction: column; gap: 11px; justify-content: center; min-height: 0; }
+    .ref-item {
+      background: var(--white); border: 1px solid var(--slate-200);
+      border-left: 4px solid var(--blue); border-radius: 12px;
+      padding: 13px 18px;
+      font-size: clamp(12px, 1.05vw, 13.8px);
+      line-height: 1.48; color: var(--slate-700);
+      box-shadow: var(--shadow-sm);
+    }
+    .ref-item a { color: var(--blue); text-decoration: none; word-break: break-all; }
+    .ref-item a:hover { text-decoration: underline; }
+
+    /* Floating Interactive HUD */
+    .hud {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(11, 31, 58, 0.90);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 12px; border-radius: 999px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      z-index: 80; color: var(--white);
+    }
+    .hud button {
+      background: transparent; border: none; color: #E2E8F0;
+      font-family: var(--font-body); font-size: 12px; font-weight: 600;
+      padding: 6px 10px; border-radius: 999px; cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .hud button:hover { background: rgba(255, 255, 255, 0.14); color: var(--white); }
+    .hud button.active-ch { background: var(--blue); color: var(--white); }
+    .hud .sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.18); margin: 0 2px; }
+    .hud .counter {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      color: #7DD3FC; padding: 0 8px; min-width: 64px; text-align: center;
+    }
+
+    /* Diagram Zoom Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(7, 17, 31, 0.94);
+      backdrop-filter: blur(8px); z-index: 120;
+      display: none; flex-direction: column;
+    }
+    .lightbox.open { display: flex; }
+    .lb-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; color: var(--white);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .lb-title { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+    .lb-controls { display: flex; gap: 8px; }
+    .lb-controls button {
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--white); padding: 6px 13px; border-radius: 8px;
+      cursor: pointer; font-weight: 700; font-size: 12px;
+    }
+    .lb-canvas {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; cursor: grab;
+    }
+    .lb-canvas:active { cursor: grabbing; }
+    .lb-canvas img {
+      max-width: 92vw; max-height: 82vh; background: var(--white);
+      border-radius: 12px; padding: 12px;
+      transition: transform 0.12s ease-out; user-select: none;
+    }
+
+    /* Slide Overview Grid */
+    .overview {
+      position: fixed; inset: 0; background: rgba(7, 17, 31, 0.95);
+      backdrop-filter: blur(10px); z-index: 110;
+      display: none; flex-direction: column; padding: 26px 36px;
+      color: var(--white); overflow-y: auto;
+    }
+    .overview.open { display: flex; }
+    .ov-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .ov-item {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px; padding: 14px 16px; cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .ov-item:hover { transform: translateY(-2px); border-color: var(--cyan); background: rgba(14, 165, 233, 0.14); }
+    .ov-item.current { border-color: #38BDF8; background: rgba(26, 110, 191, 0.28); }
+    .ov-num { font-family: var(--font-mono); font-size: 11px; color: #7DD3FC; font-weight: 700; margin-bottom: 4px; }
+    .ov-title { font-family: var(--font-display); font-size: 13.5px; font-weight: 700; color: var(--white); }
+
+    /* Print Styles (Exact 16:9 Vector Output) */
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { overflow: visible; background: #FFFFFF; }
+      .top-progress, .hud, .lightbox, .overview, .zoom-hint { display: none !important; }
+      .stage { display: block; padding: 0; width: auto; height: auto; }
+      .deck { width: 13.333in; height: auto; aspect-ratio: auto; box-shadow: none; border-radius: 0; overflow: visible; }
+      .slide {
+        position: relative !important;
+        width: 13.333in; height: 7.5in;
+        opacity: 1 !important; transform: none !important;
+        page-break-after: always; break-after: page;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      .slide * { animation: none !important; }
+      .card, .accent-pillar, .hero-meta { box-shadow: none !important; backdrop-filter: none !important; }
+      .card.blue, .card.amber, .card.teal, .card.purple { background: #FFFFFF !important; }
+      .accent-pillar { background: #0E2B4E !important; }
+      .accent-pillar.teal-grad { background: #0E414C !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-progress" id="topProgress"></div>
+
+<div class="stage">
+  <div class="deck" id="deck">
+
+    <!-- ==================== SLIDE 01: COVER ==================== -->
+    <section class="slide dark-hero active" data-ch="ch1" data-label="Cover — SmartUMC">
+      <img class="hero-bg" src="assets/generated/hero-campus-mesh.jpg" alt="" />
+      <div class="hero-scrim"></div>
+      <div class="hero-grid">
+        <div>
+          <div class="hero-pill anim d1">Final Year Project · Chapter 1</div>
+          <h1 class="hero-title anim d2">SmartUMC : One campus, one app, Zero proxy a mobile campus application</h1>
+          <p class="hero-sub anim d3">A centralized student mobile application with enhanced QR-based attendance</p>
+          <div class="hero-meta anim d4">
+            <div><strong>Prepared by:</strong> MUHAMMAD NADZHA BIN MOHAMAD NASRUL | D24316942</div>
+            <div style="padding-left: 88px;">WAN AHMAD DANIEL BIN WAN ANUAR | D24317119</div>
+            <div class="sup"><strong>Supervisor:</strong> HELMY HANYFF BIN HAIRUDIN RUZAILI</div>
+          </div>
+        </div>
+        <div class="phone-pair anim d3">
+          <div class="phone-mockup"><img src="assets/screens/p01_img0.jpg" alt="SmartUMC Home Screen" /></div>
+          <div class="phone-mockup offset"><img src="assets/screens/p01_img1.jpg" alt="SmartUMC Splash Screen" /></div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>University Digital Experience · SmartUMC</span>
+        <span>01 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 02: 1.1 BACKGROUND ==================== -->
+    <section class="slide" data-ch="ch1" data-label="1.1 Background of the Study">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 1 · Introduction</div>
+          <h2 class="slide-title">1.1 Background of the Study</h2>
+        </div>
+        <span class="slide-tag">Context &amp; Motivation</span>
+      </div>
+      <div class="split-top-visual">
+        <div class="visual-banner anim d1">
+          <img src="assets/generated/ch1-stakeholder-hub.jpg" alt="Connected Smart Campus Ecosystem" />
+          <div class="visual-banner-copy">
+            <span class="slide-tag teal" style="align-self:flex-start;">Unified Campus Vision</span>
+            <div style="font-family:var(--font-display); font-size:17.5px; font-weight:800; color:var(--navy); line-height:1.2;">Connecting Students, Lecturers &amp; Campus Services in One Platform</div>
+            <div style="font-size:12.5px; color:var(--slate-500); line-height:1.42;">Bridging digital attendance verification, real-time CGPA access, and centralized student utilities at Universiti Sultan Azlan Shah.</div>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="card blue anim d2">
+            <div class="card-head">
+              <div class="card-num">01</div>
+              <div class="card-title">Digital Campus</div>
+            </div>
+            <p class="card-body">Students rely on digital platforms to access academic information and university services. <em>(Ministry of Higher Education Malaysia, 2025).</em></p>
+          </div>
+          <div class="card amber anim d3">
+            <div class="card-head">
+              <div class="card-num">02</div>
+              <div class="card-title">Identified Challenges</div>
+            </div>
+            <p class="card-body">Attendance verification, CGPA access, and navigation of selected services can be improved. <em>(Nwabuwe et al., 2023; Khamis et al., 2023).</em></p>
+          </div>
+          <div class="card teal anim d4">
+            <div class="card-head">
+              <div class="card-num">03</div>
+              <div class="card-title">Proposed Solution</div>
+            </div>
+            <p class="card-body">SmartUMC centralizes selected student services and introduces enhanced QR-based attendance verification. <em>(Hooi et al., 2018, Nwabuwe et al., 2023).</em></p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 1</span>
+        <span>02 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 03: 1.2 PROBLEM STATEMENT ==================== -->
+    <section class="slide" data-ch="ch1" data-label="1.2 Problem Statement">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 1 · Introduction</div>
+          <h2 class="slide-title">1.2 Problem Statement</h2>
+        </div>
+        <span class="slide-tag amber">Core Gaps</span>
+      </div>
+      <div class="split-left-visual">
+        <div class="visual-card anim d1">
+          <img src="assets/generated/ch1-problem-gaps.jpg" alt="From Fragmented Static QR to Geo-Verified Shield" />
+          <div class="visual-card-cap">
+            <strong>Closing the Attendance &amp; Access Gap</strong>
+            Replacing fragmented portals and shareable static QR codes with dynamic, geolocation-aware verification.
+          </div>
+        </div>
+        <div class="stack" style="gap:12px;">
+          <div class="card amber anim d2" style="padding:16px 20px;">
+            <div class="card-head" style="margin-bottom:6px;">
+              <div class="card-num">01</div>
+              <div class="card-title">Fragmented Student Services</div>
+            </div>
+            <p class="card-body" style="font-size:13.8px; line-height:1.48;">Student services are spread across different platforms. Students have to switch between the student app, the Virtual Campus website for payments, and other channels for club announcements, and the existing app has no feature for viewing CGPA. <em>(Preliminary review of existing UMC platforms, 2026).</em></p>
+          </div>
+          <div class="card blue anim d3" style="padding:16px 20px;">
+            <div class="card-head" style="margin-bottom:6px;">
+              <div class="card-num">02</div>
+              <div class="card-title">QR Attendance Fraud</div>
+            </div>
+            <p class="card-body" style="font-size:13.8px; line-height:1.48;">The current QR attendance uses static QR codes, which can be photographed and shared. Students can then mark attendance without being in class (proxy attendance), and lecturers cannot confirm who is physically present. <em>(Nwabuwe et al., 2023).</em></p>
+          </div>
+          <div class="card teal anim d4" style="padding:16px 20px;">
+            <div class="card-head" style="margin-bottom:6px;">
+              <div class="card-num">03</div>
+              <div class="card-title">Student Services</div>
+            </div>
+            <p class="card-body" style="font-size:13.8px; line-height:1.48;">Existing location-based attendance systems can be unreliable, because location accuracy varies between devices and drops inside buildings. Students may be wrongly accepted or rejected. <em>(Che Fauzi et al., 2025).</em></p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 1</span>
+        <span>03 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 04: 1.3 RESEARCH QUESTIONS ==================== -->
+    <section class="slide" data-ch="ch1" data-label="1.3 Research Questions">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 1 · Introduction</div>
+          <h2 class="slide-title">1.3 Research Questions</h2>
+        </div>
+        <span class="slide-tag">Inquiry Framework</span>
+      </div>
+      <div class="split-left-visual">
+        <div class="accent-pillar anim d1">
+          <div>
+            <div class="pillar-tag">Research Inquiry</div>
+            <h3>Three Guiding Questions</h3>
+            <p>Each research question maps directly to SmartUMC's platform consolidation, anti-proxy verification, and real-world system validation.</p>
+          </div>
+          <div class="pillar-svg">
+            <svg viewBox="0 0 220 150" width="210" height="145" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="110" cy="75" r="58" stroke="rgba(56,189,248,0.22)" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <circle cx="110" cy="75" r="40" stroke="rgba(56,189,248,0.45)" stroke-width="1.5"/>
+              <circle cx="110" cy="75" r="22" fill="rgba(26,110,191,0.35)" stroke="#38BDF8" stroke-width="2"/>
+              <path d="M110 12V32M110 118V138M47 75H67M153 75H173" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
+              <polygon points="110,59 116,75 110,91 104,75" fill="#38BDF8"/>
+            </svg>
+          </div>
+          <div class="pillar-stat"><strong>RQ1 → RQ3</strong> · Design · Security · Testing</div>
+        </div>
+        <div class="stack">
+          <div class="row-card anim d2" style="--accent:#1D4ED8; --badge-bg:#EFF6FF;">
+            <div class="row-badge">RQ1</div>
+            <div class="row-text">How can a centralized mobile campus application be designed to bring selected student services, including CGPA viewing, into one platform?</div>
+          </div>
+          <div class="row-card anim d3" style="--accent:#0F766E; --badge-bg:#F0FDFA;">
+            <div class="row-badge">RQ2</div>
+            <div class="row-text">How can dynamic QR codes and geolocation verification be developed to reduce proxy attendance?</div>
+          </div>
+          <div class="row-card anim d4" style="--accent:#D97706; --badge-bg:#FFFBEB;">
+            <div class="row-badge">RQ3</div>
+            <div class="row-text">How can SmartUMC be implemented and tested to ensure its features, including geolocation verification, work correctly?</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 1</span>
+        <span>04 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 05: 1.4 RESEARCH OBJECTIVES ==================== -->
+    <section class="slide" data-ch="ch1" data-label="1.4 Research Objectives">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 1 · Introduction</div>
+          <h2 class="slide-title">1.4 Research Objectives</h2>
+        </div>
+        <span class="slide-tag teal">Target Outcomes</span>
+      </div>
+      <div class="split-left-visual">
+        <div class="accent-pillar teal-grad anim d1">
+          <div>
+            <div class="pillar-tag">Deliverable Goals</div>
+            <h3>Measurable Outcomes</h3>
+            <p>Concrete engineering targets uniting UI/UX design, cryptographic QR verification, and end-to-end automated validation.</p>
+          </div>
+          <div class="pillar-svg">
+            <svg viewBox="0 0 220 150" width="210" height="145" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="28" y="24" width="164" height="102" rx="16" fill="rgba(255,255,255,0.06)" stroke="rgba(153,246,228,0.35)" stroke-width="1.5"/>
+              <path d="M52 54L62 64L80 46" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="94" y="51" width="76" height="8" rx="4" fill="rgba(255,255,255,0.28)"/>
+              <path d="M52 82L62 92L80 74" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="94" y="79" width="62" height="8" rx="4" fill="rgba(255,255,255,0.22)"/>
+              <path d="M52 108L62 118L80 100" stroke="#FDE68A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="94" y="105" width="70" height="8" rx="4" fill="rgba(255,255,255,0.22)"/>
+            </svg>
+          </div>
+          <div class="pillar-stat"><strong>3 / 3</strong> · All Objectives Implemented &amp; Verified</div>
+        </div>
+        <div class="stack">
+          <div class="row-card anim d2" style="--accent:#1D4ED8; --badge-bg:#EFF6FF;">
+            <div class="row-badge">01</div>
+            <div>
+              <div class="row-title">Objective 01</div>
+              <div class="row-text">To design a centralized mobile campus application, SmartUMC, that brings selected student services, including CGPA viewing, into one platform.</div>
+            </div>
+          </div>
+          <div class="row-card anim d3" style="--accent:#0F766E; --badge-bg:#F0FDFA;">
+            <div class="row-badge">02</div>
+            <div>
+              <div class="row-title">Objective 02</div>
+              <div class="row-text">To develop a QR-based attendance feature in SmartUMC that uses dynamic QR codes and geolocation verification to reduce proxy attendance.</div>
+            </div>
+          </div>
+          <div class="row-card anim d4" style="--accent:#D97706; --badge-bg:#FFFBEB;">
+            <div class="row-badge">03</div>
+            <div>
+              <div class="row-title">Objective 03</div>
+              <div class="row-text">To implement and test the functionality of SmartUMC, including its geolocation verification.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 1</span>
+        <span>05 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 06: 1.5 SIGNIFICANCE ==================== -->
+    <section class="slide" data-ch="ch1" data-label="1.5 Significance of the Study">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 1 · Introduction</div>
+          <h2 class="slide-title">1.5 Significance of the Study</h2>
+        </div>
+        <span class="slide-tag">Stakeholder Value</span>
+      </div>
+      <div class="split-left-visual">
+        <div class="visual-card anim d1">
+          <img src="assets/generated/ch1-stakeholder-hub.jpg" alt="SmartUMC Stakeholder Hub" />
+          <div class="visual-card-cap">
+            <strong>Multi-Stakeholder Campus Impact</strong>
+            Delivering measurable convenience, transparency, and academic governance across the university community.
+          </div>
+        </div>
+        <div class="grid-2" style="gap:14px;">
+          <div class="card blue anim d2">
+            <div class="card-head"><div class="card-num">01</div><div class="card-title">Students</div></div>
+            <p class="card-body">Convenient access to CGPA information, attendance records, timetables, and selected services.</p>
+          </div>
+          <div class="card teal anim d3">
+            <div class="card-head"><div class="card-num">02</div><div class="card-title">Lecturers</div></div>
+            <p class="card-body">A dashboard for reviewing attendance records and verification statuses.</p>
+          </div>
+          <div class="card amber anim d4">
+            <div class="card-head"><div class="card-num">03</div><div class="card-title">University Community</div></div>
+            <p class="card-body">More accessible student services and improved visibility for club announcements.</p>
+          </div>
+          <div class="card purple anim d5">
+            <div class="card-head"><div class="card-num">04</div><div class="card-title">Future Development</div></div>
+            <p class="card-body">A potential foundation for future integration with official university systems.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 1</span>
+        <span>06 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 07: 1.6 SCOPE OF THE STUDY ==================== -->
+    <section class="slide" data-ch="ch1" data-label="1.6 Scope of the Study (Updated)">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 1 · Introduction</div>
+          <h2 class="slide-title">1.6 Scope of the Study</h2>
+        </div>
+        <span class="slide-tag teal">Updated to Live System</span>
+      </div>
+      <div class="metric-ribbon anim d1">
+        <div class="metric-chip">
+          <div class="card-num" style="background:var(--blue);">41</div>
+          <div><div class="metric-val">API Endpoints</div><div class="metric-lbl">Role-Guarded Callables</div></div>
+        </div>
+        <div class="metric-chip">
+          <div class="card-num" style="background:var(--teal);">14</div>
+          <div><div class="metric-val">Firestore Collections</div><div class="metric-lbl">Zero Client Writes (5/5)</div></div>
+        </div>
+        <div class="metric-chip">
+          <div class="card-num" style="background:var(--amber);">60s</div>
+          <div><div class="metric-val">Dynamic QR Rotation</div><div class="metric-lbl">HMAC-SHA256 + GPS</div></div>
+        </div>
+        <div class="metric-chip">
+          <div class="card-num" style="background:var(--purple);">4</div>
+          <div><div class="metric-val">User Workspaces</div><div class="metric-lbl">Student, Lecturer, Admin, SA</div></div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card blue anim d2" style="padding:18px 20px;">
+          <div class="card-head"><div class="card-num">01</div><div class="card-title">Users &amp; Components</div></div>
+          <ul class="clean-list">
+            <li><strong>Students:</strong> Untethered Flutter Android Mobile App (Release APK)</li>
+            <li><strong>Lecturers:</strong> Flutter Web Portal (Live QR, Attendance &amp; USAS Grading)</li>
+            <li><strong>Admins &amp; Super Admins:</strong> Role-Gated Web Governance Console</li>
+            <li><strong>Demonstration Scope:</strong> Diploma in IT (DIT), USAS 2026/2027 dataset</li>
+          </ul>
+        </div>
+        <div class="card teal anim d3" style="padding:18px 20px;">
+          <div class="card-head"><div class="card-num">02</div><div class="card-title">Core Features</div></div>
+          <ul class="clean-list">
+            <li>60-second Dynamic &amp; Static QR Attendance + GPS Evidence (Green/Yellow/Red &amp; Maps)</li>
+            <li>USAS Continuous Mark-to-Pointer Grading &amp; GPA/CGPA Progress</li>
+            <li>Weekly Class Timetable &amp; Academic Calendar</li>
+            <li>University &amp; Club Bulletins (3 MB PDF/JPEG &amp; Custom Club Logos)</li>
+            <li>Daily Motivation Quotes, Support Tickets &amp; Security Audit Logs</li>
+          </ul>
+        </div>
+        <div class="card purple anim d4" style="padding:18px 20px;">
+          <div class="card-head"><div class="card-num">03</div><div class="card-title">Software &amp; Cloud Stack</div></div>
+          <ul class="clean-list">
+            <li><strong>Design &amp; UI:</strong> Figma, Flutter &amp; Dart (<code>shadcn_ui</code>), Android Studio</li>
+            <li><strong>Backend API:</strong> Trusted Node.js + TypeScript (41 Role-Guarded Endpoints)</li>
+            <li><strong>Database &amp; Auth:</strong> Firebase Authentication (Custom Claims) &amp; Cloud Firestore (14 Collections + Hardened Rules)</li>
+            <li><strong>Live Cloud Hosting:</strong> Firebase Hosting (<code>smartumcportal.web.app</code>) &amp; Render Cloud API</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 1</span>
+        <span>07 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 08: CHAPTER 2 DIVIDER ==================== -->
+    <section class="slide dark-hero" data-ch="ch2" data-label="Chapter 2 — Literature Review">
+      <img class="hero-bg" src="assets/generated/hero-campus-mesh.jpg" alt="" style="transform:scaleX(-1); opacity:0.42;" />
+      <div class="hero-scrim"></div>
+      <div class="hero-grid">
+        <div>
+          <div class="hero-pill anim d1">SmartUMC / FYP Presentation</div>
+          <h1 class="hero-title anim d2">Chapter 2<br />Literature Review</h1>
+          <p class="hero-sub anim d3">Reviewing relevant concepts, existing systems, and technologies that inform the development of SmartUMC.</p>
+          <div class="hero-meta anim d4">
+            <strong>CONCEPTS · PRODUCTS · COMPARISON</strong>
+          </div>
+        </div>
+        <div class="phone-pair anim d3">
+          <div class="phone-mockup"><img src="assets/screens/p08_img0.jpg" alt="Academic Progress Screen" /></div>
+          <div class="phone-mockup offset"><img src="assets/screens/p08_img1.jpg" alt="Settings Screen" /></div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>08 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 09: 2.1 INTRODUCTION ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.1 Introduction">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.1 Introduction</h2>
+        </div>
+        <span class="slide-tag">Review Strategy</span>
+      </div>
+      <div class="split-left-visual">
+        <div class="accent-pillar anim d1">
+          <div>
+            <div class="pillar-tag">Literature Approach</div>
+            <h3>Structured Comparative Study</h3>
+            <p>Establishing clear technical definitions before benchmarking five real-world university and workforce platforms.</p>
+          </div>
+          <div class="pillar-svg">
+            <svg viewBox="0 0 220 150" width="210" height="145" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="24" y="28" width="96" height="96" rx="14" fill="rgba(255,255,255,0.08)" stroke="rgba(125,211,252,0.45)" stroke-width="1.5"/>
+              <rect x="44" y="48" width="56" height="7" rx="3.5" fill="#7DD3FC"/>
+              <rect x="44" y="64" width="44" height="6" rx="3" fill="rgba(255,255,255,0.35)"/>
+              <rect x="44" y="78" width="52" height="6" rx="3" fill="rgba(255,255,255,0.25)"/>
+              <circle cx="148" cy="76" r="34" fill="rgba(14,165,233,0.18)" stroke="#38BDF8" stroke-width="2.5"/>
+              <line x1="173" y1="101" x2="196" y2="124" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="pillar-stat"><strong>6</strong> Concepts · <strong>5</strong> Reference Products</div>
+        </div>
+        <div class="stack">
+          <div class="row-card anim d2" style="--accent:#2563EB; --badge-bg:#EFF6FF;">
+            <div class="row-badge">01</div>
+            <div>
+              <div class="row-title">Review terminology</div>
+              <div class="row-text">Define the technical concepts used throughout the project.</div>
+            </div>
+          </div>
+          <div class="row-card anim d3" style="--accent:#0F766E; --badge-bg:#F0FDFA;">
+            <div class="row-badge">02</div>
+            <div>
+              <div class="row-title">Examine products</div>
+              <div class="row-text">Review existing applications and tools with relevant features.</div>
+            </div>
+          </div>
+          <div class="row-card anim d4" style="--accent:#D97706; --badge-bg:#FFFBEB;">
+            <div class="row-badge">03</div>
+            <div>
+              <div class="row-title">Compare features</div>
+              <div class="row-text">Identify relevant approaches, differences, and opportunities.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>09 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: 2.2 DEFINITION OF TERMINOLOGY ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.2 Definition of Terminology">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.2 Definition of Terminology</h2>
+        </div>
+        <span class="slide-tag">Key Concepts</span>
+      </div>
+      <div class="grid-3x2">
+        <div class="card blue anim d1">
+          <div class="card-head"><div class="card-num">01</div><div class="card-title">Dynamic QR Code</div></div>
+          <p class="card-body">A QR code whose content or validity changes over time. SmartUMC is designed to refresh its attendance QR every one minute.</p>
+        </div>
+        <div class="card teal anim d2">
+          <div class="card-head"><div class="card-num">02</div><div class="card-title">Geolocation Verification</div></div>
+          <p class="card-body">Uses a device’s reported location to help check whether a scan occurs within an expected area.</p>
+        </div>
+        <div class="card amber anim d3">
+          <div class="card-head"><div class="card-num">03</div><div class="card-title">QR-Based Attendance</div></div>
+          <p class="card-body">A method of recording attendance by scanning a QR code to submit an attendance event.</p>
+        </div>
+        <div class="card blue anim d4">
+          <div class="card-head"><div class="card-num">04</div><div class="card-title">Mobile Application</div></div>
+          <p class="card-body">Software designed to provide features through a mobile device interface.</p>
+        </div>
+        <div class="card teal anim d5">
+          <div class="card-head"><div class="card-num">05</div><div class="card-title">CGPA</div></div>
+          <p class="card-body">Cumulative Grade Point Average: a measure of academic performance across completed semesters, according to institutional rules.</p>
+        </div>
+        <div class="card amber anim d6">
+          <div class="card-head"><div class="card-num">06</div><div class="card-title">Firebase</div></div>
+          <p class="card-body">Google’s app development platform with backend services such as authentication and cloud databases.</p>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>10 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: 2.3 UTMSMART ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.3 Product Reference — UTMSmart">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.3 Product References</h2>
+        </div>
+        <span class="slide-tag">Reference 01 / 05</span>
+      </div>
+      <div class="ref-split">
+        <div class="ref-img-box anim d1"><img src="assets/screens/p11_img0.jpg" alt="UTMSmart App" /></div>
+        <div class="ref-panel anim d2" style="--accent:#1D4ED8;">
+          <div class="ref-name" style="color:#1D4ED8;">UTMSmart</div>
+          <p class="ref-desc">A reference for university-focused digital services.</p>
+          <div class="ref-subhead">Documented / To-Be-Verified Features</div>
+          <ul class="clean-list">
+            <li>QR-based attendance</li>
+            <li>Exam results</li>
+            <li>Financial status</li>
+          </ul>
+          <div class="ref-cite">
+            <strong style="color:#1D4ED8; font-size:11px; letter-spacing:1px;">RELEVANCE TO SMARTUMC</strong><br />
+            (Universiti Teknologi Malaysia, n.d.)
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>11 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12: 2.3 MOODLE APP ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.3 Product Reference — Moodle App">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.3 Product References</h2>
+        </div>
+        <span class="slide-tag teal">Reference 02 / 05</span>
+      </div>
+      <div class="ref-split">
+        <div class="ref-img-box anim d1"><img src="assets/screens/p12_img0.jpg" alt="Moodle App" /></div>
+        <div class="ref-panel anim d2" style="--accent:#0F766E;">
+          <div class="ref-name" style="color:#0F766E;">Moodle App</div>
+          <p class="ref-desc">A reference for presenting academic and learning information on mobile.</p>
+          <div class="ref-subhead">Documented / To-Be-Verified Features</div>
+          <ul class="clean-list">
+            <li>Course content</li>
+            <li>Grades</li>
+            <li>Learning activities and notifications</li>
+          </ul>
+          <div class="ref-cite">
+            <strong style="color:#0F766E; font-size:11px; letter-spacing:1px;">RELEVANCE TO SMARTUMC</strong><br />
+            (Moodle Pty Ltd., n.d.)
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>12 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 13: 2.3 MICROSOFT TEAMS SHIFTS ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.3 Product Reference — Teams Shifts">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.3 Product References</h2>
+        </div>
+        <span class="slide-tag amber">Reference 03 / 05</span>
+      </div>
+      <div class="ref-split">
+        <div class="ref-img-box anim d1"><img src="assets/screens/p13_img0.jpg" alt="Microsoft Teams Shifts" /></div>
+        <div class="ref-panel anim d2" style="--accent:#D97706;">
+          <div class="ref-name" style="color:#B45309;">Microsoft Teams Shifts</div>
+          <p class="ref-desc">A reference for attendance records and optional location detection.</p>
+          <div class="ref-subhead">Documented / To-Be-Verified Features</div>
+          <ul class="clean-list">
+            <li>Clock-in / clock-out</li>
+            <li>Time-clock records</li>
+            <li>Optional location detection</li>
+          </ul>
+          <div class="ref-cite">
+            <strong style="color:#B45309; font-size:11px; letter-spacing:1px;">RELEVANCE TO SMARTUMC</strong><br />
+            (Microsoft, n.d.)
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>13 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 14: 2.3 MYUTHM ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.3 Product Reference — MyUTHM">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.3 Product References</h2>
+        </div>
+        <span class="slide-tag">Reference 04 / 05</span>
+      </div>
+      <div class="ref-split">
+        <div class="ref-img-box anim d1"><img src="assets/screens/p14_img0.jpg" alt="MyUTHM App" /></div>
+        <div class="ref-panel anim d2" style="--accent:#1D4ED8;">
+          <div class="ref-name" style="color:#1D4ED8;">MyUTHM</div>
+          <p class="ref-desc">A reference for student-facing university services.</p>
+          <div class="ref-subhead">Documented / To-Be-Verified Features</div>
+          <ul class="clean-list">
+            <li>Virtual ID</li>
+            <li>QR reader</li>
+            <li>Academic calendar</li>
+          </ul>
+          <div class="ref-cite">
+            <strong style="color:#1D4ED8; font-size:11px; letter-spacing:1px;">RELEVANCE TO SMARTUMC</strong><br />
+            (Universiti Tun Hussein Onn Malaysia, n.d.)
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>14 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 15: 2.3 EXISTING UMC ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.3 Product Reference — Existing UMC">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.3 Product References</h2>
+        </div>
+        <span class="slide-tag teal">Reference 05 / 05</span>
+      </div>
+      <div class="ref-split">
+        <div class="ref-img-box anim d1"><img src="assets/screens/p15_img0.jpg" alt="Existing UMC App" /></div>
+        <div class="ref-panel anim d2" style="--accent:#0F766E;">
+          <div class="ref-name" style="color:#0F766E;">Existing UMC Student App &amp; Virtual Campus</div>
+          <p class="ref-desc">The primary reference for identifying the needs SmartUMC aims to address.</p>
+          <div class="ref-subhead">Documented / To-Be-Verified Features</div>
+          <ul class="clean-list">
+            <li>Review existing app functions</li>
+            <li>Review payment-service access</li>
+            <li>Review available announcements and academic information</li>
+          </ul>
+          <div class="ref-cite">
+            <strong style="color:#0F766E; font-size:11px; letter-spacing:1px;">RELEVANCE TO SMARTUMC</strong><br />
+            (Universiti Sultan Azlan Shah, n.d.)
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>15 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 16: 2.4 PRODUCT COMPARISON ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.4 Product Comparison Matrix">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.4 Product Comparison</h2>
+        </div>
+        <span class="slide-tag teal">Benchmarking Matrix</span>
+      </div>
+      <div class="table-wrap anim d1">
+        <table class="styled">
+          <thead>
+            <tr>
+              <th>Feature / criterion</th>
+              <th>UTMSmart</th>
+              <th>Moodle App</th>
+              <th>Teams Shifts</th>
+              <th>MyUTHM</th>
+              <th>Existing UMC</th>
+              <th class="hl">SmartUMC</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Attendance method</td>
+              <td>QR attendance</td>
+              <td>Not verified</td>
+              <td>Time clock</td>
+              <td>QR reader</td>
+              <td>Verify from app</td>
+              <td class="hl">Dynamic QR</td>
+            </tr>
+            <tr>
+              <td>Location verification</td>
+              <td>Not verified</td>
+              <td>Not verified</td>
+              <td>Optional detection</td>
+              <td>Not verified</td>
+              <td>Verify from app</td>
+              <td class="hl">Geolocation</td>
+            </tr>
+            <tr>
+              <td>Academic information</td>
+              <td>Exam results</td>
+              <td>Grades / courses</td>
+              <td>Not core purpose</td>
+              <td>Academic calendar</td>
+              <td>Verify from app</td>
+              <td class="hl">CGPA sample data</td>
+            </tr>
+            <tr>
+              <td>University services</td>
+              <td>Financial status</td>
+              <td>Learning services</td>
+              <td>Workforce tools</td>
+              <td>Student services</td>
+              <td>Portal links</td>
+              <td class="hl">Selected links</td>
+            </tr>
+            <tr>
+              <td>Club bulletins</td>
+              <td>Not verified</td>
+              <td>Not core purpose</td>
+              <td>Not core purpose</td>
+              <td>Not verified</td>
+              <td>Verify from app</td>
+              <td class="hl">Club bulletins</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>16 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 17: 2.4 KEY FINDINGS ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.4 Product Comparison — Key Findings">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.4 Product Comparison — Key Findings</h2>
+        </div>
+        <span class="slide-tag">Synthesis</span>
+      </div>
+      <div class="grid-2">
+        <div class="card blue anim d1">
+          <div class="card-head"><div class="card-num">01</div><div class="card-title">Academic information</div></div>
+          <p class="card-body">Mobile learning apps demonstrate ways to present grades and academic information.</p>
+        </div>
+        <div class="card teal anim d2">
+          <div class="card-head"><div class="card-num">02</div><div class="card-title">Attendance verification</div></div>
+          <p class="card-body">Time-clock tools illustrate how location checks may complement attendance recording.</p>
+        </div>
+        <div class="card amber anim d3">
+          <div class="card-head"><div class="card-num">03</div><div class="card-title">Centralized services</div></div>
+          <p class="card-body">University apps provide examples of combining multiple student-facing functions.</p>
+        </div>
+        <div class="card purple anim d4">
+          <div class="card-head"><div class="card-num">04</div><div class="card-title">Opportunity</div></div>
+          <p class="card-body">SmartUMC proposes a tailored combination of dynamic QR, geolocation, CGPA sample data, and selected services.</p>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>17 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 18: 2.5 SUMMARY ==================== -->
+    <section class="slide" data-ch="ch2" data-label="2.5 Chapter 2 Summary">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 2 · Literature Review</div>
+          <h2 class="slide-title">2.5 Summary</h2>
+        </div>
+        <span class="slide-tag">Key Takeaways</span>
+      </div>
+      <div class="split-left-visual">
+        <div class="accent-pillar teal-grad anim d1">
+          <div>
+            <div class="pillar-tag">Chapter 2 Wrap-Up</div>
+            <h3>From Literature to Architecture</h3>
+            <p>Insights from academic studies and five benchmark apps directly shape SmartUMC's system design in Chapter 3.</p>
+          </div>
+          <div class="pillar-svg">
+            <svg viewBox="0 0 220 140" width="205" height="135" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="46" cy="70" r="18" fill="rgba(255,255,255,0.12)" stroke="#7DD3FC" stroke-width="2"/>
+              <circle cx="110" cy="40" r="18" fill="rgba(255,255,255,0.12)" stroke="#5EEAD4" stroke-width="2"/>
+              <circle cx="110" cy="100" r="18" fill="rgba(255,255,255,0.12)" stroke="#FDE68A" stroke-width="2"/>
+              <circle cx="174" cy="70" r="22" fill="rgba(56,189,248,0.28)" stroke="#FFFFFF" stroke-width="2.2"/>
+              <path d="M64 62L92 48M64 78L92 92M128 48L152 62M128 92L152 78" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="pillar-stat"><strong>Next →</strong> Chapter 3 Methodology</div>
+        </div>
+        <div class="stack" style="gap:11px;">
+          <div class="row-card anim d2" style="--accent:#1D4ED8; --badge-bg:#EFF6FF; padding:13px 18px;">
+            <div class="row-badge">01</div>
+            <div>
+              <div class="row-title">Terminology</div>
+              <div class="row-text" style="font-size:15px;">Defined the concepts behind attendance, location checks, academic information, and the app backend.</div>
+            </div>
+          </div>
+          <div class="row-card anim d3" style="--accent:#0F766E; --badge-bg:#F0FDFA; padding:13px 18px;">
+            <div class="row-badge">02</div>
+            <div>
+              <div class="row-title">Product references</div>
+              <div class="row-text" style="font-size:15px;">Reviewed five products as feature and design references.</div>
+            </div>
+          </div>
+          <div class="row-card anim d4" style="--accent:#D97706; --badge-bg:#FFFBEB; padding:13px 18px;">
+            <div class="row-badge">03</div>
+            <div>
+              <div class="row-title">Comparison</div>
+              <div class="row-text" style="font-size:15px;">Identified relevant approaches and areas to examine in the existing UMC experience.</div>
+            </div>
+          </div>
+          <div class="row-card anim d5" style="--accent:#6D28D9; --badge-bg:#F5F3FF; padding:13px 18px;">
+            <div class="row-badge">04</div>
+            <div>
+              <div class="row-title">Design direction</div>
+              <div class="row-text" style="font-size:15px;">SmartUMC combines selected student services with a proposed QR attendance workflow.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 2</span>
+        <span>18 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 19: CHAPTER 3 DIVIDER ==================== -->
+    <section class="slide dark-hero" data-ch="ch3" data-label="Chapter 3 — Methodology">
+      <img class="hero-bg" src="assets/generated/hero-campus-mesh.jpg" alt="" style="opacity:0.45;" />
+      <div class="hero-scrim"></div>
+      <div class="hero-grid">
+        <div>
+          <div class="hero-pill anim d1">SmartUMC · Final Year Project</div>
+          <h1 class="hero-title anim d2">Chapter 3<br />Methodology</h1>
+          <p class="hero-sub anim d3">A structured approach to requirements, interface design, development, and testing.</p>
+          <div class="hero-meta anim d4">
+            <strong>AGILE SDLC · SYSTEM DIAGRAMS · LIVE CLOUD ARCHITECTURE</strong>
+          </div>
+        </div>
+        <div class="phone-pair anim d3">
+          <div class="phone-mockup"><img src="assets/screens/p19_img0.jpg" alt="Class Schedule Screen" /></div>
+          <div class="phone-mockup offset"><img src="assets/screens/p19_img1.jpg" alt="Activities Screen" /></div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>19 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 20: AGILE METHODOLOGY ==================== -->
+    <section class="slide" data-ch="ch3" data-label="3.1 Agile Methodology">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · Methodology</div>
+          <h2 class="slide-title">3.1 Agile Development Methodology</h2>
+        </div>
+        <span class="slide-tag teal">Iterative SDLC</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/screens/p20_img0.jpg" data-title="SmartUMC Agile Methodology">
+        <img src="assets/screens/p20_img0.jpg" alt="Agile Methodology" />
+        <span class="zoom-hint">Click to Zoom / Inspect</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>20 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 21: REMASTERED FLOWCHART ==================== -->
+    <section class="slide" data-ch="diag" data-label="3.2 System Flowchart Diagram">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · System Design &amp; Diagrams</div>
+          <h2 class="slide-title">3.2 System Flowchart Diagram</h2>
+        </div>
+        <span class="slide-tag">Role-Based Flow · Remastered</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/diagrams/flowchart-smartumc.png" data-title="SmartUMC System Flowchart Diagram">
+        <img src="assets/diagrams/flowchart-smartumc.png" alt="SmartUMC System Flowchart Diagram" />
+        <span class="zoom-hint">Click to Zoom / Pan Full-Res</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>21 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 22: REMASTERED ERD ==================== -->
+    <section class="slide" data-ch="diag" data-label="3.3 Cloud Firestore ERD">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · System Design &amp; Diagrams</div>
+          <h2 class="slide-title">3.3 Entity Relationship Diagram (Cloud Firestore ERD)</h2>
+        </div>
+        <span class="slide-tag purple">14 Live Collections · Remastered</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/diagrams/erd-smartumc.png" data-title="SmartUMC Cloud Firestore ERD (14 Collections)">
+        <img src="assets/diagrams/erd-smartumc.png" alt="SmartUMC Cloud Firestore ERD" />
+        <span class="zoom-hint">Click to Zoom / Pan Full-Res</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>22 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 23: REMASTERED SYSTEM ARCHITECTURE ==================== -->
+    <section class="slide" data-ch="diag" data-label="3.4 System Architecture Diagram">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · System Design &amp; Diagrams</div>
+          <h2 class="slide-title">3.4 System Architecture Diagram</h2>
+        </div>
+        <span class="slide-tag teal">Layered Cloud Stack · Remastered</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/diagrams/system-architecture-smartumc.png" data-title="SmartUMC System Architecture Diagram">
+        <img src="assets/diagrams/system-architecture-smartumc.png" alt="SmartUMC System Architecture Diagram" />
+        <span class="zoom-hint">Click to Zoom / Pan Full-Res</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>23 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 24: REMASTERED USE CASE ==================== -->
+    <section class="slide" data-ch="diag" data-label="3.5 UML Use Case Diagram">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · System Design &amp; Diagrams</div>
+          <h2 class="slide-title">3.5 UML 2.5 Use Case Diagram</h2>
+        </div>
+        <span class="slide-tag">4 Roles · Remastered</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/diagrams/use-case-smartumc.png" data-title="SmartUMC UML 2.5 Use Case Diagram">
+        <img src="assets/diagrams/use-case-smartumc.png" alt="SmartUMC UML Use Case Diagram" />
+        <span class="zoom-hint">Click to Zoom / Pan Full-Res</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>24 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 25: REMASTERED SEQUENCE DIAGRAM ==================== -->
+    <section class="slide" data-ch="diag" data-label="3.6 UML Sequence Diagram">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · System Design &amp; Diagrams</div>
+          <h2 class="slide-title">3.6 UML 2.5 Sequence Diagram</h2>
+        </div>
+        <span class="slide-tag purple">End-to-End Flow · Remastered</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/diagrams/sequence-diagram-smartumc.png" data-title="SmartUMC UML 2.5 Sequence Diagram">
+        <img src="assets/diagrams/sequence-diagram-smartumc.png" alt="SmartUMC UML Sequence Diagram" />
+        <span class="zoom-hint">Click to Zoom / Pan Full-Res</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>25 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 26: REMASTERED PROJECT WORKFLOW ==================== -->
+    <section class="slide" data-ch="diag" data-label="3.7 Project Workflow Diagram">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · Project Management</div>
+          <h2 class="slide-title">3.7 Project Workflow Diagram</h2>
+        </div>
+        <span class="slide-tag amber">7 SDLC Phases · Remastered</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/diagrams/project-workflow-smartumc.png" data-title="SmartUMC Project Workflow Diagram">
+        <img src="assets/diagrams/project-workflow-smartumc.png" alt="SmartUMC Project Workflow Diagram" />
+        <span class="zoom-hint">Click to Zoom / Pan Full-Res</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>26 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 27: REMASTERED WBS WITH PROGRESS BOX ==================== -->
+    <section class="slide" data-ch="diag" data-label="3.8 Work Breakdown Structure (WBS)">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · Project Progress</div>
+          <h2 class="slide-title">3.8 Work Breakdown Structure (WBS) — Current Progress</h2>
+        </div>
+        <span class="slide-tag teal">Completed Path Boxed</span>
+      </div>
+      <div class="diagram-stage anim d1" data-zoom="assets/diagrams/wbs-smartumc-progress.png" data-title="SmartUMC Work Breakdown Structure (Current Progress)">
+        <img src="assets/diagrams/wbs-smartumc-progress.png" alt="SmartUMC Work Breakdown Structure" />
+        <span class="zoom-hint">Click to Zoom / Pan Full-Res</span>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>27 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 28: PROJECT COST ==================== -->
+    <section class="slide" data-ch="ch3" data-label="3.9 Estimated Project Cost">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Chapter 3 · Resource Planning</div>
+          <h2 class="slide-title">3.9 Estimated Project Cost (Zero-Cost Cloud Stack)</h2>
+        </div>
+        <span class="slide-tag teal">Total: RM0</span>
+      </div>
+      <div class="cost-split">
+        <div class="table-wrap anim d1">
+          <table class="styled">
+            <thead>
+              <tr>
+                <th>Project Item</th>
+                <th>Purpose</th>
+                <th class="hl">Estimated Cost (12 months)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Figma Education Plan</td>
+                <td>UI/UX design and prototype (free for verified eligible students)</td>
+                <td class="hl">RM0</td>
+              </tr>
+              <tr>
+                <td>Flutter &amp; Dart</td>
+                <td>Cross-platform Android mobile &amp; web portal development (open source)</td>
+                <td class="hl">RM0</td>
+              </tr>
+              <tr>
+                <td>Firebase Spark Plan &amp; Hosting</td>
+                <td>Firebase Auth, Cloud Firestore &amp; live HTTPS web hosting (<code>smartumcportal.web.app</code>)</td>
+                <td class="hl">RM0*</td>
+              </tr>
+              <tr>
+                <td>Render Free Web Service</td>
+                <td>Live cloud Node.js API server hosting (<code>smartumc-api.onrender.com</code>)</td>
+                <td class="hl">RM0</td>
+              </tr>
+              <tr>
+                <td>GitHub Free</td>
+                <td>Version control, collaborative source repository &amp; automated Render deploys</td>
+                <td class="hl">RM0</td>
+              </tr>
+              <tr>
+                <td>Existing laptop, phone &amp; internet</td>
+                <td>Use of currently available equipment and connection; no additional purchase budgeted</td>
+                <td class="hl">RM0 additional</td>
+              </tr>
+              <tr class="total-row">
+                <td>TOTAL ESTIMATED CASH COST (YEAR 1)</td>
+                <td>No paid subscriptions or new hardware required</td>
+                <td class="hl">RM0</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="margin-top:8px; font-size:11.5px; color:var(--slate-500);">*Firebase &amp; Render remain RM0 within free-tier quotas. Figma Education requires student eligibility verification.</p>
+        </div>
+        <div class="accent-pillar teal-grad anim d2">
+          <div>
+            <div class="pillar-tag">Budget Efficiency</div>
+            <h3>RM 0.00<br />Cloud Cost</h3>
+            <p>Full production HTTPS hosting, NoSQL database, auth, and trusted API run entirely on student &amp; free-tier cloud infrastructure.</p>
+          </div>
+          <div class="pillar-svg" style="max-height:110px;">
+            <svg viewBox="0 0 180 96" width="170" height="92" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M46 72H138C150 72 158 63 158 52C158 42 150 34 140 33C136 18 122 8 106 8C89 8 75 19 72 35C68 33 64 32 59 32C44 32 32 43 32 57C32 66 38 72 46 72Z" fill="rgba(255,255,255,0.12)" stroke="#5EEAD4" stroke-width="2"/>
+              <path d="M84 48L94 58L114 38" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="pillar-stat"><strong>100%</strong> Free-Tier Sustainable</div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · Chapter 3</span>
+        <span>28 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 29: REFERENCE (i) ==================== -->
+    <section class="slide" data-ch="ref" data-label="Reference (i) — Academic Sources">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Bibliography · APA 7th Edition</div>
+          <h2 class="slide-title">Reference (i) — Research Papers &amp; Academic Sources</h2>
+        </div>
+        <span class="slide-tag">Section A</span>
+      </div>
+      <div class="ref-list">
+        <div class="ref-item anim d1">1. Che Fauzi, A. A., Ruzana, N., Mat, A., Ashafiqa, N., &amp; Fauzi, A. (2025). TECH-CLASS: A geofencing-driven attendance management system for higher education. <em>Journal of Mathematics and Computing Science</em>, 11(2), 61–70. <a href="https://journal.uitm.edu.my/ojs/index.php/JMCS/article/view/9707" target="_blank">https://journal.uitm.edu.my/ojs/index.php/JMCS/article/view/9707</a></div>
+        <div class="ref-item anim d2">2. Hooi, Y. K., Kalid, K. S., &amp; Tachmammedov, S. (2018). Multi-factor attendance authentication system. <em>International Journal of Software Engineering and Computer Systems</em>, 4(2), 62–79. <a href="https://journal.ump.edu.my/ijsecs/article/view/705" target="_blank">https://journal.ump.edu.my/ijsecs/article/view/705</a></div>
+        <div class="ref-item anim d3">3. Khamis, A., Sulong, M. S., Apandi, N. I. A., &amp; Alias, A. (2023). Individual student key performance using mobile web apps based on knowledge profile and cumulative grade point average. <em>International Journal of Evaluation and Research in Education</em>, 12(3), 1550–1559. <a href="https://ijere.iaescore.com/index.php/IJERE/article/view/25003" target="_blank">https://ijere.iaescore.com/index.php/IJERE/article/view/25003</a></div>
+        <div class="ref-item anim d4">4. Nwabuwe, A., Sanghera, B., Alade, T., &amp; Olajide, F. (2023). Fraud mitigation in attendance monitoring systems using dynamic QR code, geofencing and IMEI technologies. <em>International Journal of Advanced Computer Science and Applications</em>, 14(4), 938–945. <a href="https://thesai.org/Publications/ViewPaper?Code=IJACSA&amp;Issue=4&amp;SerialNo=104&amp;Volume=14" target="_blank">https://thesai.org/Publications/ViewPaper?Code=IJACSA&amp;Issue=4&amp;SerialNo=104&amp;Volume=14</a></div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · References</span>
+        <span>29 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 30: REFERENCE (ii) ==================== -->
+    <section class="slide" data-ch="ref" data-label="Reference (ii) — Official Sources">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Bibliography · APA 7th Edition</div>
+          <h2 class="slide-title">Reference (ii) — Government &amp; Official Product References</h2>
+        </div>
+        <span class="slide-tag">Section B</span>
+      </div>
+      <div class="ref-list" style="gap:9px;">
+        <div class="ref-item anim d1" style="padding:10px 16px;">5. Ministry of Higher Education Malaysia. (2025). <em>Digitalisation of higher education action plan 2025–2030.</em> <a href="https://www.mohe.gov.my/en/download/publications-journals-and-reports/pelan-tindakan-pendigitalan-pendidikan-tinggi-2025-2030" target="_blank">https://www.mohe.gov.my/en/download/publications-journals-and-reports/pelan-tindakan-pendigitalan-pendidikan-tinggi-2025-2030</a></div>
+        <div class="ref-item anim d2" style="padding:10px 16px;">6. Moodle Pty Ltd. (n.d.). <em>Moodle app.</em> MoodleDocs. <a href="https://docs.moodle.org/404/en/Moodle_app" target="_blank">https://docs.moodle.org/404/en/Moodle_app</a></div>
+        <div class="ref-item anim d3" style="padding:10px 16px;">7. Microsoft. (n.d.). <em>Clock in and out with Shifts.</em> Microsoft Support. <a href="https://support.microsoft.com/en-us/teams/shifts/clock-in-and-out-with-shifts" target="_blank">https://support.microsoft.com/en-us/teams/shifts/clock-in-and-out-with-shifts</a></div>
+        <div class="ref-item anim d4" style="padding:10px 16px;">8. Universiti Sultan Azlan Shah. (n.d.). <em>Virtual Campus.</em> <a href="https://vcampus.usas.edu.my/" target="_blank">https://vcampus.usas.edu.my/</a></div>
+        <div class="ref-item anim d5" style="padding:10px 16px;">9. Universiti Teknologi Malaysia, Office of Quality &amp; Digital Transformation. (n.d.). <em>Our mobile apps.</em> <a href="https://digital.utm.my/mobile-apps/" target="_blank">https://digital.utm.my/mobile-apps/</a></div>
+        <div class="ref-item anim d6" style="padding:10px 16px;">10. Universiti Tun Hussein Onn Malaysia. (n.d.). <em>MyUTHM [Mobile app].</em> Google Play. <a href="https://play.google.com/store/apps/details?id=com.uthm.myuthm" target="_blank">https://play.google.com/store/apps/details?id=com.uthm.myuthm</a></div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · References</span>
+        <span>30 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 31: REFERENCE (iii) ==================== -->
+    <section class="slide" data-ch="ref" data-label="Reference (iii) — Technical Docs">
+      <div class="slide-head">
+        <div>
+          <div class="slide-kicker">Bibliography · APA 7th Edition</div>
+          <h2 class="slide-title">Reference (iii) — Technical Documentation</h2>
+        </div>
+        <span class="slide-tag">Section C</span>
+      </div>
+      <div class="split-left-visual">
+        <div class="accent-pillar anim d1">
+          <div>
+            <div class="pillar-tag">Developer References</div>
+            <h3>Official Platform Documentation</h3>
+            <p>Core technical guides governing Flutter cross-platform builds and Firebase cloud backend integration.</p>
+          </div>
+          <div class="pillar-svg" style="max-height:110px;">
+            <svg viewBox="0 0 180 96" width="170" height="92" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M58 24L30 48L58 72M122 24L150 48L122 72M98 18L82 78" stroke="#7DD3FC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="pillar-stat"><strong>12</strong> Total Verified Sources</div>
+        </div>
+        <div class="ref-list">
+          <div class="ref-item anim d2">11. Flutter. (n.d.). <em>Firebase.</em> Flutter documentation. <a href="https://docs.flutter.dev/data-and-backend/firebase" target="_blank">https://docs.flutter.dev/data-and-backend/firebase</a></div>
+          <div class="ref-item anim d3">12. Google. (n.d.). <em>Welcome to Firebase for Flutter.</em> Firebase documentation. <a href="https://firebase.google.com/docs/flutter" target="_blank">https://firebase.google.com/docs/flutter</a></div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project · References</span>
+        <span>31 / 32</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 32: LIVE DEMO & Q&A ==================== -->
+    <section class="slide dark-hero" data-ch="demo" data-label="Live System Demo & Q&A">
+      <img class="hero-bg" src="assets/generated/hero-campus-mesh.jpg" alt="" style="opacity:0.46;" />
+      <div class="hero-scrim" style="background:linear-gradient(180deg, rgba(11,31,58,0.82) 0%, rgba(11,31,58,0.90) 100%);"></div>
+      <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+        <div class="hero-pill anim d1">Live Cloud Hosted · Ready for Demonstration</div>
+        <h1 class="hero-title anim d2" style="max-width:780px;">Thank You &amp; Live System Demonstration</h1>
+        <p class="hero-sub anim d3" style="max-width:680px; margin-bottom:24px;">SmartUMC is deployed live in the cloud with untethered Android APK, Lecturer Web Portal, and Admin Governance Console.</p>
+        <div class="grid-3 anim d4" style="width:100%; max-width:960px; flex:0 0 auto;">
+          <div class="hero-meta" style="text-align:left;">
+            <div style="color:#7DD3FC; font-family:var(--font-mono); font-size:10.5px; font-weight:700; letter-spacing:1px;">WEB PORTAL (FIREBASE)</div>
+            <div style="font-size:16px; font-weight:700; color:#FFF; margin-top:4px;">smartumcportal.web.app</div>
+            <div style="font-size:12px; color:#94A3B8; margin-top:4px;">Lecturer, Admin &amp; Super Admin</div>
+          </div>
+          <div class="hero-meta" style="text-align:left;">
+            <div style="color:#5EEAD4; font-family:var(--font-mono); font-size:10.5px; font-weight:700; letter-spacing:1px;">TRUSTED API (RENDER)</div>
+            <div style="font-size:16px; font-weight:700; color:#FFF; margin-top:4px;">smartumc-api.onrender.com</div>
+            <div style="font-size:12px; color:#94A3B8; margin-top:4px;">41 Role-Guarded Cloud Endpoints</div>
+          </div>
+          <div class="hero-meta" style="text-align:left;">
+            <div style="color:#FDE68A; font-family:var(--font-mono); font-size:10.5px; font-weight:700; letter-spacing:1px;">STUDENT APP (ANDROID)</div>
+            <div style="font-size:16px; font-weight:700; color:#FFF; margin-top:4px;">Untethered Release APK</div>
+            <div style="font-size:12px; color:#94A3B8; margin-top:4px;">156 Automated Tests · 5/5 Firestore Rules</div>
+          </div>
+        </div>
+        <div class="anim d5" style="margin-top:24px; font-size:13.5px; color:#CBD5E1;">
+          <strong>Muhammad Nadzha bin Mohamad Nasrul</strong> (D24316942) &nbsp;·&nbsp; <strong>Wan Ahmad Daniel bin Wan Anuar</strong> (D24317119)
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>SmartUMC · Final Year Project Defense</span>
+        <span>32 / 32</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Floating Interactive Navigation HUD -->
+<nav class="hud" aria-label="Presentation Controls">
+  <button id="btnPrev" title="Previous Slide (Left Arrow)">◀</button>
+  <span class="counter" id="slideCounter">01 / 32</span>
+  <button id="btnNext" title="Next Slide (Right Arrow / Space)">▶</button>
+  <span class="sep"></span>
+  <button data-jump="0" data-ch-btn="ch1">Ch.1</button>
+  <button data-jump="7" data-ch-btn="ch2">Ch.2</button>
+  <button data-jump="18" data-ch-btn="ch3">Ch.3</button>
+  <button data-jump="20" data-ch-btn="diag">Diagrams</button>
+  <button data-jump="28" data-ch-btn="ref">Refs</button>
+  <button data-jump="31" data-ch-btn="demo">Demo</button>
+  <span class="sep"></span>
+  <button id="btnOverview" title="Slide Overview (G)">Grid</button>
+  <button id="btnFullscreen" title="Fullscreen (F)">Fullscreen</button>
+  <button id="btnPrint" title="Export / Print to PDF">PDF</button>
+</nav>
+
+<!-- Interactive Diagram Zoom Lightbox -->
+<div class="lightbox" id="lightbox">
+  <div class="lb-bar">
+    <span class="lb-title" id="lbTitle">Diagram Preview</span>
+    <div class="lb-controls">
+      <button id="lbZoomOut">− Zoom</button>
+      <button id="lbReset">100%</button>
+      <button id="lbZoomIn">+ Zoom</button>
+      <button id="lbClose">✕ Close (Esc)</button>
+    </div>
+  </div>
+  <div class="lb-canvas" id="lbCanvas">
+    <img id="lbImg" src="" alt="Zoomed Diagram" />
+  </div>
+</div>
+
+<!-- Slide Overview Grid -->
+<div class="overview" id="overview">
+  <div class="ov-head">
+    <h3 style="font-family:var(--font-display); font-size:20px;">All Slides — Quick Jump (32 Slides)</h3>
+    <button id="ovClose" style="background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.2); color:#FFF; padding:7px 15px; border-radius:8px; cursor:pointer; font-weight:700;">✕ Close (Esc)</button>
+  </div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('topProgress');
+  const chBtns = Array.from(document.querySelectorAll('[data-ch-btn]'));
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= total || idx === current) return;
+    const prev = slides[current];
+    prev.classList.remove('active');
+    prev.classList.add('prev-exit');
+    setTimeout(() => prev.classList.remove('prev-exit'), 420);
+    current = idx;
+    slides[current].classList.add('active');
+    updateHud();
+  }
+
+  function updateHud() {
+    counter.textContent = `${String(current + 1).padStart(2, '0')} / ${total}`;
+    progress.style.width = `${((current + 1) / total) * 100}%`;
+    const activeCh = slides[current].dataset.ch;
+    chBtns.forEach(b => b.classList.toggle('active-ch', b.dataset.chBtn === activeCh));
+    document.querySelectorAll('.ov-item').forEach((el, i) => el.classList.toggle('current', i === current));
+  }
+
+  document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+  document.querySelectorAll('[data-jump]').forEach(btn => {
+    btn.addEventListener('click', () => goTo(Number(btn.dataset.jump)));
+  });
+
+  document.getElementById('btnFullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  });
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+  const overview = document.getElementById('overview');
+  const ovGrid = document.getElementById('ovGrid');
+  slides.forEach((s, i) => {
+    const item = document.createElement('div');
+    item.className = 'ov-item' + (i === 0 ? ' current' : '');
+    item.innerHTML = `<div class="ov-num">SLIDE ${String(i + 1).padStart(2, '0')}</div><div class="ov-title">${s.dataset.label || ''}</div>`;
+    item.addEventListener('click', () => { overview.classList.remove('open'); goTo(i); });
+    ovGrid.appendChild(item);
+  });
+  document.getElementById('btnOverview').addEventListener('click', () => overview.classList.toggle('open'));
+  document.getElementById('ovClose').addEventListener('click', () => overview.classList.remove('open'));
+
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbTitle = document.getElementById('lbTitle');
+  const lbCanvas = document.getElementById('lbCanvas');
+  let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
+
+  function applyTransform() { lbImg.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; }
+  function openLightbox(src, title) {
+    lbImg.src = src; lbTitle.textContent = title;
+    scale = 1; tx = 0; ty = 0; applyTransform();
+    lightbox.classList.add('open');
+  }
+  document.querySelectorAll('[data-zoom]').forEach(el => {
+    el.addEventListener('click', () => openLightbox(el.dataset.zoom, el.dataset.title || 'Diagram'));
+  });
+  document.getElementById('lbZoomIn').addEventListener('click', () => { scale = Math.min(3.2, scale + 0.35); applyTransform(); });
+  document.getElementById('lbZoomOut').addEventListener('click', () => { scale = Math.max(0.7, scale - 0.35); applyTransform(); });
+  document.getElementById('lbReset').addEventListener('click', () => { scale = 1; tx = 0; ty = 0; applyTransform(); });
+  document.getElementById('lbClose').addEventListener('click', () => lightbox.classList.remove('open'));
+
+  lbCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    scale = Math.min(3.5, Math.max(0.7, scale + (e.deltaY < 0 ? 0.2 : -0.2)));
+    applyTransform();
+  }, { passive: false });
+  lbCanvas.addEventListener('mousedown', (e) => { dragging = true; sx = e.clientX - tx; sy = e.clientY - ty; });
+  window.addEventListener('mousemove', (e) => { if (!dragging) return; tx = e.clientX - sx; ty = e.clientY - sy; applyTransform(); });
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { lightbox.classList.remove('open'); overview.classList.remove('open'); return; }
+    if (lightbox.classList.contains('open') || overview.classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === 'Home') goTo(0);
+    else if (e.key === 'End') goTo(total - 1);
+    else if (e.key.toLowerCase() === 'g') overview.classList.toggle('open');
+    else if (e.key.toLowerCase() === 'f') document.getElementById('btnFullscreen').click();
+  });
+
+  // Touch swipe support
+  let touchStartX = 0;
+  window.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+  window.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 48) goTo(dx < 0 ? current + 1 : current - 1);
+  }, { passive: true });
+
+  updateHud();
+})();
+</script>
+</body>
+</html>
