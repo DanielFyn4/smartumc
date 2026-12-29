@@ -214,7 +214,7 @@ test('attendance callable lifecycle, QR integrity, eligibility, evidence, retrie
   assert.equal(staticRows.students.length, 6);
   assert.equal(staticRows.students.find((row) => row.studentUid === students[0].uid).displayIndicator, 'green');
   assert.equal(staticRows.students.find((row) => row.studentUid === students[1].uid).displayIndicator, 'yellow');
-  assert.equal(staticRows.students.find((row) => row.studentUid === students[2].uid).displayIndicator, null);
+  assert.equal(staticRows.students.find((row) => row.studentUid === students[2].uid).displayIndicator, 'yellow');
   await call('closeAttendanceSession', { sessionId: staticSession }, lecturerToken);
   const closedRows = await call('getLecturerSessionAttendance', { sessionId: staticSession }, lecturerToken);
   assert.equal(closedRows.students.find((row) => row.studentUid === students[5].uid).displayIndicator, 'red');

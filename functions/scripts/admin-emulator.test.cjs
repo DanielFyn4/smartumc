@@ -286,10 +286,19 @@ test('Stage 4A admin, portal, attendance history callables and Firestore rules e
   assert.equal(await firestoreGet(`calendarEvents/${pubEvent.eventId}`, studentToken), 200);
   assert.equal(await firestoreGet(`calendarEvents/${draftEvent.eventId}`, studentToken), 403);
 
+  // Admin is strictly read-only for academic grades; assigned lecturer grades via upsertLecturerAcademicResult.
+  await assert.rejects(
+    call(
+      'upsertAcademicResult',
+      { studentUid: createdStudent.uid, semesterId, courseId, grade: 'A', gradePoint: 4.0, status: 'published' },
+      adminToken,
+    ),
+    (e) => e.httpStatus === 403,
+  );
   const pubResult = await call(
-    'upsertAcademicResult',
-    { studentUid: createdStudent.uid, semesterId, courseId, grade: 'A', gradePoint: 4.0, status: 'published' },
-    adminToken,
+    'upsertLecturerAcademicResult',
+    { courseOfferingId: offeringRes.offeringId, studentUid: createdStudent.uid, totalMark: 88, status: 'published' },
+    lecturerToken,
   );
   createdDocs.push(['academicResults', pubResult.resultId]);
   assert.equal(await firestoreGet(`academicResults/${pubResult.resultId}`, studentToken), 200);
@@ -317,10 +326,10 @@ test('Stage 4A admin, portal, attendance history callables and Firestore rules e
     (err) => errorCode(err) === 'failed-precondition',
   );
 
-  // Deactivating student blocks subsequent callable access.
+  // Deactivating student immediately revokes active tokens and blocks subsequent callable access.
   await call('updateUserStatus', { targetUid: createdStudent.uid, status: 'inactive' }, adminToken);
   await assert.rejects(
     () => call('getStudentAttendanceHistory', { semesterId }, studentToken),
-    (err) => errorCode(err) === 'permission-denied',
+    (err) => errorCode(err) === 'unauthenticated' || errorCode(err) === 'permission-denied',
   );
 });

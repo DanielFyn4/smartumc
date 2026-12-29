@@ -605,11 +605,15 @@ export const upsertLecturerAcademicResult = onCall(async (request) => {
 
 export const deletePortalRecord = onCall(async (request) => {
   try {
+    // Authenticate before validating input so unauthenticated callers cannot probe entity schemas.
+    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
     const { entityType, collectionName, recordId } = validateDeletePortalRecordInput(request.data);
-    const caller = await requireActiveIdentity(
-      request,
-      entityType === 'dailyQuote' ? SUPER_ADMIN_ROLES : ADMIN_ROLES,
-    );
+    if (entityType === 'dailyQuote' && caller.role !== 'super_admin') {
+      throw new HttpsError(
+        'permission-denied',
+        'Only Super Admin may delete daily motivation quotes.',
+      );
+    }
     const ref = firestore.collection(collectionName).doc(recordId);
     const existing = await ref.get();
     if (!existing.exists) {
@@ -628,13 +632,13 @@ export const deletePortalRecord = onCall(async (request) => {
         );
       }
     } else if (entityType === 'courseOffering') {
-      const activeEnrollments = await firestore
+      const enrollmentsSnap = await firestore
         .collection('enrollments')
         .where('courseOfferingId', '==', recordId)
-        .where('status', '==', 'enrolled')
-        .limit(1)
+        .select('status')
         .get();
-      if (!activeEnrollments.empty) {
+      const hasActiveEnrollment = enrollmentsSnap.docs.some((d) => d.data().status === 'enrolled');
+      if (hasActiveEnrollment) {
         throw new HttpsError(
           'failed-precondition',
           'Drop active student enrollments for this class slot before deleting it.',
@@ -672,10 +676,29 @@ export const deletePortalRecord = onCall(async (request) => {
   }
 });
 
+const MAX_OPEN_TICKETS_PER_USER = 10;
+
 export const submitSupportTicket = onCall(async (request) => {
   try {
     const caller = await requireActiveIdentity(request, ['student', 'lecturer', 'admin', 'super_admin']);
     const input = validateSupportTicketInput(request.data);
+
+    // Prevent support ticket spam / Firestore write flooding by capping active tickets per non-admin user.
+    if (caller.role !== 'admin' && caller.role !== 'super_admin') {
+      const existingSnap = await firestore
+        .collection('supportTickets')
+        .where('requesterUid', '==', caller.uid)
+        .select('status')
+        .get();
+      const activeCount = existingSnap.docs.filter((d) => d.data().status !== 'resolved').length;
+      if (activeCount >= MAX_OPEN_TICKETS_PER_USER) {
+        throw new HttpsError(
+          'resource-exhausted',
+          `You already have ${MAX_OPEN_TICKETS_PER_USER} active support tickets. Wait for an existing ticket to be resolved before submitting another.`,
+        );
+      }
+    }
+
     const ref = firestore.collection('supportTickets').doc();
     const suffix = randomBytes(2).toString('hex').toUpperCase();
     const ticketCode = `TCK-${suffix}`;

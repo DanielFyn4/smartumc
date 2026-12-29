@@ -154,13 +154,60 @@ function parseAvatarDataUrl(value: unknown): string | null {
   if (trimmed.length > MAX_AVATAR_DATA_URL_LENGTH) {
     return invalid('Student avatar image is too large (max ~100 KB after compression).');
   }
-  const validPrefix =
-    trimmed.startsWith('data:image/jpeg;base64,') ||
-    trimmed.startsWith('data:image/png;base64,') ||
-    trimmed.startsWith('data:image/webp;base64,');
-  if (!validPrefix) {
+
+  let kind: 'jpeg' | 'png' | 'webp' | null = null;
+  let b64 = '';
+  if (trimmed.startsWith('data:image/jpeg;base64,')) {
+    kind = 'jpeg';
+    b64 = trimmed.slice('data:image/jpeg;base64,'.length);
+  } else if (trimmed.startsWith('data:image/png;base64,')) {
+    kind = 'png';
+    b64 = trimmed.slice('data:image/png;base64,'.length);
+  } else if (trimmed.startsWith('data:image/webp;base64,')) {
+    kind = 'webp';
+    b64 = trimmed.slice('data:image/webp;base64,'.length);
+  } else {
     return invalid('Student avatar must be a JPEG, PNG, or WebP image data URL.');
   }
+
+  const cleanB64 = b64.replace(/\s+/g, '');
+  if (!cleanB64) return invalid('Avatar image data is empty.');
+  const decoded = Buffer.from(cleanB64, 'base64');
+
+  // Verify decoded binary magic bytes to reject spoofed HTML/script polyglot payloads.
+  if (kind === 'jpeg') {
+    const isJpeg =
+      decoded.length >= 3 &&
+      decoded[0] === 0xff &&
+      decoded[1] === 0xd8 &&
+      decoded[2] === 0xff;
+    if (!isJpeg) return invalid('Uploaded avatar is not a valid JPEG image.');
+  } else if (kind === 'png') {
+    const isPng =
+      decoded.length >= 8 &&
+      decoded[0] === 0x89 &&
+      decoded[1] === 0x50 &&
+      decoded[2] === 0x4e &&
+      decoded[3] === 0x47 &&
+      decoded[4] === 0x0d &&
+      decoded[5] === 0x0a &&
+      decoded[6] === 0x1a &&
+      decoded[7] === 0x0a;
+    if (!isPng) return invalid('Uploaded avatar is not a valid PNG image.');
+  } else if (kind === 'webp') {
+    const isWebp =
+      decoded.length >= 12 &&
+      decoded[0] === 0x52 && // R
+      decoded[1] === 0x49 && // I
+      decoded[2] === 0x46 && // F
+      decoded[3] === 0x46 && // F
+      decoded[8] === 0x57 && // W
+      decoded[9] === 0x45 && // E
+      decoded[10] === 0x42 && // B
+      decoded[11] === 0x50;   // P
+    if (!isWebp) return invalid('Uploaded avatar is not a valid WebP image.');
+  }
+
   return trimmed;
 }
 

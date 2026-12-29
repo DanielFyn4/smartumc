@@ -1,6 +1,7 @@
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { extractClientIp } from '../auth/captcha';
 import { normalizeStaffId, staffEmailAlias } from '../authentication';
 import { requireActiveIdentity } from '../authorization/guard';
 import {
@@ -666,7 +667,9 @@ export const resetAdminPassword = onCall(async (request) => {
       throw new HttpsError('not-found', 'Managed admin account was not found.');
     }
 
-    await getAuth().updateUser(targetUid, { password: newPassword });
+    const auth = getAuth();
+    await auth.updateUser(targetUid, { password: newPassword });
+    await auth.revokeRefreshTokens(targetUid);
     await recordAuditLog(caller, {
       action: 'reset_admin_password',
       targetType: 'admin',
@@ -697,7 +700,9 @@ export const resetUserPassword = onCall(async (request) => {
       );
     }
 
-    await getAuth().updateUser(targetUid, { password: newPassword });
+    const auth = getAuth();
+    await auth.updateUser(targetUid, { password: newPassword });
+    await auth.revokeRefreshTokens(targetUid);
     await recordAuditLog(caller, {
       action: 'reset_user_password',
       targetType: String(targetRole),
@@ -793,12 +798,8 @@ function isFailedLoginRateLimited(key: string): boolean {
   return false;
 }
 
-function callerIpKey(request: { rawRequest?: { headers?: Record<string, unknown>; socket?: { remoteAddress?: string } } }): string {
-  const fwd = request.rawRequest?.headers?.['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) {
-    return fwd.split(',')[0].trim().slice(0, 64);
-  }
-  return (request.rawRequest?.socket?.remoteAddress ?? 'unknown-ip').slice(0, 64);
+function callerIpKey(request: { rawRequest?: unknown }): string {
+  return extractClientIp(request.rawRequest).slice(0, 64);
 }
 
 export const recordAdminAuthEvent = onCall(async (request) => {

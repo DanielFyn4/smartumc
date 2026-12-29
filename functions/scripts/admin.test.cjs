@@ -231,7 +231,9 @@ test('validates bulletins, calendar events, academic results, and support ticket
 });
 
 test('validates student avatarDataUrl and bulletin event details + PDF/image attachments', () => {
-  const validAvatar = 'data:image/jpeg;base64,' + 'A'.repeat(200);
+  const validAvatar =
+    'data:image/jpeg;base64,' +
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]).toString('base64');
   const created = validateCreateStudentInput({
     displayName: 'Aina Sofea',
     matricNumber: 'DIT2026001',
