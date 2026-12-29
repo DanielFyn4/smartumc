@@ -194,23 +194,53 @@ function decodeCallableValue(value: unknown, depth = 0): unknown {
   return decoded;
 }
 
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Request payload is too large.');
+    this.name = 'PayloadTooLargeError';
+  }
+}
+
 function readJsonBody(
   req: http.IncomingMessage,
   maxBytes: number = MAX_BODY_BYTES,
 ): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let totalBytes = 0;
+    let tooLarge = false;
+    let settled = false;
+    const hardAbortBytes = maxBytes * 2;
     const chunks: Buffer[] = [];
+
+    const declaredLength = Number(req.headers['content-length']);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      tooLarge = true;
+    }
+
     req.on('data', (chunk: Buffer) => {
+      if (settled) return;
       totalBytes += chunk.length;
-      if (totalBytes > maxBytes) {
-        reject(new HttpsError('invalid-argument', 'Request payload is too large.'));
-        req.destroy();
+      if (tooLarge || totalBytes > maxBytes) {
+        tooLarge = true;
+        chunks.length = 0;
+        // Abort malicious multi-megabyte streams beyond 2x cap; otherwise drain
+        // silently without buffering so the client receives a clean HTTP 413 JSON.
+        if (totalBytes > hardAbortBytes) {
+          settled = true;
+          reject(new PayloadTooLargeError());
+          req.destroy();
+        }
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      if (tooLarge) {
+        reject(new PayloadTooLargeError());
+        return;
+      }
       if (chunks.length === 0) {
         resolve({});
         return;
@@ -226,7 +256,11 @@ function readJsonBody(
         reject(new HttpsError('invalid-argument', 'Malformed JSON body.'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
@@ -317,6 +351,16 @@ export function createSmartUmcServer(options: {
       });
       sendJson(req, res, 200, { result: result ?? null });
     } catch (error) {
+      if (error instanceof PayloadTooLargeError) {
+        res.setHeader('Connection', 'close');
+        sendJson(req, res, 413, {
+          error: {
+            status: 'INVALID_ARGUMENT',
+            message: error.message,
+          },
+        });
+        return;
+      }
       if (error instanceof HttpsError) {
         const mapped = HTTP_STATUS_BY_CODE[error.code] ?? { http: 500, status: 'INTERNAL' };
         sendJson(req, res, mapped.http, {
@@ -334,9 +378,11 @@ export function createSmartUmcServer(options: {
       });
     }
   });
-  server.requestTimeout = 15_000;
-  server.headersTimeout = 10_000;
-  server.keepAliveTimeout = 5_000;
+  // Reverse-proxy safe timeouts (Render edge idle keep-alive is ~60s):
+  // keepAliveTimeout < headersTimeout <= requestTimeout prevents 502 races.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  server.requestTimeout = 70_000;
   return server;
 }
 
@@ -381,4 +427,22 @@ if (require.main === module) {
       `SmartUMC API server ready on http://127.0.0.1:${port} -> Firebase project "${projectId}" (${Object.keys(callables).length} functions).`,
     );
   });
+
+  // Graceful shutdown for zero-downtime rolling deploys & load-balancer draining.
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[SmartUMC API] Received ${signal}; draining in-flight requests...`);
+    server.close(() => {
+      console.log('[SmartUMC API] Shutdown complete.');
+      process.exit(0);
+    });
+    setTimeout(() => {
+      console.error('[SmartUMC API] Forced exit after 10s drain timeout.');
+      process.exit(1);
+    }, 10_000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }

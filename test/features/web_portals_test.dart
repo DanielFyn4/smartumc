@@ -624,12 +624,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('admin-clear-selected-tickets')), findsOneWidget);
 
-    // Daily Quotes section (index 10)
+    // Daily Quotes section (index 10) + Unified Edit button & Danger Zone modal
     await tester.tap(find.byKey(const ValueKey('admin-nav-10')));
     await tester.pumpAndSettle();
     expect(find.text('Daily Quotes'), findsWidgets);
     expect(find.text('Seneca'), findsOneWidget);
     expect(find.byKey(const ValueKey('admin-add-quote-cta')), findsOneWidget);
+    await tester.tap(find.text('Edit').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Daily Quote'), findsOneWidget);
+    expect(find.text('Danger Zone'), findsOneWidget);
+    expect(find.text('Delete Quote'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Verify decluttered sidebar (no bottom workspace footer) & smooth icon-rail collapse/expand
+    expect(find.text('Super Admin workspace'), findsNothing);
+    expect(find.text('Full governance & audit access'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('admin-sidebar-toggle')));
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // Nav icons remain clickable when minimized; expand back smoothly
+    await tester.tap(find.byKey(const ValueKey('admin-sidebar-toggle')));
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
 
     // Remastered Audit Logs section (Super Admin only, index 12)
     await tester.tap(find.byKey(const ValueKey('admin-nav-12')));
@@ -667,11 +689,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Overview screen
+    // Overview screen + smooth collapsible icon-rail sidebar toggle
     expect(find.text('Dashboard Overview'), findsWidgets);
     expect(find.text('My Courses & Classes'), findsOneWidget);
     expect(find.text('Recent Attendance Sessions'), findsOneWidget);
     expect(find.text('Dr. Amir Hassan'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('lecturer-sidebar-toggle')));
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('lecturer-sidebar-toggle')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
 
     // Attendance screen
     await tester.tap(find.byKey(const ValueKey('lecturer-nav-1')));

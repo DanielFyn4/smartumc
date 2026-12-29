@@ -8,6 +8,7 @@ export const CAPTCHA_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CAPTCHA_LENGTH = 5;
 const CAPTCHA_TTL_MS = 3 * 60 * 1000; // 3 minutes
 const MAX_USED_NONCES = 5000;
+export const MAX_RATE_TRACKED_IPS = 5000;
 const RATE_WINDOW_MS = 60 * 1000;
 const MAX_CREATE_PER_MIN = 20;
 const MAX_VERIFY_PER_MIN = 5;
@@ -265,20 +266,41 @@ export function checkStaffCaptchaRateLimit(
     );
   }
   recent.push(nowMs);
+  // Refresh insertion order for FIFO/LRU eviction when enforcing memory ceiling.
+  map.delete(ip);
   map.set(ip, recent);
   if (map.size > 1000) {
     for (const [k, list] of map) {
       if (list.every((t) => t <= cutoff)) map.delete(k);
     }
   }
+  if (map.size > MAX_RATE_TRACKED_IPS) {
+    const excess = map.size - MAX_RATE_TRACKED_IPS;
+    let removed = 0;
+    for (const k of map.keys()) {
+      map.delete(k);
+      removed++;
+      if (removed >= excess) break;
+    }
+  }
 }
 
-function extractClientIp(rawRequest: unknown): string {
+export function extractClientIp(rawRequest: unknown): string {
   if (!rawRequest || typeof rawRequest !== 'object') return 'unknown';
   const req = rawRequest as { headers?: Record<string, string | string[] | undefined>; socket?: { remoteAddress?: string } };
-  const forwarded = req.headers?.['x-forwarded-for'];
+  const rawForwarded = req.headers?.['x-forwarded-for'];
+  const forwarded = Array.isArray(rawForwarded) ? rawForwarded.join(',') : rawForwarded;
   if (typeof forwarded === 'string' && forwarded.trim().length > 0) {
-    return forwarded.split(',')[0].trim();
+    // Behind a trusted single-hop reverse proxy (Render / Cloud Run), the true
+    // client IP is appended on the right; taking the rightmost entry prevents
+    // client-side X-Forwarded-For spoofing from bypassing per-IP rate limits.
+    const parts = forwarded
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
   }
   return req.socket?.remoteAddress ?? 'unknown';
 }

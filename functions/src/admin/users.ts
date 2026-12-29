@@ -74,30 +74,53 @@ function serializeUserDoc(uid: string, data: Record<string, unknown>) {
 export const getAdminDashboardOverview = onCall(async (request) => {
   try {
     await requireActiveIdentity(request, ADMIN_ROLES);
-    const [usersSnap, coursesSnap, offeringsSnap, semestersSnap, ticketsSnap] = await Promise.all([
-      firestore.collection('users').get(),
-      firestore.collection('courses').get(),
-      firestore.collection('courseOfferings').get(),
-      firestore.collection('semesters').get(),
-      firestore.collection('supportTickets').get(),
+    const [
+      studentUsersSnap,
+      lecturerUsersSnap,
+      coursesSnap,
+      offeringsCountSnap,
+      semestersSnap,
+      ticketsSnap,
+    ] = await Promise.all([
+      firestore
+        .collection('users')
+        .where('role', '==', 'student')
+        .select(
+          'role',
+          'status',
+          'displayName',
+          'email',
+          'contactEmail',
+          'matricNumber',
+          'programme',
+          'createdAt',
+        )
+        .get(),
+      firestore
+        .collection('users')
+        .where('role', '==', 'lecturer')
+        .select('status')
+        .get(),
+      firestore.collection('courses').select('status').get(),
+      firestore.collection('courseOfferings').count().get(),
+      firestore
+        .collection('semesters')
+        .select('semesterNumber', 'displayName', 'academicSession')
+        .get(),
+      firestore.collection('supportTickets').select('status').get(),
     ]);
 
-    let totalStudents = 0;
     let activeStudents = 0;
-    let totalLecturers = 0;
-    let activeLecturers = 0;
     const students: ReturnType<typeof serializeUserDoc>[] = [];
-
-    for (const doc of usersSnap.docs) {
+    for (const doc of studentUsersSnap.docs) {
       const data = doc.data();
-      if (data.role === 'student') {
-        totalStudents += 1;
-        if (data.status === 'active') activeStudents += 1;
-        students.push(serializeUserDoc(doc.id, data));
-      } else if (data.role === 'lecturer') {
-        totalLecturers += 1;
-        if (data.status === 'active') activeLecturers += 1;
-      }
+      if (data.status === 'active') activeStudents += 1;
+      students.push(serializeUserDoc(doc.id, { role: 'student', ...data }));
+    }
+
+    let activeLecturers = 0;
+    for (const doc of lecturerUsersSnap.docs) {
+      if (doc.data().status === 'active') activeLecturers += 1;
     }
 
     students.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
@@ -111,12 +134,12 @@ export const getAdminDashboardOverview = onCall(async (request) => {
     const firstSem = sortedSemesters[0] ?? null;
 
     return {
-      totalStudents,
+      totalStudents: studentUsersSnap.size,
       activeStudents,
-      totalLecturers,
+      totalLecturers: lecturerUsersSnap.size,
       activeLecturers,
       activeCourses,
-      totalOfferings: offeringsSnap.size,
+      totalOfferings: offeringsCountSnap.data().count,
       openSupportTickets,
       currentSemester: firstSem
         ? {

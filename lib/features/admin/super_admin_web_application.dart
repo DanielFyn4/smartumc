@@ -284,7 +284,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               animation: _sidebarAnim,
               builder: (context, _) {
                 final t = _sidebarAnim.value;
-                final width = 260.0 - (260.0 - 72.0) * t;
+                final width = 260.0 - (260.0 - 74.0) * t;
                 final labelOpacity = (1.0 - t * 2.2).clamp(0.0, 1.0);
                 return _buildSidebar(
                   width: width,
@@ -504,7 +504,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               onTap: () => _selectSection(i),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
+                  horizontal: 14,
                   vertical: 10,
                 ),
                 child: Row(
