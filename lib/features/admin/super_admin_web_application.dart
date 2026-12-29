@@ -35,7 +35,7 @@ class SuperAdminWebApplication extends StatefulWidget {
 }
 
 class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _baseNavItems = <(String, IconData)>[
     ('Dashboard Overview', LucideIcons.layoutGrid),
     ('Student Management', LucideIcons.users),
@@ -86,6 +86,15 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     duration: const Duration(milliseconds: 140),
     value: 1.0,
   );
+  late final AnimationController _sidebarCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  );
+  late final Animation<double> _sidebarAnim = CurvedAnimation(
+    parent: _sidebarCtrl,
+    curve: Curves.easeInOutCubic,
+    reverseCurve: Curves.easeInOutCubic,
+  );
   late final Animation<double> _fadeAnim = Tween<double>(
     begin: 0.68,
     end: 1.0,
@@ -132,8 +141,18 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
   @override
   void dispose() {
     _transitionCtrl.dispose();
+    _sidebarCtrl.dispose();
     _studentSearchCtrl.dispose();
     super.dispose();
+  }
+
+  void _toggleSidebar() {
+    setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+    if (_sidebarCollapsed) {
+      _sidebarCtrl.forward();
+    } else {
+      _sidebarCtrl.reverse();
+    }
   }
 
   Future<void> _loadAll() async {
@@ -261,26 +280,18 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
         backgroundColor: const Color(0xFFF5F7FA),
         body: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeInOutCubic,
-              width: _sidebarCollapsed ? 0 : 260,
-              clipBehavior: Clip.hardEdge,
-              decoration: const BoxDecoration(),
-              child: OverflowBox(
-                alignment: Alignment.centerLeft,
-                minWidth: 260,
-                maxWidth: 260,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  opacity: _sidebarCollapsed ? 0.0 : 1.0,
-                  child: IgnorePointer(
-                    ignoring: _sidebarCollapsed,
-                    child: _buildSidebar(),
-                  ),
-                ),
-              ),
+            AnimatedBuilder(
+              animation: _sidebarAnim,
+              builder: (context, _) {
+                final t = _sidebarAnim.value;
+                final width = 260.0 - (260.0 - 72.0) * t;
+                final labelOpacity = (1.0 - t * 2.2).clamp(0.0, 1.0);
+                return _buildSidebar(
+                  width: width,
+                  labelOpacity: labelOpacity,
+                  collapseT: t,
+                );
+              },
             ),
             Expanded(
               child: Column(
@@ -357,9 +368,14 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     );
   }
 
-  Widget _buildSidebar() {
+  Widget _buildSidebar({
+    required double width,
+    required double labelOpacity,
+    required double collapseT,
+  }) {
     return Container(
-      width: 260,
+      width: width,
+      clipBehavior: Clip.hardEdge,
       decoration: const BoxDecoration(
         color: AppColors.white,
         border: Border(right: BorderSide(color: Color(0xFFE2E8F0))),
@@ -367,32 +383,41 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+            padding: const EdgeInsets.fromLTRB(18, 20, 14, 18),
             child: Row(
-              children: const [
-                SmartUmcAppIcon(size: 36, borderRadius: 9),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'SmartUMC',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
+              children: [
+                const SmartUmcAppIcon(size: 36, borderRadius: 9),
+                if (labelOpacity > 0.01) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Opacity(
+                      opacity: labelOpacity,
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SmartUMC',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Administration Portal',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(color: AppColors.slate, fontSize: 11),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Administration Portal',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppColors.slate, fontSize: 11),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -401,14 +426,15 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               children: [
-                _sidebarGroupLabel('OVERVIEW'),
-                _buildSidebarItem(0),
-                const SizedBox(height: 12),
-                _sidebarGroupLabel('PEOPLE & ACADEMICS'),
-                for (var i = 1; i <= 6; i++) _buildSidebarItem(i),
-                const SizedBox(height: 12),
-                _sidebarGroupLabel('CAMPUS & GOVERNANCE'),
-                for (var i = 7; i < _navItems.length; i++) _buildSidebarItem(i),
+                _sidebarGroupLabel('OVERVIEW', labelOpacity, collapseT),
+                _buildSidebarItem(0, labelOpacity),
+                SizedBox(height: 12 - 4 * collapseT),
+                _sidebarGroupLabel('PEOPLE & ACADEMICS', labelOpacity, collapseT),
+                for (var i = 1; i <= 6; i++) _buildSidebarItem(i, labelOpacity),
+                SizedBox(height: 12 - 4 * collapseT),
+                _sidebarGroupLabel('CAMPUS & GOVERNANCE', labelOpacity, collapseT),
+                for (var i = 7; i < _navItems.length; i++)
+                  _buildSidebarItem(i, labelOpacity),
               ],
             ),
           ),
@@ -417,71 +443,104 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     );
   }
 
-  Widget _sidebarGroupLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.slate,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+  Widget _sidebarGroupLabel(
+    String label,
+    double labelOpacity,
+    double collapseT,
+  ) {
+    if (collapseT > 0.7) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Opacity(
+          opacity: ((collapseT - 0.7) / 0.3).clamp(0.0, 1.0),
+          child: const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        ),
+      );
+    }
+    return SizedBox(
+      height: (24.0 * (1.0 - collapseT)).clamp(12.0, 24.0),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+        child: Opacity(
+          opacity: labelOpacity,
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            style: const TextStyle(
+              color: AppColors.slate,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSidebarItem(int i) {
+  Widget _buildSidebarItem(int i, double labelOpacity) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: _selectedSection == i
-              ? kAdminPrimaryBlue
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            key: ValueKey('admin-nav-$i'),
+      child: Tooltip(
+        message: _sidebarCollapsed ? _navItems[i].$1 : '',
+        waitDuration: const Duration(milliseconds: 200),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: _selectedSection == i
+                ? kAdminPrimaryBlue
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
-            onTap: () => _selectSection(i),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _navItems[i].$2,
-                    size: 18,
-                    color: _selectedSection == i
-                        ? AppColors.white
-                        : AppColors.slate,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _navItems[i].$1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _selectedSection == i
-                            ? AppColors.white
-                            : AppColors.ink,
-                        fontSize: 13,
-                        fontWeight: _selectedSection == i
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              key: ValueKey('admin-nav-$i'),
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _selectSection(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _navItems[i].$2,
+                      size: 18,
+                      color: _selectedSection == i
+                          ? AppColors.white
+                          : AppColors.slate,
                     ),
-                  ),
-                ],
+                    if (labelOpacity > 0.01) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Opacity(
+                          opacity: labelOpacity,
+                          child: Text(
+                            _navItems[i].$1,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              color: _selectedSection == i
+                                  ? AppColors.white
+                                  : AppColors.ink,
+                              fontSize: 13,
+                              fontWeight: _selectedSection == i
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -511,9 +570,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
                   child: InkWell(
                     key: const ValueKey('admin-sidebar-toggle'),
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(
-                      () => _sidebarCollapsed = !_sidebarCollapsed,
-                    ),
+                    onTap: _toggleSidebar,
                     child: Container(
                       width: 36,
                       height: 36,

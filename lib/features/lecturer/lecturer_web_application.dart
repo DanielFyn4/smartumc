@@ -47,7 +47,7 @@ class LecturerWebApplication extends StatefulWidget {
 }
 
 class _LecturerWebApplicationState extends State<LecturerWebApplication>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _navItems = <(String, IconData)>[
     ('Dashboard Overview', LucideIcons.layoutGrid),
     ('Attendance', LucideIcons.qrCode),
@@ -124,6 +124,25 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   bool _defaultRequireLocation = true;
   bool _sidebarCollapsed = false;
 
+  late final AnimationController _sidebarCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  );
+  late final Animation<double> _sidebarAnim = CurvedAnimation(
+    parent: _sidebarCtrl,
+    curve: Curves.easeInOutCubic,
+    reverseCurve: Curves.easeInOutCubic,
+  );
+
+  void _toggleSidebar() {
+    setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+    if (_sidebarCollapsed) {
+      _sidebarCtrl.forward();
+    } else {
+      _sidebarCtrl.reverse();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -139,6 +158,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     _liveRosterTimer?.cancel();
     _ownedPortalRepo?.dispose();
     _transitionCtrl.dispose();
+    _sidebarCtrl.dispose();
     super.dispose();
   }
 
@@ -830,26 +850,18 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
             return Row(
               children: [
                 if (showSidebar)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeInOutCubic,
-                    width: _sidebarCollapsed ? 0 : 260,
-                    clipBehavior: Clip.hardEdge,
-                    decoration: const BoxDecoration(),
-                    child: OverflowBox(
-                      alignment: Alignment.centerLeft,
-                      minWidth: 260,
-                      maxWidth: 260,
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOut,
-                        opacity: _sidebarCollapsed ? 0.0 : 1.0,
-                        child: IgnorePointer(
-                          ignoring: _sidebarCollapsed,
-                          child: _buildSidebar(),
-                        ),
-                      ),
-                    ),
+                  AnimatedBuilder(
+                    animation: _sidebarAnim,
+                    builder: (context, _) {
+                      final t = _sidebarAnim.value;
+                      final width = 260.0 - (260.0 - 72.0) * t;
+                      final labelOpacity = (1.0 - t * 2.2).clamp(0.0, 1.0);
+                      return _buildSidebar(
+                        width: width,
+                        labelOpacity: labelOpacity,
+                        collapseT: t,
+                      );
+                    },
                   ),
                 Expanded(
                   child: Column(
@@ -964,9 +976,14 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     );
   }
 
-  Widget _buildSidebar() {
+  Widget _buildSidebar({
+    required double width,
+    required double labelOpacity,
+    required double collapseT,
+  }) {
     return Container(
-      width: 260,
+      width: width,
+      clipBehavior: Clip.hardEdge,
       decoration: const BoxDecoration(
         color: AppColors.white,
         border: Border(right: BorderSide(color: kLecturerBorder)),
@@ -974,32 +991,41 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+            padding: const EdgeInsets.fromLTRB(18, 20, 14, 18),
             child: Row(
-              children: const [
-                SmartUmcAppIcon(size: 36, borderRadius: 9),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'SmartUMC',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
+              children: [
+                const SmartUmcAppIcon(size: 36, borderRadius: 9),
+                if (labelOpacity > 0.01) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Opacity(
+                      opacity: labelOpacity,
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SmartUMC',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Lecturer Portal',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(color: AppColors.slate, fontSize: 11),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Lecturer Portal',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppColors.slate, fontSize: 11),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -1008,68 +1034,89 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: Text(
-                    'WORKSPACE',
-                    style: TextStyle(
-                      color: AppColors.slate,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
+                if (collapseT <= 0.7)
+                  SizedBox(
+                    height: (24.0 * (1.0 - collapseT)).clamp(12.0, 24.0),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                      child: Opacity(
+                        opacity: labelOpacity,
+                        child: const Text(
+                          'WORKSPACE',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
                 for (final i in _sidebarOrder)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      decoration: BoxDecoration(
-                        color: _selectedSection == i
-                            ? kLecturerPrimaryBlue
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        child: InkWell(
-                          key: ValueKey('lecturer-nav-$i'),
+                    child: Tooltip(
+                      message: _sidebarCollapsed ? _navItems[i].$1 : '',
+                      waitDuration: const Duration(milliseconds: 200),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
+                        decoration: BoxDecoration(
+                          color: _selectedSection == i
+                              ? kLecturerPrimaryBlue
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
-                          onTap: () => _selectSection(i),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  _navItems[i].$2,
-                                  size: 18,
-                                  color: _selectedSection == i
-                                      ? AppColors.white
-                                      : AppColors.slate,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _navItems[i].$1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: _selectedSection == i
-                                          ? AppColors.white
-                                          : AppColors.ink,
-                                      fontSize: 13,
-                                      fontWeight: _selectedSection == i
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                    ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            key: ValueKey('lecturer-nav-$i'),
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => _selectSection(i),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    _navItems[i].$2,
+                                    size: 18,
+                                    color: _selectedSection == i
+                                        ? AppColors.white
+                                        : AppColors.slate,
                                   ),
-                                ),
-                              ],
+                                  if (labelOpacity > 0.01) ...[
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Opacity(
+                                        opacity: labelOpacity,
+                                        child: Text(
+                                          _navItems[i].$1,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.clip,
+                                          style: TextStyle(
+                                            color: _selectedSection == i
+                                                ? AppColors.white
+                                                : AppColors.ink,
+                                            fontSize: 13,
+                                            fontWeight: _selectedSection == i
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -1080,37 +1127,46 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
             ),
           ),
           const Divider(height: 1, color: kLecturerBorder),
-          const Padding(
-            padding: EdgeInsets.all(16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 27, vertical: 16),
             child: Row(
               children: [
-                Icon(
+                const Icon(
                   LucideIcons.shieldCheck,
                   size: 18,
                   color: kLecturerPrimaryBlue,
                 ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Lecturer workspace',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                if (labelOpacity > 0.01) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Opacity(
+                      opacity: labelOpacity,
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Lecturer workspace',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'Faculty & class access',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(color: AppColors.slate, fontSize: 11),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Faculty & class access',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppColors.slate, fontSize: 11),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -1155,9 +1211,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
                 child: InkWell(
                   key: const ValueKey('lecturer-sidebar-toggle'),
                   borderRadius: BorderRadius.circular(10),
-                  onTap: () => setState(
-                    () => _sidebarCollapsed = !_sidebarCollapsed,
-                  ),
+                  onTap: _toggleSidebar,
                   child: Container(
                     width: 36,
                     height: 36,
