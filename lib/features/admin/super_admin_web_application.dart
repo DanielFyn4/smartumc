@@ -6,6 +6,7 @@ import '../../core/authentication/auth_user.dart';
 import '../../core/design_system/app_colors.dart';
 import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
+import '../../core/firebase/smartumc_health_ping.dart';
 import 'admin_audit_logs_view.dart';
 import 'admin_form_modal.dart';
 import 'admin_models.dart';
@@ -131,15 +132,18 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
   bool _loading = true;
   bool _refreshing = false;
   String? _error;
+  final SmartUmcKeepAlive _keepAlive = SmartUmcKeepAlive();
 
   @override
   void initState() {
     super.initState();
+    _keepAlive.start();
     _loadAll();
   }
 
   @override
   void dispose() {
+    _keepAlive.dispose();
     _transitionCtrl.dispose();
     _sidebarCtrl.dispose();
     _studentSearchCtrl.dispose();
@@ -155,7 +159,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
     }
   }
 
-  Future<void> _loadAll() async {
+  Future<void> _loadAll({int attempt = 0}) async {
     final hasOverview = _overview != null;
     setState(() {
       _loading = !hasOverview;
@@ -230,6 +234,14 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
       });
     } catch (e) {
       if (!mounted) return;
+      if (attempt < 2 && isTransientBackendError(e)) {
+        await pingSmartUmcHealth();
+        await Future<void>.delayed(Duration(seconds: (attempt + 1) * 2));
+        if (mounted) {
+          return _loadAll(attempt: attempt + 1);
+        }
+        return;
+      }
       setState(() {
         _error = 'Unable to load administration data: $e';
         _loading = false;

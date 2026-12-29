@@ -24,7 +24,13 @@ HttpsCallable smartUmcCallable(
     final normalized = rawBase.endsWith('/')
         ? rawBase.substring(0, rawBase.length - 1)
         : rawBase;
-    return functions.httpsCallableFromUrl('$normalized/$name');
+    return functions.httpsCallableFromUrl(
+      '$normalized/$name',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+    );
   }
-  return functions.httpsCallable(name);
+  return functions.httpsCallable(
+    name,
+    options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+  );
 }

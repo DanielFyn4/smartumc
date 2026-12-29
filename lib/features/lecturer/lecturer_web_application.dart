@@ -10,6 +10,7 @@ import '../../core/authentication/auth_user.dart';
 import '../../core/design_system/app_colors.dart';
 import '../../core/design_system/app_theme.dart';
 import '../../core/design_system/widgets/smart_umc_app_icon.dart';
+import '../../core/firebase/smartumc_health_ping.dart';
 import '../admin/admin_form_modal.dart';
 import '../student/portal/student_portal_repository.dart';
 import 'lecturer_attendance_models.dart';
@@ -143,9 +144,12 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     }
   }
 
+  final SmartUmcKeepAlive _keepAlive = SmartUmcKeepAlive();
+
   @override
   void initState() {
     super.initState();
+    _keepAlive.start();
     _loadOfferingsAndSessions();
     _liveRosterTimer = Timer.periodic(
       const Duration(seconds: 8),
@@ -155,6 +159,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
 
   @override
   void dispose() {
+    _keepAlive.dispose();
     _liveRosterTimer?.cancel();
     _ownedPortalRepo?.dispose();
     _transitionCtrl.dispose();
@@ -200,7 +205,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     }
   }
 
-  Future<void> _loadOfferingsAndSessions() async {
+  Future<void> _loadOfferingsAndSessions({int attempt = 0}) async {
     final hasData = _offerings.isNotEmpty;
     setState(() {
       _loading = !hasData;
@@ -325,6 +330,14 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
       }
     } catch (e) {
       if (!mounted) return;
+      if (attempt < 2 && isTransientBackendError(e)) {
+        await pingSmartUmcHealth();
+        await Future<void>.delayed(Duration(seconds: (attempt + 1) * 2));
+        if (mounted) {
+          return _loadOfferingsAndSessions(attempt: attempt + 1);
+        }
+        return;
+      }
       setState(() {
         _error = 'Unable to load assigned course offerings: $e';
         _loading = false;
