@@ -826,57 +826,19 @@ class _LecturerGradingViewState extends State<LecturerGradingView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 10,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Academic Grading',
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'PlusJakartaSans',
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Read-only combined summary of Carry Marks (60%) + Exam Marks (40%). Super Admin publishes completed grades to the Student App.',
-                  style: TextStyle(color: AppColors.slate, fontSize: 14),
-                ),
-              ],
-            ),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                if (widget.onOpenCarryMarks != null)
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                    ),
-                    onPressed: widget.onOpenCarryMarks,
-                    icon: const Icon(LucideIcons.clipboardList, size: 15),
-                    label: const Text('Carry Marks (60%)'),
-                  ),
-                if (widget.onOpenExamMarks != null)
-                  FilledButton.icon(
-                    onPressed: widget.onOpenExamMarks,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: kLecturerPrimaryBlue,
-                      minimumSize: const Size(0, 40),
-                    ),
-                    icon: const Icon(LucideIcons.fileCheck2, size: 15),
-                    label: const Text('Exam Marks (40%)'),
-                  ),
-              ],
-            ),
-          ],
+        const Text(
+          'Academic Grading',
+          style: TextStyle(
+            color: AppColors.ink,
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'PlusJakartaSans',
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Read-only combined summary of Carry Marks (60%) + Exam Marks (40%). Super Admin publishes completed grades to the Student App.',
+          style: TextStyle(color: AppColors.slate, fontSize: 14),
         ),
         const SizedBox(height: 20),
         lecturerCard(

@@ -63,8 +63,13 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     ('Exam Marks', LucideIcons.fileCheck2),
   ];
 
-  // Logical sidebar visual order while keeping existing nav indices stable.
-  static const _sidebarOrder = <int>[0, 1, 2, 9, 10, 8, 3, 4, 5, 6, 7];
+  // Logical sidebar categories while keeping existing nav indices stable.
+  static const _sidebarSections = <(String, List<int>)>[
+    ('OVERVIEW', [0]),
+    ('ATTENDANCE & CLASSES', [1, 2, 3, 4, 5]),
+    ('ASSESSMENT & GRADING', [9, 10, 8]),
+    ('ACCOUNT', [6, 7]),
+  ];
 
   late final LecturerAttendanceRepository _attendanceRepo =
       widget.attendanceRepository ?? FirebaseLecturerAttendanceRepository();
@@ -1159,30 +1164,42 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               children: [
-                if (collapseT <= 0.7)
-                  SizedBox(
-                    height: (24.0 * (1.0 - collapseT)).clamp(12.0, 24.0),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-                      child: Opacity(
-                        opacity: labelOpacity,
-                        child: const Text(
-                          'WORKSPACE',
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            color: AppColors.slate,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
+                for (var g = 0; g < _sidebarSections.length; g++) ...[
+                  if (g > 0)
+                    if (collapseT <= 0.7)
+                      const SizedBox(height: 10)
+                    else
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        child: Divider(height: 1, color: kLecturerBorder),
+                      ),
+                  if (collapseT <= 0.7)
+                    SizedBox(
+                      height: (24.0 * (1.0 - collapseT)).clamp(12.0, 24.0),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                        child: Opacity(
+                          opacity: labelOpacity,
+                          child: Text(
+                            _sidebarSections[g].$1,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: const TextStyle(
+                              color: AppColors.slate,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                for (final i in _sidebarOrder)
-                  Padding(
+                  for (final i in _sidebarSections[g].$2)
+                    Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Tooltip(
                       message: _sidebarCollapsed ? _navItems[i].$1 : '',
@@ -1248,6 +1265,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           ),
