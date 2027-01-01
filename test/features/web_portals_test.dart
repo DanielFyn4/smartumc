@@ -304,6 +304,63 @@ class _StubAdminRepo implements AdminRepository {
   @override
   Future<Map<String, dynamic>> upsertDailyQuote(Map<String, dynamic> payload) async =>
       {'quoteId': 'quote-new', ...payload};
+
+  final List<Map<String, dynamic>> gradeLockActions = [];
+  final List<Map<String, dynamic>> publishActions = [];
+  final List<Map<String, dynamic>> unlockRequests = [
+    {
+      'id': 'gur-1',
+      'courseOfferingId': 'off-1',
+      'courseCode': 'ITC1013',
+      'groupId': 'G1',
+      'lecturerName': 'Dr. Amir Hassan',
+      'markType': 'carry',
+      'reason': 'Medical appeal remarking approved by dean.',
+      'status': 'pending',
+    },
+  ];
+
+  @override
+  Future<void> setGradeLockConfig({
+    required String scope,
+    required String targetId,
+    required String markType,
+    required bool? locked,
+  }) async {
+    gradeLockActions.add({
+      'scope': scope,
+      'targetId': targetId,
+      'markType': markType,
+      'locked': locked,
+    });
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listGradeUnlockRequests() async =>
+      List<Map<String, dynamic>>.from(unlockRequests);
+
+  @override
+  Future<void> resolveGradeUnlockRequest({
+    required String requestId,
+    required String decision,
+    String? reviewNote,
+  }) async {
+    for (final req in unlockRequests) {
+      if (req['id'] == requestId) {
+        req['status'] = decision;
+      }
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> publishAcademicResults({
+    required String scope,
+    required String targetId,
+    required String action,
+  }) async {
+    publishActions.add({'scope': scope, 'targetId': targetId, 'action': action});
+    return {'updatedCount': 1, 'skippedIncompleteCount': 0};
+  }
 }
 
 class _StubLecturerAcademicRepo implements AcademicRepository {
@@ -443,6 +500,17 @@ class _StubLecturerAttendanceRepo implements LecturerAttendanceRepository {
   }
 
   final List<LecturerCourseGrade> grades = [];
+  LecturerGradeLockStatus lockStatus = const LecturerGradeLockStatus();
+  final List<LecturerGradeUnlockRequest> unlockRequests = [];
+
+  @override
+  Future<LecturerCourseGradingBundle> getCourseGradingBundle(
+    String courseOfferingId,
+  ) async => LecturerCourseGradingBundle(
+    results: List<LecturerCourseGrade>.from(grades),
+    lockStatus: lockStatus,
+    unlockRequests: List<LecturerGradeUnlockRequest>.from(unlockRequests),
+  );
 
   @override
   Future<List<LecturerCourseGrade>> listCourseResults(
@@ -462,12 +530,57 @@ class _StubLecturerAttendanceRepo implements LecturerAttendanceRepository {
       totalMark: computed.totalMark,
       grade: computed.grade,
       gradePoint: computed.gradePoint,
-      status: status,
+      status: 'draft',
       gradedByName: 'Dr. Amir Hassan',
     );
     grades.removeWhere((g) => g.studentUid == studentUid);
     grades.add(saved);
     return saved;
+  }
+
+  @override
+  Future<LecturerCourseGrade> upsertMarkEntry({
+    required String courseOfferingId,
+    required String studentUid,
+    required String markType,
+    required double mark,
+  }) async {
+    final existing = grades.where((g) => g.studentUid == studentUid).firstOrNull;
+    final nextCarry = markType == 'carry' ? mark : existing?.carryMark;
+    final nextExam = markType == 'exam' ? mark : existing?.examMark;
+    final complete = nextCarry != null && nextExam != null;
+    final computed = complete ? calculateUsasGrade(nextCarry + nextExam) : null;
+    final saved = LecturerCourseGrade(
+      studentUid: studentUid,
+      carryMark: nextCarry,
+      examMark: nextExam,
+      isComplete: complete,
+      totalMark: computed?.totalMark,
+      grade: computed?.grade ?? '',
+      gradePoint: computed?.gradePoint ?? 0.0,
+      status: 'draft',
+      gradedByName: 'Dr. Amir Hassan',
+    );
+    grades.removeWhere((g) => g.studentUid == studentUid);
+    grades.add(saved);
+    return saved;
+  }
+
+  @override
+  Future<LecturerGradeUnlockRequest> requestGradeUnlock({
+    required String courseOfferingId,
+    required String markType,
+    required String reason,
+  }) async {
+    final req = LecturerGradeUnlockRequest(
+      id: 'gur-${unlockRequests.length + 1}',
+      courseOfferingId: courseOfferingId,
+      markType: markType,
+      reason: reason,
+      status: 'pending',
+    );
+    unlockRequests.add(req);
+    return req;
   }
 
   int qrFetchCount = 0;
@@ -801,25 +914,58 @@ void main() {
     expect(find.text('File a Support Ticket'), findsOneWidget);
     expect(find.text('My Submitted Tickets'), findsOneWidget);
 
-    // Academic Grading screen (Lecturer-owned USAS mark-based grading)
-    await tester.tap(find.byKey(const ValueKey('lecturer-nav-8')));
+    // Carry Marks (60%) screen -> enter 48/60 (Draft, Pending exam)
+    await tester.tap(find.byKey(const ValueKey('lecturer-nav-9')));
     await tester.pumpAndSettle();
-    expect(find.text('Academic Grading'), findsOneWidget);
-    expect(find.text('Not graded'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('grade-student-stu-1')));
+    expect(find.text('Carry Marks (60%)'), findsOneWidget);
+    final carryEditBtn = find.byKey(const ValueKey('lecturer-carry-edit-stu-1'));
+    await tester.ensureVisible(carryEditBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(carryEditBtn);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('lecturer-mark-input')),
-      '78',
+      find.byKey(const ValueKey('lecturer-carry-mark-input')),
+      '48',
     );
     await tester.pumpAndSettle();
-    expect(find.text('A- · 3.87 (Pass)'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Save Grade'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Carry Mark'));
     await tester.pumpAndSettle();
     expect(attendanceRepo.grades.length, 1);
+    expect(attendanceRepo.grades.first.carryMark, 48);
+    expect(attendanceRepo.grades.first.isComplete, isFalse);
+
+    // Exam Marks (40%) screen -> enter 30/40 -> auto-combines to 78% (A-, 3.87, Draft)
+    await tester.tap(find.byKey(const ValueKey('lecturer-nav-10')));
+    await tester.pumpAndSettle();
+    expect(find.text('Exam Marks (40%)'), findsOneWidget);
+    final examEditBtn = find.byKey(const ValueKey('lecturer-exam-edit-stu-1'));
+    await tester.ensureVisible(examEditBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(examEditBtn);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('lecturer-exam-mark-input')),
+      '30',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Exam Mark'));
+    await tester.pumpAndSettle();
+    expect(attendanceRepo.grades.length, 1);
+    expect(attendanceRepo.grades.first.carryMark, 48);
+    expect(attendanceRepo.grades.first.examMark, 30);
     expect(attendanceRepo.grades.first.totalMark, 78);
     expect(attendanceRepo.grades.first.grade, 'A-');
     expect(attendanceRepo.grades.first.gradePoint, 3.87);
+    expect(attendanceRepo.grades.first.status, 'draft');
+
+    // Combined Read-Only Academic Grading Summary screen
+    await tester.tap(find.byKey(const ValueKey('lecturer-nav-8')));
+    await tester.pumpAndSettle();
+    expect(find.text('Academic Grading'), findsOneWidget);
+    expect(find.text('78%'), findsOneWidget);
+    expect(find.text('A-'), findsOneWidget);
+    expect(find.text('3.87'), findsOneWidget);
+    expect(find.text('Draft'), findsOneWidget);
   });
 }
 

@@ -769,6 +769,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
       catalog: _catalog,
       students: _studentsResult.users,
       lecturers: _lecturers,
+      isSuperAdmin: widget.user.role.isSuperAdmin,
       onRefresh: _loadAll,
     );
   }

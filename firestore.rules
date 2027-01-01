@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (SmartUMC — 15 Flat Collections)
+// Assumed Data Model (SmartUMC — 16 Flat Collections)
 // ===============================================================
 //
 // Authority is derived exclusively from Firebase Auth custom claims:
@@ -109,6 +109,10 @@ rules_version = '2';
 //             nonce metadata
 //     Access: strictly denied (API-only; managed exclusively by trusted
 //             backend services).
+//
+// 16. gradeUnlockRequests/{requestId}
+//     Access: strictly denied (callable-only via requestGradeUnlock /
+//             listGradeUnlockRequests / resolveGradeUnlockRequest).
 // ===============================================================
 
 service cloud.firestore {
@@ -268,6 +272,12 @@ service cloud.firestore {
     // API-only server-side rate-limiting, lockout, and single-use CAPTCHA
     // nonce store. Strictly denied to all direct client access.
     match /securityRateLimits/{docId} {
+      allow read, write: if false;
+    }
+
+    // Grade unlock requests are submitted by lecturers and reviewed by super_admin
+    // exclusively through trusted backend callables.
+    match /gradeUnlockRequests/{requestId} {
       allow read, write: if false;
     }
 

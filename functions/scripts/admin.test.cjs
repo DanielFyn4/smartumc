@@ -474,3 +474,148 @@ test('calculates USAS continuous mark-to-grade pointers with 80-100 = 4.00 and f
   assert.throws(() => calculateUsasGradeFromMark(101), /between 0 and 100/);
   assert.throws(() => calculateUsasGradeFromMark('abc'), /totalMark/);
 });
+
+test('validates Carry (0-60) & Exam (0-40) mark entry, combination, lock resolution, unlock requests, and publish inputs', () => {
+  const {
+    combineCarryAndExamMarks,
+    resolveEffectiveMarkLock,
+    validateGradeLockConfigInput,
+    validateGradeUnlockRequestInput,
+    validateLecturerMarkEntryInput,
+    validatePublishGradesInput,
+    validateResolveGradeUnlockRequestInput,
+  } = require('../lib/admin/domain');
+
+  // Carry mark bounds (0..60, explicit 0 valid)
+  const carryOk = validateLecturerMarkEntryInput({
+    courseOfferingId: 'off-1',
+    studentUid: 'stu-1',
+    markType: 'carry',
+    mark: 0,
+  });
+  assert.equal(carryOk.mark, 0);
+  assert.equal(carryOk.markType, 'carry');
+  assert.equal(
+    validateLecturerMarkEntryInput({
+      courseOfferingId: 'off-1',
+      studentUid: 'stu-1',
+      markType: 'carry',
+      mark: 60,
+    }).mark,
+    60,
+  );
+  assert.throws(
+    () =>
+      validateLecturerMarkEntryInput({
+        courseOfferingId: 'off-1',
+        studentUid: 'stu-1',
+        markType: 'carry',
+        mark: 60.5,
+      }),
+    AdminDomainError,
+  );
+
+  // Exam mark bounds (0..40, explicit 0 valid)
+  assert.equal(
+    validateLecturerMarkEntryInput({
+      courseOfferingId: 'off-1',
+      studentUid: 'stu-1',
+      markType: 'exam',
+      mark: 40,
+    }).mark,
+    40,
+  );
+  assert.throws(
+    () =>
+      validateLecturerMarkEntryInput({
+        courseOfferingId: 'off-1',
+        studentUid: 'stu-1',
+        markType: 'exam',
+        mark: 41,
+      }),
+    AdminDomainError,
+  );
+
+  // Combining Carry + Exam marks
+  const incomplete = combineCarryAndExamMarks(48, null);
+  assert.equal(incomplete.isComplete, false);
+  assert.equal(incomplete.totalMark, null);
+  assert.equal(incomplete.grade, '');
+
+  const combined = combineCarryAndExamMarks(48, 32);
+  assert.equal(combined.isComplete, true);
+  assert.equal(combined.totalMark, 80);
+  assert.equal(combined.grade, 'A');
+  assert.equal(combined.gradePoint, 4.0);
+  assert.equal(combined.passed, true);
+
+  // Explicit 0 + 0 is complete (F / 0.00)
+  const zeroBoth = combineCarryAndExamMarks(0, 0);
+  assert.equal(zeroBoth.isComplete, true);
+  assert.equal(zeroBoth.totalMark, 0);
+  assert.equal(zeroBoth.grade, 'F');
+
+  // Lock resolution: offering override beats semester master switch
+  assert.equal(resolveEffectiveMarkLock({ semesterLocked: false, offeringOverride: null }), false);
+  assert.equal(resolveEffectiveMarkLock({ semesterLocked: true, offeringOverride: null }), true);
+  assert.equal(resolveEffectiveMarkLock({ semesterLocked: true, offeringOverride: false }), false);
+  assert.equal(resolveEffectiveMarkLock({ semesterLocked: false, offeringOverride: true }), true);
+
+  // Lock config, unlock request, resolve, and publish validation
+  const lockCfg = validateGradeLockConfigInput({
+    scope: 'semester',
+    targetId: 'DIT-2026-2027-S1',
+    markType: 'carry',
+    locked: true,
+  });
+  assert.equal(lockCfg.locked, true);
+  assert.throws(
+    () =>
+      validateGradeLockConfigInput({
+        scope: 'semester',
+        targetId: 'DIT-2026-2027-S1',
+        markType: 'carry',
+        locked: null,
+      }),
+    AdminDomainError,
+  );
+  assert.equal(
+    validateGradeLockConfigInput({
+      scope: 'offering',
+      targetId: 'off-1',
+      markType: 'exam',
+      locked: null,
+    }).locked,
+    null,
+  );
+
+  const reqInput = validateGradeUnlockRequestInput({
+    courseOfferingId: 'off-1',
+    markType: 'exam',
+    reason: 'Student submitted approved medical appeal re-sit.',
+  });
+  assert.equal(reqInput.markType, 'exam');
+  assert.throws(
+    () =>
+      validateGradeUnlockRequestInput({
+        courseOfferingId: 'off-1',
+        markType: 'exam',
+        reason: 'fix',
+      }),
+    AdminDomainError,
+  );
+
+  const resolveInput = validateResolveGradeUnlockRequestInput({
+    requestId: 'req-1',
+    decision: 'approved',
+    reviewNote: 'Approved for re-entry',
+  });
+  assert.equal(resolveInput.decision, 'approved');
+
+  const pubInput = validatePublishGradesInput({
+    scope: 'offering',
+    targetId: 'off-1',
+    action: 'publish',
+  });
+  assert.equal(pubInput.action, 'publish');
+});

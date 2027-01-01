@@ -39,6 +39,23 @@ abstract interface class AdminRepository {
   Future<void> updateSupportTicket(Map<String, dynamic> payload);
   Future<void> deleteSupportTickets(List<String> ticketIds);
   Future<Map<String, dynamic>> upsertDailyQuote(Map<String, dynamic> payload);
+  Future<void> setGradeLockConfig({
+    required String scope,
+    required String targetId,
+    required String markType,
+    required bool? locked,
+  });
+  Future<List<Map<String, dynamic>>> listGradeUnlockRequests();
+  Future<void> resolveGradeUnlockRequest({
+    required String requestId,
+    required String decision,
+    String? reviewNote,
+  });
+  Future<Map<String, dynamic>> publishAcademicResults({
+    required String scope,
+    required String targetId,
+    required String action,
+  });
 }
 
 class FirebaseAdminRepository implements AdminRepository {
@@ -291,6 +308,58 @@ class FirebaseAdminRepository implements AdminRepository {
   @override
   Future<Map<String, dynamic>> upsertDailyQuote(Map<String, dynamic> payload) =>
       _call('upsertDailyQuote', payload);
+
+  @override
+  Future<void> setGradeLockConfig({
+    required String scope,
+    required String targetId,
+    required String markType,
+    required bool? locked,
+  }) async {
+    await _call('setGradeLockConfig', {
+      'scope': scope,
+      'targetId': targetId,
+      'markType': markType,
+      'locked': locked,
+    });
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listGradeUnlockRequests() async {
+    final map = await _call('listGradeUnlockRequests', {});
+    final list = map['requests'];
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
+  }
+
+  @override
+  Future<void> resolveGradeUnlockRequest({
+    required String requestId,
+    required String decision,
+    String? reviewNote,
+  }) async {
+    await _call('resolveGradeUnlockRequest', {
+      'requestId': requestId,
+      'decision': decision,
+      if (reviewNote != null && reviewNote.trim().isNotEmpty)
+        'reviewNote': reviewNote.trim(),
+    });
+  }
+
+  @override
+  Future<Map<String, dynamic>> publishAcademicResults({
+    required String scope,
+    required String targetId,
+    required String action,
+  }) =>
+      _call('publishAcademicResults', {
+        'scope': scope,
+        'targetId': targetId,
+        'action': action,
+      });
 
   @override
   Future<void> recordAdminAuthEvent({

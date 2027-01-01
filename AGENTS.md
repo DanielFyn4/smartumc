@@ -6,12 +6,12 @@ SmartUMC (Smart USAS Mobile Campus) is a Flutter/Dart FYP system using Firebase 
 
 ## Confirmed architecture
 
-- One shared Flutter repository (`lib/`) and trusted Node.js/TypeScript backend (`functions/`), with Cloud Firestore (`smartumc-2cdc4`, 15 flat collections) as the primary database.
+- One shared Flutter repository (`lib/`) and trusted Node.js/TypeScript backend (`functions/`), with Cloud Firestore (`smartumc-2cdc4`, 16 flat collections) as the primary database.
 - **Student experience:** Untethered Android Release APK (`app-release.apk`) pointing to `https://smartumc-api.onrender.com`.
 - **Web Portal (`https://smartumcportal.web.app`):** Unified, role-agnostic Staff ID login (`Staff ID` + `Password` + 5-character server-signed visual CAPTCHA + 5-attempt 60-second cooldown rate limit) that automatically routes authenticated users to their role workspace via Firebase Auth custom claims:
-  - **Lecturer Web Portal:** Assigned courses & rosters, attendance session creation/management/early close, 60-second HMAC-SHA256 rotating dynamic QR (or static QR), live attendance tracking with clickable Google Maps GPS links & manual Present/Absent overrides, USAS continuous mark-to-pointer grading (`80–100 = 4.00 A`, `35–79` continuous pointer, `≤ 1.99 Fail`), and support ticket submission.
+  - **Lecturer Web Portal:** Assigned courses & rosters, attendance session creation/management/early close, 60-second HMAC-SHA256 rotating dynamic QR (or static QR), live attendance tracking with clickable Google Maps GPS links & manual Present/Absent overrides, split **Carry Marks (0–60%)** and **Exam Marks (0–40%)** entry (auto-combining into a read-only **Grading** summary using USAS continuous mark-to-pointer grading `80–100 = 4.00 A`, `35–79` continuous pointer, `≤ 1.99 Fail`, saved as Draft with unlock requests when locked), and support ticket submission.
   - **Admin Web Portal:** Student & lecturer account management, academic courses, class scheduling, course registration, read-only academic results observation, university & club bulletin management (with University/Club filter, custom logos, and strict PDF/JPEG-only attachments up to 3 MB via Firestore chunking), academic calendar, and support ticket management.
-  - **Super Admin Exclusive Governance:** Admin account management, Security & System Audit Logs, and Daily Motivation Quotes management (enforced in both UI navigation and trusted backend callables).
+  - **Super Admin Exclusive Governance:** Admin account management, Security & System Audit Logs, Daily Motivation Quotes management, and Academic Grading Governance (semester & per-course Carry/Exam mark lock toggles, lecturer unlock request approvals, and explicit push/unpublish of completed grades to the Student App), enforced in both UI navigation and trusted backend callables.
 - Student sign-in uses Matric Number and password (internal Firebase Auth alias `<matric>@student.smartumc.invalid`, visible campus email `@student.usas`). Staff sign-in uses Staff ID and password (internal Firebase Auth alias `<staffId>@staff.smartumc.invalid`, visible campus email `@staff.usas`). Clients cannot assign or elevate roles.
 - Attendance evidence supports lecturer review and fraud mitigation. Physical-class workflows collect GPS evidence (including mock-GPS detection); unavailable or unreliable GPS maps to the Yellow indicator rather than auto-rejecting. Online sessions may omit precise location.
 - Approved attendance display indicators: **Green** = location verified; **Yellow** = scanned without verified/shared location; **Red** = no scan recorded / marked absent. Detailed location verification evidence remains separate from these indicators.
@@ -50,8 +50,8 @@ Inspect relevant source and configuration before making changes. Never infer imp
 
 ## Database design principles
 
-- Cloud Firestore (`smartumc-2cdc4`) uses 15 flat collections: `users`, `semesters`, `courses`, `courseOfferings`, `enrollments`, `attendanceSessions`, `attendanceRecords`, `bulletins`, `bulletinAttachments` (with `chunks` subcollection for >650 KB up to 3 MB PDF/JPEG attachments), `calendarEvents`, `academicResults`, `supportTickets`, `auditLogs`, `dailyQuotes`, and `securityRateLimits`.
-- Attendance, audit logs, daily quotes, and security rate limits are strictly denied to direct client Firestore access (`API-only`). All mutations across all collections execute through trusted backend callables.
+- Cloud Firestore (`smartumc-2cdc4`) uses 16 flat collections: `users`, `semesters`, `courses`, `courseOfferings`, `enrollments`, `attendanceSessions`, `attendanceRecords`, `bulletins`, `bulletinAttachments` (with `chunks` subcollection for >650 KB up to 3 MB PDF/JPEG attachments), `calendarEvents`, `academicResults`, `supportTickets`, `auditLogs`, `dailyQuotes`, `securityRateLimits`, and `gradeUnlockRequests`.
+- Attendance, audit logs, daily quotes, security rate limits, and grade unlock requests are strictly denied to direct client Firestore access (`API-only`). All mutations across all collections execute through trusted backend callables.
 - Account creation and academic enrollment are separate trusted operations; students cannot modify trusted academic records.
 
 ## Testing expectations

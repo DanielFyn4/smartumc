@@ -595,3 +595,28 @@ test('SEC 9 (Authenticated-Only Audit Logging — F03): rejects unauthenticated 
     (err) => err instanceof HttpsError && err.code === 'unauthenticated',
   );
 });
+
+test('SEC 10 (Grading Governance RBAC): rejects unauthenticated callers on all new grading lock, unlock, mark-entry, and publish callables', async () => {
+  const {
+    listGradeUnlockRequests,
+    publishAcademicResults,
+    requestGradeUnlock,
+    resolveGradeUnlockRequest,
+    setGradeLockConfig,
+    upsertLecturerMarkEntry,
+  } = require('../lib/index');
+
+  for (const fn of [
+    upsertLecturerMarkEntry,
+    requestGradeUnlock,
+    setGradeLockConfig,
+    listGradeUnlockRequests,
+    resolveGradeUnlockRequest,
+    publishAcademicResults,
+  ]) {
+    await assert.rejects(
+      () => fn.run({ data: {}, auth: undefined, rawRequest: { headers: {} } }),
+      (err) => err instanceof HttpsError && err.code === 'unauthenticated',
+    );
+  }
+});

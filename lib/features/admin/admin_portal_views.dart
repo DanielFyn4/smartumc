@@ -19,6 +19,7 @@ class AdminPortalSectionView extends StatefulWidget {
     required this.students,
     required this.lecturers,
     required this.onRefresh,
+    this.isSuperAdmin = false,
     super.key,
   });
 
@@ -28,6 +29,7 @@ class AdminPortalSectionView extends StatefulWidget {
   final List<AdminUserRecord> students;
   final List<AdminUserRecord> lecturers;
   final Future<void> Function() onRefresh;
+  final bool isSuperAdmin;
 
   @override
   State<AdminPortalSectionView> createState() => _AdminPortalSectionViewState();
@@ -38,6 +40,12 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   String _resultsCourseFilter = 'all';
   String _enrollmentsCourseFilter = 'all';
   String _bulletinTypeFilter = 'all';
+  String? _selectedGovSemesterId;
+  String? _selectedGovOfferingId;
+  List<Map<String, dynamic>> _unlockRequests = const [];
+  bool _loadingUnlockRequests = false;
+  bool _unlockRequestsLoaded = false;
+  bool _gradingGovBusy = false;
 
   AdminRepository get repository => widget.repository;
   AdminPortalCatalog get catalog => widget.catalog;
@@ -54,6 +62,78 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
   void initState() {
     super.initState();
     _rebuildLookupMaps();
+    if (widget.isSuperAdmin && widget.sectionIndex == 8) {
+      _loadUnlockRequests();
+    }
+  }
+
+  Future<void> _loadUnlockRequests() async {
+    if (_loadingUnlockRequests) return;
+    setState(() => _loadingUnlockRequests = true);
+    try {
+      final list = await repository.listGradeUnlockRequests();
+      if (!mounted) return;
+      setState(() {
+        _unlockRequests = list;
+        _unlockRequestsLoaded = true;
+        _loadingUnlockRequests = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _unlockRequestsLoaded = true;
+        _loadingUnlockRequests = false;
+      });
+    }
+  }
+
+  Future<void> _runGradingGovAction(
+    Future<void> Function() action, {
+    required String successMessage,
+  }) async {
+    if (_gradingGovBusy) return;
+    setState(() => _gradingGovBusy = true);
+    try {
+      await action();
+      await onRefresh();
+      await _loadUnlockRequests();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(successMessage)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Action failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _gradingGovBusy = false);
+    }
+  }
+
+  Future<bool> _confirmGradingAction({
+    required String title,
+    required String message,
+    required String confirmLabel,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   void _rebuildLookupMaps() {
@@ -933,15 +1013,26 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
       return hay.contains(_query);
     }).toList();
 
+    if (widget.isSuperAdmin && !_unlockRequestsLoaded && !_loadingUnlockRequests) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadUnlockRequests();
+      });
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionHeader(
           title: 'Academic Results',
-          subtitle:
-              'Read-only overview of course grades submitted by assigned lecturers.',
+          subtitle: widget.isSuperAdmin
+              ? 'Control Carry (60%) & Exam (40%) mark locks, review lecturer unlock requests, and push completed grades to the Student App.'
+              : 'Read-only overview of course grades submitted by assigned lecturers.',
         ),
         const SizedBox(height: 20),
+        if (widget.isSuperAdmin) ...[
+          _buildSuperAdminGradingGovernance(),
+          const SizedBox(height: 18),
+        ],
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: adminSurfaceCard(
@@ -1001,7 +1092,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                     DataColumn(label: Text('Student')),
                     DataColumn(label: Text('Course')),
                     DataColumn(label: Text('Semester')),
-                    DataColumn(label: Text('Marks')),
+                    DataColumn(label: Text('Carry (/60)')),
+                    DataColumn(label: Text('Exam (/40)')),
+                    DataColumn(label: Text('Total')),
                     DataColumn(label: Text('Grade')),
                     DataColumn(label: Text('GPA')),
                     DataColumn(label: Text('Graded By')),
@@ -1014,9 +1107,22 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         ? '${r['courseCode']} · ${r['courseName']}'
                         : (r['courseName'] as String?) ??
                               _courseReadableLabel(r['courseId'] as String?);
+                    final rawCarry = (r['carryMark'] as num?)?.toDouble();
+                    final rawExam = (r['examMark'] as num?)?.toDouble();
                     final rawMark = (r['totalMark'] as num?)?.toDouble();
-                    final markLabel = rawMark == null
-                        ? '-'
+                    final isComplete = r['isComplete'] is bool
+                        ? r['isComplete'] as bool
+                        : (rawCarry != null && rawExam != null) ||
+                            (rawCarry == null &&
+                                rawExam == null &&
+                                rawMark != null);
+                    String fmtPart(double? v) => v == null
+                        ? '—'
+                        : (v % 1 == 0
+                              ? v.toInt().toString()
+                              : v.toStringAsFixed(1));
+                    final markLabel = !isComplete || rawMark == null
+                        ? 'Pending'
                         : rawMark % 1 == 0
                         ? '${rawMark.toInt()}%'
                         : '${rawMark.toStringAsFixed(1)}%';
@@ -1026,11 +1132,16 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                             true
                         ? r['gradedByName'] as String
                         : 'Assigned Lecturer';
+                    final statusLabel = !isComplete
+                        ? 'pending'
+                        : ((r['status'] as String?) ?? 'draft');
                     return DataRow(
                       cells: [
                         DataCell(_studentCell(r['studentUid'] as String?)),
                         DataCell(Text(courseLabel)),
                         DataCell(Text((r['semesterId'] as String?) ?? '-')),
+                        DataCell(Text(fmtPart(rawCarry))),
+                        DataCell(Text(fmtPart(rawExam))),
                         DataCell(
                           Text(
                             markLabel,
@@ -1043,7 +1154,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         ),
                         DataCell(
                           Text(
-                            (r['grade'] as String?) ?? '-',
+                            isComplete ? ((r['grade'] as String?) ?? '-') : '—',
                             style: const TextStyle(
                               color: AppColors.ink,
                               fontWeight: FontWeight.w600,
@@ -1053,7 +1164,9 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                         ),
                         DataCell(
                           Text(
-                            gp != null ? gp.toStringAsFixed(2) : '-',
+                            isComplete && gp != null
+                                ? gp.toStringAsFixed(2)
+                                : '—',
                             style: const TextStyle(
                               color: AppColors.ink,
                               fontWeight: FontWeight.w500,
@@ -1070,15 +1183,521 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
                             ),
                           ),
                         ),
-                        DataCell(
-                          adminStatusBadge((r['status'] as String?) ?? 'draft'),
-                        ),
+                        DataCell(adminStatusBadge(statusLabel)),
                       ],
                     );
                   }).toList(),
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSuperAdminGradingGovernance() {
+    final semesters = catalog.semesters;
+    final activeSem = semesters.isEmpty
+        ? null
+        : semesters.firstWhere(
+            (s) => s['id'] == _selectedGovSemesterId,
+            orElse: () => semesters.firstWhere(
+              (s) => s['status'] == 'active',
+              orElse: () => semesters.first,
+            ),
+          );
+    final semId = activeSem?['id'] as String?;
+    final semCarryLocked = activeSem?['carryMarkLocked'] == true;
+    final semExamLocked = activeSem?['examMarkLocked'] == true;
+
+    final offerings = catalog.offerings;
+    final activeOff = offerings.isEmpty
+        ? null
+        : offerings.firstWhere(
+            (o) => o['id'] == _selectedGovOfferingId,
+            orElse: () => offerings.first,
+          );
+    final offId = activeOff?['id'] as String?;
+    final offCarryOverride = activeOff?['carryMarkLockedOverride'] is bool
+        ? activeOff!['carryMarkLockedOverride'] as bool
+        : null;
+    final offExamOverride = activeOff?['examMarkLockedOverride'] is bool
+        ? activeOff!['examMarkLockedOverride'] as bool
+        : null;
+    final offSem = activeOff == null
+        ? null
+        : semesters.where((s) => s['id'] == activeOff['semesterId']).firstOrNull;
+    final effCarryLocked =
+        offCarryOverride ?? (offSem?['carryMarkLocked'] == true);
+    final effExamLocked =
+        offExamOverride ?? (offSem?['examMarkLocked'] == true);
+
+    final pendingRequests = _unlockRequests
+        .where((r) => r['status'] == 'pending')
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1. Global Semester Master Locks & Bulk Push
+        adminSurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    LucideIcons.shieldCheck,
+                    size: 18,
+                    color: Color(0xFF1A6EBF),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Semester Grading Locks & Student App Release',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  if (semId != null)
+                    SizedBox(
+                      width: 260,
+                      child: PortalDropdownField<String>(
+                        key: const ValueKey('superadmin-gov-semester-select'),
+                        value: semId,
+                        options: [
+                          for (final s in semesters)
+                            PortalDropdownOption(
+                              value: (s['id'] as String?) ?? '',
+                              label:
+                                  (s['displayName'] as String?) ??
+                                  (s['id'] as String?) ??
+                                  '',
+                            ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _selectedGovSemesterId = v),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (semId != null)
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _lockToggleChip(
+                      key: const ValueKey('superadmin-sem-carry-lock-toggle'),
+                      label: 'Carry Marks (60%)',
+                      locked: semCarryLocked,
+                      busy: _gradingGovBusy,
+                      onToggle: () => _runGradingGovAction(
+                        () => repository.setGradeLockConfig(
+                          scope: 'semester',
+                          targetId: semId,
+                          markType: 'carry',
+                          locked: !semCarryLocked,
+                        ),
+                        successMessage:
+                            '${!semCarryLocked ? 'Locked' : 'Unlocked'} Carry Marks (60%) for $semId.',
+                      ),
+                    ),
+                    _lockToggleChip(
+                      key: const ValueKey('superadmin-sem-exam-lock-toggle'),
+                      label: 'Exam Marks (40%)',
+                      locked: semExamLocked,
+                      busy: _gradingGovBusy,
+                      onToggle: () => _runGradingGovAction(
+                        () => repository.setGradeLockConfig(
+                          scope: 'semester',
+                          targetId: semId,
+                          markType: 'exam',
+                          locked: !semExamLocked,
+                        ),
+                        successMessage:
+                            '${!semExamLocked ? 'Locked' : 'Unlocked'} Exam Marks (40%) for $semId.',
+                      ),
+                    ),
+                    FilledButton.icon(
+                      key: const ValueKey('superadmin-publish-semester-btn'),
+                      onPressed: _gradingGovBusy
+                          ? null
+                          : () async {
+                              final confirmed = await _confirmGradingAction(
+                                title: 'Push Semester Grades to Student App?',
+                                message:
+                                    'All completed (Carry + Exam) Draft grades in $semId will become visible in the Student App. Incomplete Pending records will be skipped.',
+                                confirmLabel: 'Push Grades',
+                              );
+                              if (!confirmed) return;
+                              await _runGradingGovAction(
+                                () async {
+                                  await repository.publishAcademicResults(
+                                    scope: 'semester',
+                                    targetId: semId,
+                                    action: 'publish',
+                                  );
+                                },
+                                successMessage:
+                                    'Pushed completed semester grades for $semId to the Student App.',
+                              );
+                            },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF1A6EBF),
+                        minimumSize: const Size(0, 40),
+                      ),
+                      icon: const Icon(LucideIcons.send, size: 15),
+                      label: const Text('Push Semester to Student App'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('superadmin-unpublish-semester-btn'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                      ),
+                      onPressed: _gradingGovBusy
+                          ? null
+                          : () async {
+                              final confirmed = await _confirmGradingAction(
+                                title: 'Unpublish Semester Grades?',
+                                message:
+                                    'Published grades in $semId will revert to Draft and be hidden from the Student App until pushed again.',
+                                confirmLabel: 'Unpublish',
+                              );
+                              if (!confirmed) return;
+                              await _runGradingGovAction(
+                                () async {
+                                  await repository.publishAcademicResults(
+                                    scope: 'semester',
+                                    targetId: semId,
+                                    action: 'unpublish',
+                                  );
+                                },
+                                successMessage:
+                                    'Reverted published grades for $semId back to Draft.',
+                              );
+                            },
+                      icon: const Icon(LucideIcons.eyeOff, size: 15),
+                      label: const Text('Unpublish Semester'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        // 2. Per-Course Offering Overrides & Offering Publish
+        if (offId != null)
+          adminSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text(
+                      'Course Offering Override & Release',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 340,
+                      child: PortalDropdownField<String>(
+                        key: const ValueKey('superadmin-gov-offering-select'),
+                        value: offId,
+                        options: [
+                          for (final o in offerings)
+                            PortalDropdownOption(
+                              value: (o['id'] as String?) ?? '',
+                              label:
+                                  '${_courseReadableLabel(o['courseId'] as String?)} (${o['groupId'] ?? ''})',
+                            ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _selectedGovOfferingId = v),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _lockToggleChip(
+                      key: const ValueKey('superadmin-off-carry-lock-toggle'),
+                      label:
+                          'Carry (${offCarryOverride == null ? 'Inherited' : 'Override'})',
+                      locked: effCarryLocked,
+                      busy: _gradingGovBusy,
+                      onToggle: () => _runGradingGovAction(
+                        () => repository.setGradeLockConfig(
+                          scope: 'offering',
+                          targetId: offId,
+                          markType: 'carry',
+                          locked: !effCarryLocked,
+                        ),
+                        successMessage:
+                            '${!effCarryLocked ? 'Locked' : 'Unlocked'} Carry Marks for $offId.',
+                      ),
+                    ),
+                    _lockToggleChip(
+                      key: const ValueKey('superadmin-off-exam-lock-toggle'),
+                      label:
+                          'Exam (${offExamOverride == null ? 'Inherited' : 'Override'})',
+                      locked: effExamLocked,
+                      busy: _gradingGovBusy,
+                      onToggle: () => _runGradingGovAction(
+                        () => repository.setGradeLockConfig(
+                          scope: 'offering',
+                          targetId: offId,
+                          markType: 'exam',
+                          locked: !effExamLocked,
+                        ),
+                        successMessage:
+                            '${!effExamLocked ? 'Locked' : 'Unlocked'} Exam Marks for $offId.',
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('superadmin-publish-offering-btn'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                      ),
+                      onPressed: _gradingGovBusy
+                          ? null
+                          : () async {
+                              final confirmed = await _confirmGradingAction(
+                                title: 'Push Course Grades to Student App?',
+                                message:
+                                    'Completed Draft grades for this course offering will be published to the Student App.',
+                                confirmLabel: 'Push Course Grades',
+                              );
+                              if (!confirmed) return;
+                              await _runGradingGovAction(
+                                () async {
+                                  await repository.publishAcademicResults(
+                                    scope: 'offering',
+                                    targetId: offId,
+                                    action: 'publish',
+                                  );
+                                },
+                                successMessage:
+                                    'Pushed completed course grades to the Student App.',
+                              );
+                            },
+                      icon: const Icon(LucideIcons.send, size: 14),
+                      label: const Text('Push Course Grades'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('superadmin-unpublish-offering-btn'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                      ),
+                      onPressed: _gradingGovBusy
+                          ? null
+                          : () async {
+                              final confirmed = await _confirmGradingAction(
+                                title: 'Unpublish Course Grades?',
+                                message:
+                                    'Published grades for this course offering will revert to Draft.',
+                                confirmLabel: 'Unpublish',
+                              );
+                              if (!confirmed) return;
+                              await _runGradingGovAction(
+                                () async {
+                                  await repository.publishAcademicResults(
+                                    scope: 'offering',
+                                    targetId: offId,
+                                    action: 'unpublish',
+                                  );
+                                },
+                                successMessage:
+                                    'Unpublished course grades back to Draft.',
+                              );
+                            },
+                      icon: const Icon(LucideIcons.eyeOff, size: 14),
+                      label: const Text('Unpublish Course'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 14),
+        // 3. Lecturer Unlock Request Queue
+        adminSurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    LucideIcons.lockOpen,
+                    size: 17,
+                    color: Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Lecturer Unlock Requests (${pendingRequests.length} pending)',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh unlock requests',
+                    onPressed: _loadingUnlockRequests
+                        ? null
+                        : _loadUnlockRequests,
+                    icon: const Icon(LucideIcons.refreshCw, size: 16),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (_unlockRequests.isEmpty)
+                const Text(
+                  'No lecturer unlock requests yet.',
+                  style: TextStyle(color: AppColors.slate, fontSize: 13),
+                )
+              else
+                Column(
+                  children: _unlockRequests.take(10).map((req) {
+                    final reqId = (req['id'] as String?) ?? '';
+                    final status = (req['status'] as String?) ?? 'pending';
+                    final isPending = status == 'pending';
+                    final markLabel = req['markType'] == 'exam'
+                        ? 'Exam (40%)'
+                        : 'Carry (60%)';
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${req['lecturerName'] ?? 'Lecturer'} · ${req['courseCode'] ?? req['courseId'] ?? ''} (${req['groupId'] ?? ''}) · $markLabel',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                (req['reason'] as String?) ?? '',
+                                style: const TextStyle(
+                                  color: AppColors.slate,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              adminStatusBadge(status),
+                              if (isPending) ...[
+                                const SizedBox(width: 8),
+                                FilledButton(
+                                  key: ValueKey('approve-unlock-$reqId'),
+                                  onPressed: _gradingGovBusy
+                                      ? null
+                                      : () => _runGradingGovAction(
+                                          () => repository
+                                              .resolveGradeUnlockRequest(
+                                                requestId: reqId,
+                                                decision: 'approved',
+                                              ),
+                                          successMessage:
+                                              'Approved unlock request and unlocked $markLabel.',
+                                        ),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFF059669),
+                                    minimumSize: const Size(0, 36),
+                                  ),
+                                  child: const Text('Approve'),
+                                ),
+                                const SizedBox(width: 6),
+                                OutlinedButton(
+                                  key: ValueKey('reject-unlock-$reqId'),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 36),
+                                  ),
+                                  onPressed: _gradingGovBusy
+                                      ? null
+                                      : () => _runGradingGovAction(
+                                          () => repository
+                                              .resolveGradeUnlockRequest(
+                                                requestId: reqId,
+                                                decision: 'rejected',
+                                              ),
+                                          successMessage:
+                                              'Rejected unlock request.',
+                                        ),
+                                  child: const Text('Reject'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _lockToggleChip({
+    required Key key,
+    required String label,
+    required bool locked,
+    required bool busy,
+    required VoidCallback onToggle,
+  }) {
+    return OutlinedButton.icon(
+      key: key,
+      onPressed: busy ? null : onToggle,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        backgroundColor: locked
+            ? const Color(0xFFFEF2F2)
+            : const Color(0xFFF0FDF4),
+        foregroundColor: locked
+            ? const Color(0xFF991B1B)
+            : const Color(0xFF166534),
+        side: BorderSide(
+          color: locked ? const Color(0xFFFECACA) : const Color(0xFFBBF7D0),
+        ),
+      ),
+      icon: Icon(locked ? LucideIcons.lock : LucideIcons.lockOpen, size: 14),
+      label: Text('$label: ${locked ? 'Locked' : 'Unlocked'}'),
     );
   }
 

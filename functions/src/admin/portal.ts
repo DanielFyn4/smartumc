@@ -7,14 +7,21 @@ import { recordAuditLog } from './audit';
 import {
   AdminDomainError,
   academicResultDocumentId,
+  combineCarryAndExamMarks,
   detectScheduleConflicts,
+  resolveEffectiveMarkLock,
   validateBulletinInput,
   validateCalendarEventInput,
   validateCourseInput,
   validateCourseOfferingInput,
   validateDailyQuoteInput,
   validateDeletePortalRecordInput,
+  validateGradeLockConfigInput,
+  validateGradeUnlockRequestInput,
   validateLecturerAcademicResultInput,
+  validateLecturerMarkEntryInput,
+  validatePublishGradesInput,
+  validateResolveGradeUnlockRequestInput,
   validateSupportTicketInput,
   validateUpdateSupportTicketInput,
 } from './domain';
@@ -470,20 +477,65 @@ export const listLecturerCourseResults = onCall(async (request) => {
       );
     }
 
-    const snap = await firestore
-      .collection('academicResults')
-      .where('courseOfferingId', '==', courseOfferingId)
-      .get();
+    const [snap, semesterSnap, unlockSnap] = await Promise.all([
+      firestore
+        .collection('academicResults')
+        .where('courseOfferingId', '==', courseOfferingId)
+        .get(),
+      firestore.collection('semesters').doc(String(offering.semesterId ?? '')).get(),
+      firestore
+        .collection('gradeUnlockRequests')
+        .where('courseOfferingId', '==', courseOfferingId)
+        .get(),
+    ]);
+
+    const semesterData = semesterSnap.exists ? semesterSnap.data()! : {};
+    const semesterCarryLocked = semesterData.carryMarkLocked === true;
+    const semesterExamLocked = semesterData.examMarkLocked === true;
+    const offeringCarryOverride =
+      typeof offering.carryMarkLockedOverride === 'boolean'
+        ? offering.carryMarkLockedOverride
+        : null;
+    const offeringExamOverride =
+      typeof offering.examMarkLockedOverride === 'boolean'
+        ? offering.examMarkLockedOverride
+        : null;
+
+    const lockStatus = {
+      carryLocked: resolveEffectiveMarkLock({
+        semesterLocked: semesterCarryLocked,
+        offeringOverride: offeringCarryOverride,
+      }),
+      examLocked: resolveEffectiveMarkLock({
+        semesterLocked: semesterExamLocked,
+        offeringOverride: offeringExamOverride,
+      }),
+      semesterCarryLocked,
+      semesterExamLocked,
+      offeringCarryOverride,
+      offeringExamOverride,
+    };
 
     const results = snap.docs.map((doc) => {
       const d = doc.data();
+      const carryMark = typeof d.carryMark === 'number' ? d.carryMark : null;
+      const examMark = typeof d.examMark === 'number' ? d.examMark : null;
+      const totalMark = typeof d.totalMark === 'number' ? d.totalMark : null;
+      const isComplete =
+        typeof d.isComplete === 'boolean'
+          ? d.isComplete
+          : (carryMark !== null && examMark !== null) ||
+            (carryMark === null && examMark === null && totalMark !== null);
       return {
         id: doc.id,
         studentUid: d.studentUid ?? '',
         semesterId: d.semesterId ?? offering.semesterId,
         courseId: d.courseId ?? offering.courseId,
         courseOfferingId: d.courseOfferingId ?? courseOfferingId,
-        totalMark: typeof d.totalMark === 'number' ? d.totalMark : null,
+        carryMark,
+        examMark,
+        isComplete,
+        totalMark,
         grade: d.grade ?? '',
         gradePoint: typeof d.gradePoint === 'number' ? d.gradePoint : 0,
         status: d.status ?? 'draft',
@@ -491,7 +543,531 @@ export const listLecturerCourseResults = onCall(async (request) => {
       };
     });
 
-    return { courseOfferingId, results };
+    const unlockRequests = unlockSnap.docs
+      .map((doc) => {
+        const d = doc.data();
+        const createdAt =
+          d.createdAt && typeof d.createdAt.toDate === 'function'
+            ? d.createdAt.toDate().toISOString()
+            : null;
+        return {
+          id: doc.id,
+          courseOfferingId: d.courseOfferingId ?? courseOfferingId,
+          markType: d.markType ?? 'carry',
+          reason: d.reason ?? '',
+          status: d.status ?? 'pending',
+          reviewNote: d.reviewNote ?? null,
+          createdAt,
+        };
+      })
+      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+
+    return { courseOfferingId, results, lockStatus, unlockRequests };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const upsertLecturerMarkEntry = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, ['lecturer']);
+    const input = validateLecturerMarkEntryInput(request.data);
+
+    const offeringSnap = await firestore
+      .collection('courseOfferings')
+      .doc(input.courseOfferingId)
+      .get();
+    if (!offeringSnap.exists) {
+      throw new HttpsError('not-found', 'Course offering was not found.');
+    }
+    const offering = offeringSnap.data()!;
+    if (offering.lecturerUid !== caller.uid) {
+      throw new HttpsError(
+        'permission-denied',
+        'You can only enter marks for courses assigned to you.',
+      );
+    }
+
+    const semesterId = String(offering.semesterId ?? '');
+    const courseId = String(offering.courseId ?? '');
+    const enrollmentId = `${input.courseOfferingId}_${input.studentUid}`;
+
+    const [enrollmentSnap, studentDoc, semesterDoc, courseDoc] = await Promise.all([
+      firestore.collection('enrollments').doc(enrollmentId).get(),
+      firestore.collection('users').doc(input.studentUid).get(),
+      firestore.collection('semesters').doc(semesterId).get(),
+      firestore.collection('courses').doc(courseId).get(),
+    ]);
+
+    if (!enrollmentSnap.exists || enrollmentSnap.data()?.status !== 'enrolled') {
+      throw new HttpsError(
+        'failed-precondition',
+        'Student is not actively enrolled in this course offering.',
+      );
+    }
+    if (!studentDoc.exists || studentDoc.data()?.role !== 'student') {
+      throw new HttpsError('not-found', 'Student account was not found.');
+    }
+    if (!semesterDoc.exists) throw new HttpsError('not-found', 'Semester was not found.');
+    if (!courseDoc.exists) throw new HttpsError('not-found', 'Course was not found.');
+
+    const semester = semesterDoc.data()!;
+    const isLocked = resolveEffectiveMarkLock({
+      semesterLocked:
+        input.markType === 'carry'
+          ? semester.carryMarkLocked
+          : semester.examMarkLocked,
+      offeringOverride:
+        input.markType === 'carry'
+          ? offering.carryMarkLockedOverride
+          : offering.examMarkLockedOverride,
+    });
+    if (isLocked) {
+      const label = input.markType === 'carry' ? 'Carry Mark (60%)' : 'Exam Mark (40%)';
+      throw new HttpsError(
+        'failed-precondition',
+        `${label} entry is locked by Super Admin. Submit an unlock request to make changes.`,
+      );
+    }
+
+    const course = courseDoc.data()!;
+    const student = studentDoc.data()!;
+    const studentName =
+      typeof student.displayName === 'string' && student.displayName.trim()
+        ? student.displayName.trim()
+        : input.studentUid;
+    const lecturerName =
+      typeof caller.profile.displayName === 'string' && caller.profile.displayName.trim()
+        ? caller.profile.displayName.trim()
+        : caller.uid;
+
+    const resultId = academicResultDocumentId(semesterId, courseId, input.studentUid);
+    const ref = firestore.collection('academicResults').doc(resultId);
+    const existing = await ref.get();
+    const existingData = existing.exists ? existing.data()! : {};
+
+    const nextCarry =
+      input.markType === 'carry'
+        ? input.mark
+        : typeof existingData.carryMark === 'number'
+          ? existingData.carryMark
+          : null;
+    const nextExam =
+      input.markType === 'exam'
+        ? input.mark
+        : typeof existingData.examMark === 'number'
+          ? existingData.examMark
+          : null;
+
+    const combined = combineCarryAndExamMarks(nextCarry, nextExam);
+    const now = FieldValue.serverTimestamp();
+
+    await ref.set(
+      {
+        studentUid: input.studentUid,
+        semesterId,
+        academicSession: semester.academicSession ?? '2026/2027',
+        courseId,
+        courseOfferingId: input.courseOfferingId,
+        courseCode: course.courseCode ?? null,
+        courseName: course.courseName ?? courseId,
+        creditHours: course.creditHours ?? null,
+        carryMark: combined.carryMark,
+        examMark: combined.examMark,
+        isComplete: combined.isComplete,
+        totalMark: combined.totalMark,
+        grade: combined.grade,
+        gradePoint: combined.gradePoint,
+        // Always save as draft; Super Admin controls publishing to Student App.
+        status: 'draft',
+        gradedByUid: caller.uid,
+        gradedByName: lecturerName,
+        updatedByUid: caller.uid,
+        dataClassification: 'synthetic_demo',
+        ...(existing.exists ? {} : { createdAt: now }),
+        updatedAt: now,
+      },
+      { merge: true },
+    );
+
+    const markLabel = input.markType === 'carry' ? 'Carry Mark' : 'Exam Mark';
+    const maxLabel = input.markType === 'carry' ? '60' : '40';
+    await recordAuditLog(caller, {
+      action: 'upsert_lecturer_mark',
+      category: 'academics',
+      targetType: 'academicResult',
+      targetId: resultId,
+      summary: `Entered ${markLabel} (${input.mark}/${maxLabel}) for ${studentName} in ${course.courseCode ?? courseId}${combined.isComplete ? ` -> Total ${combined.totalMark}% (${combined.grade}, draft)` : ' (Pending other mark)'}`,
+    });
+
+    return {
+      resultId,
+      studentUid: input.studentUid,
+      carryMark: combined.carryMark,
+      examMark: combined.examMark,
+      isComplete: combined.isComplete,
+      totalMark: combined.totalMark,
+      grade: combined.grade,
+      gradePoint: combined.gradePoint,
+      status: 'draft',
+      gradedByName: lecturerName,
+    };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const requestGradeUnlock = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, ['lecturer']);
+    const input = validateGradeUnlockRequestInput(request.data);
+
+    const offeringSnap = await firestore
+      .collection('courseOfferings')
+      .doc(input.courseOfferingId)
+      .get();
+    if (!offeringSnap.exists) {
+      throw new HttpsError('not-found', 'Course offering was not found.');
+    }
+    const offering = offeringSnap.data()!;
+    if (offering.lecturerUid !== caller.uid) {
+      throw new HttpsError(
+        'permission-denied',
+        'You can only request unlocks for courses assigned to you.',
+      );
+    }
+
+    const semesterId = String(offering.semesterId ?? '');
+    const courseId = String(offering.courseId ?? '');
+    const [semesterDoc, courseDoc, pendingSnap] = await Promise.all([
+      firestore.collection('semesters').doc(semesterId).get(),
+      firestore.collection('courses').doc(courseId).get(),
+      firestore
+        .collection('gradeUnlockRequests')
+        .where('courseOfferingId', '==', input.courseOfferingId)
+        .where('markType', '==', input.markType)
+        .where('status', '==', 'pending')
+        .limit(1)
+        .get(),
+    ]);
+
+    const semester = semesterDoc.exists ? semesterDoc.data()! : {};
+    const isLocked = resolveEffectiveMarkLock({
+      semesterLocked:
+        input.markType === 'carry'
+          ? semester.carryMarkLocked
+          : semester.examMarkLocked,
+      offeringOverride:
+        input.markType === 'carry'
+          ? offering.carryMarkLockedOverride
+          : offering.examMarkLockedOverride,
+    });
+    if (!isLocked) {
+      throw new HttpsError(
+        'failed-precondition',
+        'This mark entry window is already unlocked.',
+      );
+    }
+    if (!pendingSnap.empty) {
+      throw new HttpsError(
+        'already-exists',
+        'A pending unlock request already exists for this course and mark type.',
+      );
+    }
+
+    const course = courseDoc.exists ? courseDoc.data()! : {};
+    const lecturerName =
+      typeof caller.profile.displayName === 'string' && caller.profile.displayName.trim()
+        ? caller.profile.displayName.trim()
+        : caller.uid;
+
+    const requestId = `gur_${randomBytes(6).toString('hex')}`;
+    const now = FieldValue.serverTimestamp();
+    await firestore.collection('gradeUnlockRequests').doc(requestId).set({
+      courseOfferingId: input.courseOfferingId,
+      semesterId,
+      courseId,
+      courseCode: course.courseCode ?? null,
+      courseName: course.courseName ?? courseId,
+      groupId: offering.groupId ?? '',
+      lecturerUid: caller.uid,
+      lecturerName,
+      markType: input.markType,
+      reason: input.reason,
+      status: 'pending',
+      reviewNote: null,
+      reviewedByUid: null,
+      reviewedByName: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await recordAuditLog(caller, {
+      action: 'request_grade_unlock',
+      category: 'academics',
+      targetType: 'gradeUnlockRequest',
+      targetId: requestId,
+      summary: `Requested ${input.markType === 'carry' ? 'Carry Mark' : 'Exam Mark'} unlock for ${course.courseCode ?? courseId} (${offering.groupId ?? ''})`,
+    });
+
+    return {
+      id: requestId,
+      courseOfferingId: input.courseOfferingId,
+      markType: input.markType,
+      reason: input.reason,
+      status: 'pending',
+    };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const setGradeLockConfig = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, SUPER_ADMIN_ROLES);
+    const input = validateGradeLockConfigInput(request.data);
+    const now = FieldValue.serverTimestamp();
+
+    if (input.scope === 'semester') {
+      const ref = firestore.collection('semesters').doc(input.targetId);
+      const snap = await ref.get();
+      if (!snap.exists) {
+        throw new HttpsError('not-found', 'Semester was not found.');
+      }
+      const field = input.markType === 'carry' ? 'carryMarkLocked' : 'examMarkLocked';
+      await ref.set({ [field]: input.locked, updatedAt: now }, { merge: true });
+      await recordAuditLog(caller, {
+        action: 'set_grade_lock',
+        category: 'academics',
+        targetType: 'semester',
+        targetId: input.targetId,
+        summary: `${input.locked ? 'Locked' : 'Unlocked'} ${input.markType === 'carry' ? 'Carry Mark' : 'Exam Mark'} entry for semester ${input.targetId}`,
+      });
+    } else {
+      const ref = firestore.collection('courseOfferings').doc(input.targetId);
+      const snap = await ref.get();
+      if (!snap.exists) {
+        throw new HttpsError('not-found', 'Course offering was not found.');
+      }
+      const field =
+        input.markType === 'carry' ? 'carryMarkLockedOverride' : 'examMarkLockedOverride';
+      await ref.set(
+        {
+          [field]: input.locked === null ? FieldValue.delete() : input.locked,
+          updatedAt: now,
+        },
+        { merge: true },
+      );
+      const stateLabel =
+        input.locked === null
+          ? 'Reset to inherit semester lock'
+          : input.locked
+            ? 'Locked'
+            : 'Unlocked';
+      await recordAuditLog(caller, {
+        action: 'set_grade_lock',
+        category: 'academics',
+        targetType: 'courseOffering',
+        targetId: input.targetId,
+        summary: `${stateLabel} ${input.markType === 'carry' ? 'Carry Mark' : 'Exam Mark'} entry for offering ${input.targetId}`,
+      });
+    }
+
+    return {
+      scope: input.scope,
+      targetId: input.targetId,
+      markType: input.markType,
+      locked: input.locked,
+    };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const listGradeUnlockRequests = onCall(async (request) => {
+  try {
+    await requireActiveIdentity(request, SUPER_ADMIN_ROLES);
+    const snap = await firestore
+      .collection('gradeUnlockRequests')
+      .orderBy('createdAt', 'desc')
+      .limit(100)
+      .get();
+
+    const requests = snap.docs.map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        courseOfferingId: d.courseOfferingId ?? '',
+        semesterId: d.semesterId ?? '',
+        courseId: d.courseId ?? '',
+        courseCode: d.courseCode ?? null,
+        courseName: d.courseName ?? d.courseId ?? '',
+        groupId: d.groupId ?? '',
+        lecturerUid: d.lecturerUid ?? '',
+        lecturerName: d.lecturerName ?? 'Lecturer',
+        markType: d.markType ?? 'carry',
+        reason: d.reason ?? '',
+        status: d.status ?? 'pending',
+        reviewNote: d.reviewNote ?? null,
+        reviewedByName: d.reviewedByName ?? null,
+        createdAt:
+          d.createdAt && typeof d.createdAt.toDate === 'function'
+            ? d.createdAt.toDate().toISOString()
+            : null,
+      };
+    });
+
+    return { requests };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const resolveGradeUnlockRequest = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, SUPER_ADMIN_ROLES);
+    const input = validateResolveGradeUnlockRequestInput(request.data);
+
+    const reqRef = firestore.collection('gradeUnlockRequests').doc(input.requestId);
+    const reqSnap = await reqRef.get();
+    if (!reqSnap.exists) {
+      throw new HttpsError('not-found', 'Unlock request was not found.');
+    }
+    const reqData = reqSnap.data()!;
+    if (reqData.status !== 'pending') {
+      throw new HttpsError(
+        'failed-precondition',
+        'This unlock request has already been resolved.',
+      );
+    }
+
+    const reviewerName =
+      typeof caller.profile.displayName === 'string' && caller.profile.displayName.trim()
+        ? caller.profile.displayName.trim()
+        : 'Super Admin';
+    const now = FieldValue.serverTimestamp();
+
+    await reqRef.set(
+      {
+        status: input.decision,
+        reviewNote: input.reviewNote,
+        reviewedByUid: caller.uid,
+        reviewedByName: reviewerName,
+        updatedAt: now,
+      },
+      { merge: true },
+    );
+
+    if (input.decision === 'approved') {
+      const offeringId = String(reqData.courseOfferingId ?? '');
+      const field =
+        reqData.markType === 'exam' ? 'examMarkLockedOverride' : 'carryMarkLockedOverride';
+      if (offeringId) {
+        await firestore.collection('courseOfferings').doc(offeringId).set(
+          { [field]: false, updatedAt: now },
+          { merge: true },
+        );
+      }
+    }
+
+    await recordAuditLog(caller, {
+      action: 'resolve_grade_unlock_request',
+      category: 'academics',
+      targetType: 'gradeUnlockRequest',
+      targetId: input.requestId,
+      summary: `${input.decision === 'approved' ? 'Approved' : 'Rejected'} ${reqData.markType === 'exam' ? 'Exam Mark' : 'Carry Mark'} unlock request from ${reqData.lecturerName ?? 'Lecturer'} for ${reqData.courseCode ?? reqData.courseId ?? ''}`,
+    });
+
+    return {
+      requestId: input.requestId,
+      decision: input.decision,
+      courseOfferingId: reqData.courseOfferingId ?? '',
+      markType: reqData.markType ?? 'carry',
+    };
+  } catch (error) {
+    return rethrow(error);
+  }
+});
+
+export const publishAcademicResults = onCall(async (request) => {
+  try {
+    const caller = await requireActiveIdentity(request, SUPER_ADMIN_ROLES);
+    const input = validatePublishGradesInput(request.data);
+
+    const field = input.scope === 'offering' ? 'courseOfferingId' : 'semesterId';
+    const snap = await firestore
+      .collection('academicResults')
+      .where(field, '==', input.targetId)
+      .get();
+
+    const targetStatus = input.action === 'publish' ? 'published' : 'draft';
+    const now = FieldValue.serverTimestamp();
+    let updatedCount = 0;
+    let skippedIncompleteCount = 0;
+
+    // Commit in chunks of 400 to stay safely below Firestore's 500-op batch limit.
+    let batch = firestore.batch();
+    let batchOps = 0;
+    for (const doc of snap.docs) {
+      const d = doc.data();
+      if (input.action === 'publish') {
+        const hasCarry = typeof d.carryMark === 'number';
+        const hasExam = typeof d.examMark === 'number';
+        const isLegacyComplete =
+          d.carryMark === undefined &&
+          d.examMark === undefined &&
+          typeof d.totalMark === 'number';
+        const isComplete = (hasCarry && hasExam) || isLegacyComplete;
+        if (!isComplete) {
+          skippedIncompleteCount++;
+          continue;
+        }
+        if (d.status === 'published') continue;
+      } else if (d.status !== 'published') {
+        continue;
+      }
+
+      batch.set(
+        doc.ref,
+        {
+          status: targetStatus,
+          updatedByUid: caller.uid,
+          ...(targetStatus === 'published' ? { publishedAt: now, publishedByUid: caller.uid } : {}),
+          updatedAt: now,
+        },
+        { merge: true },
+      );
+      batchOps++;
+      updatedCount++;
+      if (batchOps >= 400) {
+        await batch.commit();
+        batch = firestore.batch();
+        batchOps = 0;
+      }
+    }
+    if (batchOps > 0) {
+      await batch.commit();
+    }
+
+    await recordAuditLog(caller, {
+      action:
+        input.action === 'publish'
+          ? 'publish_academic_results'
+          : 'unpublish_academic_results',
+      category: 'academics',
+      targetType: input.scope === 'offering' ? 'courseOffering' : 'semester',
+      targetId: input.targetId,
+      summary: `${input.action === 'publish' ? 'Published' : 'Unpublished'} ${updatedCount} academic result(s) for ${input.scope} ${input.targetId}${skippedIncompleteCount > 0 ? ` (${skippedIncompleteCount} pending skipped)` : ''}`,
+    });
+
+    return {
+      scope: input.scope,
+      targetId: input.targetId,
+      action: input.action,
+      updatedCount,
+      skippedIncompleteCount,
+      totalInScope: snap.size,
+    };
   } catch (error) {
     return rethrow(error);
   }
@@ -542,6 +1118,20 @@ export const upsertLecturerAcademicResult = onCall(async (request) => {
 
     const course = courseDoc.data()!;
     const semester = semesterDoc.data()!;
+    const carryLocked = resolveEffectiveMarkLock({
+      semesterLocked: semester.carryMarkLocked,
+      offeringOverride: offering.carryMarkLockedOverride,
+    });
+    const examLocked = resolveEffectiveMarkLock({
+      semesterLocked: semester.examMarkLocked,
+      offeringOverride: offering.examMarkLockedOverride,
+    });
+    if (carryLocked || examLocked) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Grade entry is locked by Super Admin. Submit an unlock request to make changes.',
+      );
+    }
     const student = studentDoc.data()!;
     const studentName =
       typeof student.displayName === 'string' && student.displayName.trim()

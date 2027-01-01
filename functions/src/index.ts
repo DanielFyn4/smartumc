@@ -48,7 +48,12 @@ export {
   deletePortalRecord,
   deleteSupportTickets,
   listDailyQuotes,
+  listGradeUnlockRequests,
   listLecturerCourseResults,
+  publishAcademicResults,
+  requestGradeUnlock,
+  resolveGradeUnlockRequest,
+  setGradeLockConfig,
   submitSupportTicket,
   updateEnrollmentStatus,
   updateSupportTicket,
@@ -59,4 +64,5 @@ export {
   upsertCourseOffering,
   upsertDailyQuote,
   upsertLecturerAcademicResult,
+  upsertLecturerMarkEntry,
 } from './admin/portal';

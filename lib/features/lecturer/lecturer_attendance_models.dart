@@ -172,11 +172,17 @@ class LecturerCourseGrade {
     required this.grade,
     required this.gradePoint,
     required this.status,
+    this.carryMark,
+    this.examMark,
+    this.isComplete = true,
     this.totalMark,
     this.gradedByName,
   });
 
   final String studentUid;
+  final double? carryMark;
+  final double? examMark;
+  final bool isComplete;
   final double? totalMark;
   final String grade;
   final double gradePoint;
@@ -184,14 +190,103 @@ class LecturerCourseGrade {
   final String? gradedByName;
 
   factory LecturerCourseGrade.fromMap(Map<String, dynamic> map) {
+    final rawCarry = map['carryMark'];
+    final rawExam = map['examMark'];
     final rawMark = map['totalMark'];
+    final carry = rawCarry is num ? rawCarry.toDouble() : null;
+    final exam = rawExam is num ? rawExam.toDouble() : null;
+    final total = rawMark is num ? rawMark.toDouble() : null;
+    final complete = map['isComplete'] is bool
+        ? map['isComplete'] as bool
+        : (carry != null && exam != null) ||
+            (carry == null && exam == null && total != null);
     return LecturerCourseGrade(
       studentUid: (map['studentUid'] as String?) ?? '',
-      totalMark: rawMark is num ? rawMark.toDouble() : null,
+      carryMark: carry,
+      examMark: exam,
+      isComplete: complete,
+      totalMark: total,
       grade: (map['grade'] as String?) ?? '',
       gradePoint: (map['gradePoint'] as num?)?.toDouble() ?? 0.0,
       status: (map['status'] as String?) ?? 'draft',
       gradedByName: map['gradedByName'] as String?,
     );
   }
+}
+
+class LecturerGradeLockStatus {
+  const LecturerGradeLockStatus({
+    this.carryLocked = false,
+    this.examLocked = false,
+    this.semesterCarryLocked = false,
+    this.semesterExamLocked = false,
+    this.offeringCarryOverride,
+    this.offeringExamOverride,
+  });
+
+  final bool carryLocked;
+  final bool examLocked;
+  final bool semesterCarryLocked;
+  final bool semesterExamLocked;
+  final bool? offeringCarryOverride;
+  final bool? offeringExamOverride;
+
+  factory LecturerGradeLockStatus.fromMap(Map<String, dynamic> map) {
+    return LecturerGradeLockStatus(
+      carryLocked: map['carryLocked'] == true,
+      examLocked: map['examLocked'] == true,
+      semesterCarryLocked: map['semesterCarryLocked'] == true,
+      semesterExamLocked: map['semesterExamLocked'] == true,
+      offeringCarryOverride: map['offeringCarryOverride'] is bool
+          ? map['offeringCarryOverride'] as bool
+          : null,
+      offeringExamOverride: map['offeringExamOverride'] is bool
+          ? map['offeringExamOverride'] as bool
+          : null,
+    );
+  }
+}
+
+class LecturerGradeUnlockRequest {
+  const LecturerGradeUnlockRequest({
+    required this.id,
+    required this.courseOfferingId,
+    required this.markType,
+    required this.reason,
+    required this.status,
+    this.reviewNote,
+    this.createdAt,
+  });
+
+  final String id;
+  final String courseOfferingId;
+  final String markType; // 'carry' | 'exam'
+  final String reason;
+  final String status; // 'pending' | 'approved' | 'rejected'
+  final String? reviewNote;
+  final String? createdAt;
+
+  factory LecturerGradeUnlockRequest.fromMap(Map<String, dynamic> map) {
+    return LecturerGradeUnlockRequest(
+      id: (map['id'] as String?) ?? '',
+      courseOfferingId: (map['courseOfferingId'] as String?) ?? '',
+      markType: (map['markType'] as String?) ?? 'carry',
+      reason: (map['reason'] as String?) ?? '',
+      status: (map['status'] as String?) ?? 'pending',
+      reviewNote: map['reviewNote'] as String?,
+      createdAt: map['createdAt'] as String?,
+    );
+  }
+}
+
+class LecturerCourseGradingBundle {
+  const LecturerCourseGradingBundle({
+    this.results = const [],
+    this.lockStatus = const LecturerGradeLockStatus(),
+    this.unlockRequests = const [],
+  });
+
+  final List<LecturerCourseGrade> results;
+  final LecturerGradeLockStatus lockStatus;
+  final List<LecturerGradeUnlockRequest> unlockRequests;
 }

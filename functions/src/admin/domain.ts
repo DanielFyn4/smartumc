@@ -641,12 +641,149 @@ export function calculateUsasGradeFromMark(rawMark: unknown): {
   };
 }
 
+export type MarkComponentType = 'carry' | 'exam';
+const MARK_COMPONENT_TYPES = ['carry', 'exam'] as const;
+const LOCK_SCOPES = ['semester', 'offering'] as const;
+const PUBLISH_SCOPES = ['offering', 'semester'] as const;
+const PUBLISH_ACTIONS = ['publish', 'unpublish'] as const;
+const UNLOCK_DECISIONS = ['approved', 'rejected'] as const;
+
+export function resolveEffectiveMarkLock(options: {
+  semesterLocked?: unknown;
+  offeringOverride?: unknown;
+}): boolean {
+  if (options.offeringOverride === true) return true;
+  if (options.offeringOverride === false) return false;
+  return options.semesterLocked === true;
+}
+
+export function combineCarryAndExamMarks(
+  carryMark: number | null,
+  examMark: number | null,
+): {
+  isComplete: boolean;
+  carryMark: number | null;
+  examMark: number | null;
+  totalMark: number | null;
+  grade: string;
+  gradePoint: number;
+  passed: boolean;
+} {
+  if (carryMark === null || examMark === null) {
+    return {
+      isComplete: false,
+      carryMark,
+      examMark,
+      totalMark: null,
+      grade: '',
+      gradePoint: 0,
+      passed: false,
+    };
+  }
+  const combined = Math.round((carryMark + examMark) * 100) / 100;
+  const computed = calculateUsasGradeFromMark(combined);
+  return {
+    isComplete: true,
+    carryMark,
+    examMark,
+    totalMark: computed.totalMark,
+    grade: computed.grade,
+    gradePoint: computed.gradePoint,
+    passed: computed.passed,
+  };
+}
+
+export function validateLecturerMarkEntryInput(raw: unknown): {
+  courseOfferingId: string;
+  studentUid: string;
+  markType: MarkComponentType;
+  mark: number;
+} {
+  const data = asObject(raw, 'lecturerMarkEntry');
+  const courseOfferingId = requiredId(data.courseOfferingId, 'courseOfferingId');
+  const studentUid = requiredId(data.studentUid, 'studentUid');
+  const markType = oneOf(data.markType, MARK_COMPONENT_TYPES, 'markType');
+  const maxAllowed = markType === 'carry' ? 60 : 40;
+  const rawMark = data.mark;
+  const numeric = typeof rawMark === 'number' ? rawMark : Number(rawMark);
+  if (rawMark === null || rawMark === undefined || rawMark === '' || !Number.isFinite(numeric)) {
+    return invalid(`${markType === 'carry' ? 'Carry' : 'Exam'} mark must be a valid number between 0 and ${maxAllowed}.`);
+  }
+  if (numeric < 0 || numeric > maxAllowed) {
+    return invalid(`${markType === 'carry' ? 'Carry' : 'Exam'} mark must be between 0 and ${maxAllowed}.`);
+  }
+  const mark = Math.round(numeric * 100) / 100;
+  return { courseOfferingId, studentUid, markType, mark };
+}
+
+export function validateGradeLockConfigInput(raw: unknown): {
+  scope: 'semester' | 'offering';
+  targetId: string;
+  markType: MarkComponentType;
+  locked: boolean | null;
+} {
+  const data = asObject(raw, 'gradeLockConfig');
+  const scope = oneOf(data.scope, LOCK_SCOPES, 'scope');
+  const targetId = requiredId(data.targetId, 'targetId');
+  const markType = oneOf(data.markType, MARK_COMPONENT_TYPES, 'markType');
+  if (data.locked === null) {
+    if (scope !== 'offering') {
+      return invalid('locked must be a boolean for semester scope.');
+    }
+    return { scope, targetId, markType, locked: null };
+  }
+  if (typeof data.locked !== 'boolean') {
+    return invalid('locked must be a boolean (or null to clear an offering override).');
+  }
+  return { scope, targetId, markType, locked: data.locked };
+}
+
+export function validateGradeUnlockRequestInput(raw: unknown): {
+  courseOfferingId: string;
+  markType: MarkComponentType;
+  reason: string;
+} {
+  const data = asObject(raw, 'gradeUnlockRequest');
+  const courseOfferingId = requiredId(data.courseOfferingId, 'courseOfferingId');
+  const markType = oneOf(data.markType, MARK_COMPONENT_TYPES, 'markType');
+  const reason = requiredText(data.reason, 'reason', 500);
+  if (reason.length < 5) {
+    return invalid('reason must be at least 5 characters.');
+  }
+  return { courseOfferingId, markType, reason };
+}
+
+export function validateResolveGradeUnlockRequestInput(raw: unknown): {
+  requestId: string;
+  decision: 'approved' | 'rejected';
+  reviewNote: string | null;
+} {
+  const data = asObject(raw, 'resolveGradeUnlockRequest');
+  const requestId = requiredId(data.requestId, 'requestId');
+  const decision = oneOf(data.decision, UNLOCK_DECISIONS, 'decision');
+  const reviewNote = optionalText(data.reviewNote, 500);
+  return { requestId, decision, reviewNote };
+}
+
+export function validatePublishGradesInput(raw: unknown): {
+  scope: 'offering' | 'semester';
+  targetId: string;
+  action: 'publish' | 'unpublish';
+} {
+  const data = asObject(raw, 'publishGrades');
+  const scope = oneOf(data.scope, PUBLISH_SCOPES, 'scope');
+  const targetId = requiredId(data.targetId, 'targetId');
+  const action = oneOf(data.action, PUBLISH_ACTIONS, 'action', 'publish');
+  return { scope, targetId, action };
+}
+
 export function validateLecturerAcademicResultInput(raw: unknown) {
   const data = asObject(raw, 'lecturerAcademicResult');
   const courseOfferingId = requiredId(data.courseOfferingId, 'courseOfferingId');
   const studentUid = requiredId(data.studentUid, 'studentUid');
   const computed = calculateUsasGradeFromMark(data.totalMark);
-  const status = oneOf(data.status, RESULT_STATUSES, 'status', 'published');
+  // Lecturers always save as draft; only Super Admin may publish to the Student App.
+  const status = 'draft' as const;
   return {
     courseOfferingId,
     studentUid,

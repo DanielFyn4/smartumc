@@ -59,10 +59,12 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
     ('My Profile', LucideIcons.userRound),
     ('Help & Support', LucideIcons.lifeBuoy),
     ('Grading', LucideIcons.award),
+    ('Carry Marks', LucideIcons.clipboardList),
+    ('Exam Marks', LucideIcons.fileCheck2),
   ];
 
   // Logical sidebar visual order while keeping existing nav indices stable.
-  static const _sidebarOrder = <int>[0, 1, 2, 8, 3, 4, 5, 6, 7];
+  static const _sidebarOrder = <int>[0, 1, 2, 9, 10, 8, 3, 4, 5, 6, 7];
 
   late final LecturerAttendanceRepository _attendanceRepo =
       widget.attendanceRepository ?? FirebaseLecturerAttendanceRepository();
@@ -112,6 +114,7 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
   final Map<String, LecturerSessionAttendanceDetail> _rosterCache = {};
   final Map<String, List<LecturerOfferingStudent>> _offeringStudentsCache = {};
   final Map<String, List<LecturerCourseGrade>> _courseGradesCache = {};
+  final Map<String, LecturerCourseGradingBundle> _courseGradingCache = {};
   final Set<String> _updatingStudentUids = {};
 
   bool _loading = true;
@@ -264,10 +267,13 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
         Future.wait(
           offerings.map(
             (o) => _attendanceRepo
-                .listCourseResults(o.id)
-                .then((grades) {
+                .getCourseGradingBundle(o.id)
+                .then((bundle) {
                   if (mounted) {
-                    setState(() => _courseGradesCache[o.id] = grades);
+                    setState(() {
+                      _courseGradingCache[o.id] = bundle;
+                      _courseGradesCache[o.id] = bundle.results;
+                    });
                   }
                 })
                 .catchError((_) {}),
@@ -789,6 +795,112 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
       if (!mounted) return;
       setState(() {
         _error = 'Unable to save grade: $e';
+        _busy = false;
+      });
+    }
+  }
+
+  Future<void> _refreshCourseGradingBundle(String offeringId) async {
+    try {
+      final bundle = await _attendanceRepo.getCourseGradingBundle(offeringId);
+      if (!mounted) return;
+      setState(() {
+        _courseGradingCache[offeringId] = bundle;
+        _courseGradesCache[offeringId] = bundle.results;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveStudentMarkEntry({
+    required String studentUid,
+    required String markType,
+    required double mark,
+  }) async {
+    final offering = _selectedOffering;
+    if (offering == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final saved = await _attendanceRepo.upsertMarkEntry(
+        courseOfferingId: offering.id,
+        studentUid: studentUid,
+        markType: markType,
+        mark: mark,
+      );
+      if (!mounted) return;
+      final current = List<LecturerCourseGrade>.from(
+        _courseGradesCache[offering.id] ?? const [],
+      );
+      final idx = current.indexWhere((g) => g.studentUid == studentUid);
+      if (idx >= 0) {
+        current[idx] = saved;
+      } else {
+        current.add(saved);
+      }
+      final prevBundle =
+          _courseGradingCache[offering.id] ?? const LecturerCourseGradingBundle();
+      setState(() {
+        _courseGradesCache[offering.id] = current;
+        _courseGradingCache[offering.id] = LecturerCourseGradingBundle(
+          results: current,
+          lockStatus: prevBundle.lockStatus,
+          unlockRequests: prevBundle.unlockRequests,
+        );
+        _busy = false;
+      });
+      final label = markType == 'carry' ? 'Carry Mark' : 'Exam Mark';
+      final maxStr = markType == 'carry' ? '60' : '40';
+      final markStr = mark % 1 == 0 ? mark.toInt().toString() : mark.toStringAsFixed(1);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            saved.isComplete && saved.totalMark != null
+                ? 'Saved $label ($markStr/$maxStr) -> Combined ${saved.totalMark!.toStringAsFixed(1)}% (${saved.grade}, Draft).'
+                : 'Saved $label ($markStr/$maxStr) as Draft.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Unable to save mark: $e';
+        _busy = false;
+      });
+    }
+  }
+
+  Future<void> _requestGradeUnlock({
+    required String markType,
+    required String reason,
+  }) async {
+    final offering = _selectedOffering;
+    if (offering == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _attendanceRepo.requestGradeUnlock(
+        courseOfferingId: offering.id,
+        markType: markType,
+        reason: reason,
+      );
+      await _refreshCourseGradingBundle(offering.id);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unlock request submitted to Super Admin for approval.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Unable to submit unlock request: $e';
         _busy = false;
       });
     }
@@ -1420,20 +1532,63 @@ class _LecturerWebApplicationState extends State<LecturerWebApplication>
         busy: _busy,
         onSelectOffering: (off) {
           _selectOfferingForSection(off, 8);
-          if (!_courseGradesCache.containsKey(off.id)) {
-            unawaited(
-              _attendanceRepo
-                  .listCourseResults(off.id)
-                  .then((grades) {
-                    if (mounted) {
-                      setState(() => _courseGradesCache[off.id] = grades);
-                    }
-                  })
-                  .catchError((_) {}),
-            );
-          }
+          unawaited(_refreshCourseGradingBundle(off.id));
         },
         onSaveGrade: _saveStudentGrade,
+        onOpenCarryMarks: () => _selectSection(9),
+        onOpenExamMarks: () => _selectSection(10),
+      ),
+      9 => LecturerMarkEntryView(
+        markType: 'carry',
+        offerings: _offerings,
+        selectedOffering: _selectedOffering,
+        offeringStudents: _selectedOffering != null
+            ? (_offeringStudentsCache[_selectedOffering!.id] ?? const [])
+            : const [],
+        courseGrades: _selectedOffering != null
+            ? (_courseGradesCache[_selectedOffering!.id] ?? const [])
+            : const [],
+        lockStatus: _selectedOffering != null
+            ? (_courseGradingCache[_selectedOffering!.id]?.lockStatus ??
+                  const LecturerGradeLockStatus())
+            : const LecturerGradeLockStatus(),
+        unlockRequests: _selectedOffering != null
+            ? (_courseGradingCache[_selectedOffering!.id]?.unlockRequests ??
+                  const [])
+            : const [],
+        busy: _busy,
+        onSelectOffering: (off) {
+          _selectOfferingForSection(off, 9);
+          unawaited(_refreshCourseGradingBundle(off.id));
+        },
+        onSaveMark: _saveStudentMarkEntry,
+        onRequestUnlock: _requestGradeUnlock,
+      ),
+      10 => LecturerMarkEntryView(
+        markType: 'exam',
+        offerings: _offerings,
+        selectedOffering: _selectedOffering,
+        offeringStudents: _selectedOffering != null
+            ? (_offeringStudentsCache[_selectedOffering!.id] ?? const [])
+            : const [],
+        courseGrades: _selectedOffering != null
+            ? (_courseGradesCache[_selectedOffering!.id] ?? const [])
+            : const [],
+        lockStatus: _selectedOffering != null
+            ? (_courseGradingCache[_selectedOffering!.id]?.lockStatus ??
+                  const LecturerGradeLockStatus())
+            : const LecturerGradeLockStatus(),
+        unlockRequests: _selectedOffering != null
+            ? (_courseGradingCache[_selectedOffering!.id]?.unlockRequests ??
+                  const [])
+            : const [],
+        busy: _busy,
+        onSelectOffering: (off) {
+          _selectOfferingForSection(off, 10);
+          unawaited(_refreshCourseGradingBundle(off.id));
+        },
+        onSaveMark: _saveStudentMarkEntry,
+        onRequestUnlock: _requestGradeUnlock,
       ),
       _ => const SizedBox.shrink(),
     };

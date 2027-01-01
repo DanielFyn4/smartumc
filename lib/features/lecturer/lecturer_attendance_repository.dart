@@ -26,11 +26,25 @@ abstract interface class LecturerAttendanceRepository {
   });
   Future<LecturerQrTokenResult> getAttendanceQr(String sessionId);
   Future<List<LecturerCourseGrade>> listCourseResults(String courseOfferingId);
+  Future<LecturerCourseGradingBundle> getCourseGradingBundle(
+    String courseOfferingId,
+  );
   Future<LecturerCourseGrade> upsertCourseResult({
     required String courseOfferingId,
     required String studentUid,
     required double totalMark,
     required String status,
+  });
+  Future<LecturerCourseGrade> upsertMarkEntry({
+    required String courseOfferingId,
+    required String studentUid,
+    required String markType,
+    required double mark,
+  });
+  Future<LecturerGradeUnlockRequest> requestGradeUnlock({
+    required String courseOfferingId,
+    required String markType,
+    required String reason,
   });
 }
 
@@ -168,18 +182,50 @@ class FirebaseLecturerAttendanceRepository
   }
 
   @override
-  Future<List<LecturerCourseGrade>> listCourseResults(
+  Future<LecturerCourseGradingBundle> getCourseGradingBundle(
     String courseOfferingId,
   ) async {
     final map = await _call('listLecturerCourseResults', {
       'courseOfferingId': courseOfferingId,
     });
     final list = map['results'];
-    if (list is! List) return const [];
-    return list
-        .whereType<Map>()
-        .map((m) => LecturerCourseGrade.fromMap(Map<String, dynamic>.from(m)))
-        .toList();
+    final results = list is List
+        ? list
+              .whereType<Map>()
+              .map(
+                (m) =>
+                    LecturerCourseGrade.fromMap(Map<String, dynamic>.from(m)),
+              )
+              .toList()
+        : const <LecturerCourseGrade>[];
+    final lockRaw = map['lockStatus'];
+    final lockStatus = lockRaw is Map
+        ? LecturerGradeLockStatus.fromMap(Map<String, dynamic>.from(lockRaw))
+        : const LecturerGradeLockStatus();
+    final reqRaw = map['unlockRequests'];
+    final unlockRequests = reqRaw is List
+        ? reqRaw
+              .whereType<Map>()
+              .map(
+                (m) => LecturerGradeUnlockRequest.fromMap(
+                  Map<String, dynamic>.from(m),
+                ),
+              )
+              .toList()
+        : const <LecturerGradeUnlockRequest>[];
+    return LecturerCourseGradingBundle(
+      results: results,
+      lockStatus: lockStatus,
+      unlockRequests: unlockRequests,
+    );
+  }
+
+  @override
+  Future<List<LecturerCourseGrade>> listCourseResults(
+    String courseOfferingId,
+  ) async {
+    final bundle = await getCourseGradingBundle(courseOfferingId);
+    return bundle.results;
   }
 
   @override
@@ -196,5 +242,35 @@ class FirebaseLecturerAttendanceRepository
       'status': status,
     });
     return LecturerCourseGrade.fromMap(map);
+  }
+
+  @override
+  Future<LecturerCourseGrade> upsertMarkEntry({
+    required String courseOfferingId,
+    required String studentUid,
+    required String markType,
+    required double mark,
+  }) async {
+    final map = await _call('upsertLecturerMarkEntry', {
+      'courseOfferingId': courseOfferingId,
+      'studentUid': studentUid,
+      'markType': markType,
+      'mark': mark,
+    });
+    return LecturerCourseGrade.fromMap(map);
+  }
+
+  @override
+  Future<LecturerGradeUnlockRequest> requestGradeUnlock({
+    required String courseOfferingId,
+    required String markType,
+    required String reason,
+  }) async {
+    final map = await _call('requestGradeUnlock', {
+      'courseOfferingId': courseOfferingId,
+      'markType': markType,
+      'reason': reason,
+    });
+    return LecturerGradeUnlockRequest.fromMap(map);
   }
 }
