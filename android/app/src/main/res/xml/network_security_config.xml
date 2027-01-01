@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SmartUMC Android Network Security Configuration (Pentest F08 Remediation)
+
+  - Disables cleartext (HTTP) traffic in release builds and excludes user-installed CAs.
+  - Enforces CA-level SPKI SHA-256 certificate pinning (with backup roots and
+    expiration="2028-12-31") for the SmartUMC Render API and Firebase Google APIs.
+  - Pin rotation: Before 2028-12-31, inspect live CA chains for smartumc-api.onrender.com
+    and *.googleapis.com, update pin digests + expiration, and ship a new APK release.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- SmartUMC Trusted Backend API on Render (Cloudflare / Google Trust Services edge) -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">smartumc-api.onrender.com</domain>
+        <pin-set expiration="2028-12-31">
+            <!-- Current issuing intermediate: Google Trust Services WE1 (valid to 2029-02-20) -->
+            <pin digest="SHA-256">kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=</pin>
+            <!-- Primary root: GTS Root R4 -->
+            <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin>
+            <!-- Cross-sign / backup root: GlobalSign Root CA -->
+            <pin digest="SHA-256">K87oWBWM9UZfyddvDfoxL+8lpNyoUB2ptGtn0fv6G2Q=</pin>
+            <!-- Backup root: GTS Root R1 -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=</pin>
+            <!-- Backup roots: Let's Encrypt ISRG Root X1 & X2 (Cloudflare fallback CAs) -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+        </pin-set>
+    </domain-config>
+
+    <!-- Firebase Authentication, Firestore, and Token endpoints (*.googleapis.com) -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <pin-set expiration="2028-12-31">
+            <!-- Current issuing intermediate: Google Trust Services WR2 (valid to 2029-02-20) -->
+            <pin digest="SHA-256">YPtHaftLw6/0vnc2BnNKGF54xiCA28WFcccjkA4ypCM=</pin>
+            <!-- Primary root: GTS Root R1 -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=</pin>
+            <!-- Backup root: GTS Root R4 -->
+            <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin>
+            <!-- Cross-sign / backup root: GlobalSign Root CA -->
+            <pin digest="SHA-256">K87oWBWM9UZfyddvDfoxL+8lpNyoUB2ptGtn0fv6G2Q=</pin>
+        </pin-set>
+    </domain-config>
+
+    <!-- Debug-only override (ignored by Android on non-debuggable release APKs) -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
