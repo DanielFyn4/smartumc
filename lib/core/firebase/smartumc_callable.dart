@@ -1,12 +1,17 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
-/// Optional HTTPS/HTTP base URL for SmartUMC's standalone Spark-mode Callable
-/// API server (e.g. `http://127.0.0.1:8787` during `npm run dev` or a free
-/// Render/cloud HTTPS URL). When empty, falls back to Firebase Cloud Functions.
+const bool _useFirebaseEmulators = bool.fromEnvironment(
+  'SMARTUMC_USE_FIREBASE_EMULATORS',
+  defaultValue: false,
+);
+
+/// HTTPS/HTTP base URL for SmartUMC's standalone Spark-mode Callable API server
+/// on Render (`https://smartumc-api.onrender.com`). Defaults to the production
+/// Render API unless Firebase Emulators are explicitly enabled or overridden.
 const String smartUmcApiBaseUrl = String.fromEnvironment(
   'SMARTUMC_API_BASE_URL',
-  defaultValue: '',
+  defaultValue: _useFirebaseEmulators ? '' : 'https://smartumc-api.onrender.com',
 );
 
 HttpsCallable smartUmcCallable(
