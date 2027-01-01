@@ -557,9 +557,9 @@ class _AdminAddStudentViewState extends State<AdminAddStudentView> {
                             child: _field(
                               controller: _passwordCtrl,
                               label: 'Initial Password',
-                              hint: 'Min. 6 characters',
+                              hint: 'Min. 8 characters',
                               required: true,
-                              minLength: 6,
+                              minLength: 8,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -874,7 +874,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
           child: TextField(
             controller: pwCtrl,
             decoration: adminInputDecoration(
-              hintText: 'Minimum 6 characters',
+              hintText: 'Minimum 8 characters',
               helperText:
                   'Share this temporary password directly with the student.',
             ),
@@ -883,7 +883,7 @@ class _AdminStudentProfileViewState extends State<AdminStudentProfileView> {
       ),
     );
     try {
-      if (saved == true && pwCtrl.text.trim().length >= 6) {
+      if (saved == true && pwCtrl.text.trim().length >= 8) {
         await widget.repository.resetUserPassword(
           targetUid: student.uid,
           newPassword: pwCtrl.text,

@@ -71,6 +71,10 @@ test('validates student creation input, normalizes matric alias, and rejects sho
     AdminDomainError,
   );
   assert.throws(
+    () => validateCreateStudentInput({ displayName: 'Aina', matricNumber: 'DIT2026099', password: '1234567' }),
+    AdminDomainError,
+  );
+  assert.throws(
     () => validateCreateStudentInput({ displayName: '', matricNumber: 'DIT2026099', password: 'DemoPassword123!' }),
     AdminDomainError,
   );
@@ -109,6 +113,10 @@ test('validates lecturer creation input and derives staff email alias', () => {
 
   assert.throws(
     () => validateCreateLecturerInput({ displayName: 'Dr. Amir', staffId: 'bad/id', password: 'DemoPassword123!' }),
+    AdminDomainError,
+  );
+  assert.throws(
+    () => validateCreateLecturerInput({ displayName: 'Dr. Amir', staffId: 'UMC-L1022', password: '1234567' }),
     AdminDomainError,
   );
 });
@@ -389,6 +397,10 @@ test('validates portal record deletion allowlist and role-gated password reset r
   assert.throws(
     () => validateResetUserPasswordInput({ targetUid: 'stu-001', newPassword: '123' }),
     /newPassword/,
+  );
+  assert.throws(
+    () => validateResetUserPasswordInput({ targetUid: 'stu-001', newPassword: '1234567' }),
+    /8 and 128/,
   );
 
   assert.equal(canResetTargetRole('admin', 'student'), true);

@@ -49,10 +49,13 @@ class AuthService {
     );
   }
 
-  /// Handles lecturer and Super Admin login using provisioned email or Staff ID.
+  /// Handles lecturer, Admin, and Super Admin login using provisioned email or
+  /// Staff ID, plus server-signed CAPTCHA proof when signing in via web portal.
   Future<AuthUser> loginStaff({
     required String email,
     required String password,
+    String? challengeToken,
+    String? captchaAnswer,
   }) async {
     final trimmed = email.trim().toLowerCase();
     if (trimmed.isEmpty || trimmed.contains(' ')) {
@@ -68,6 +71,8 @@ class AuthService {
     return _repository.signInWithStaffCredentials(
       email: sanitizedEmail,
       password: password,
+      challengeToken: challengeToken,
+      captchaAnswer: captchaAnswer,
     );
   }
 

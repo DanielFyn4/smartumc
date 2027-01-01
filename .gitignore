@@ -46,6 +46,7 @@ app.*.map.json
 
 # Machine-local SDK paths and environment configuration
 **/local.properties
+android/key.properties
 .env
 .env.*
 !.env.example

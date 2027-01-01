@@ -24,7 +24,12 @@ import 'package:smartumc/features/lecturer/lecturer_grading_view.dart';
 import 'package:smartumc/features/lecturer/lecturer_web_application.dart';
 
 class _StubAuthRepo implements AuthRepository {
+  _StubAuthRepo({this.expectedCaptchaCode});
+
+  final String? expectedCaptchaCode;
   String? lastStaffEmail;
+  String? lastChallengeToken;
+  String? lastCaptchaAnswer;
 
   @override
   Stream<AuthState> get authStateChanges => const Stream.empty();
@@ -42,8 +47,20 @@ class _StubAuthRepo implements AuthRepository {
   Future<AuthUser> signInWithStaffCredentials({
     required String email,
     required String password,
+    String? challengeToken,
+    String? captchaAnswer,
   }) async {
+    if (expectedCaptchaCode != null) {
+      if (challengeToken == null ||
+          challengeToken.isEmpty ||
+          captchaAnswer?.trim().toUpperCase() !=
+              expectedCaptchaCode!.toUpperCase()) {
+        throw Exception('Incorrect security verification code.');
+      }
+    }
     lastStaffEmail = email;
+    lastChallengeToken = challengeToken;
+    lastCaptchaAnswer = captchaAnswer;
     return const AuthUser(uid: 'lec-1', role: UserRole.lecturer);
   }
 
@@ -512,9 +529,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final authRepo = _StubAuthRepo();
+    final authRepo = _StubAuthRepo(expectedCaptchaCode: 'K7M4P');
     final authService = AuthService(repository: authRepo);
-    final stubCaptcha = _StubStaffCaptchaClient(expectedCode: 'K7M4P');
+    final stubCaptcha = _StubStaffCaptchaClient();
 
     await tester.pumpWidget(
       MaterialApp(
@@ -807,9 +824,6 @@ void main() {
 }
 
 class _StubStaffCaptchaClient implements StaffLoginCaptchaClient {
-  _StubStaffCaptchaClient({required this.expectedCode});
-
-  final String expectedCode;
   int createdCount = 0;
 
   static final Uint8List _oneByOnePng = base64Decode(
@@ -823,15 +837,5 @@ class _StubStaffCaptchaClient implements StaffLoginCaptchaClient {
       challengeToken: 'stub-token-$createdCount',
       imageBytes: _oneByOnePng,
     );
-  }
-
-  @override
-  Future<void> verifyChallenge({
-    required String challengeToken,
-    required String answer,
-  }) async {
-    if (answer.trim().toUpperCase() != expectedCode.toUpperCase()) {
-      throw Exception('Incorrect security verification code.');
-    }
   }
 }

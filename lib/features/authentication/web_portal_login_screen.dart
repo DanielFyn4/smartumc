@@ -27,10 +27,6 @@ class StaffCaptchaChallenge {
 
 abstract interface class StaffLoginCaptchaClient {
   Future<StaffCaptchaChallenge> createChallenge();
-  Future<void> verifyChallenge({
-    required String challengeToken,
-    required String answer,
-  });
 }
 
 class FirebaseStaffLoginCaptchaClient implements StaffLoginCaptchaClient {
@@ -56,18 +52,6 @@ class FirebaseStaffLoginCaptchaClient implements StaffLoginCaptchaClient {
     }
     final bytes = base64Decode(imageDataUrl.split(',').last);
     return StaffCaptchaChallenge(challengeToken: token, imageBytes: bytes);
-  }
-
-  @override
-  Future<void> verifyChallenge({
-    required String challengeToken,
-    required String answer,
-  }) async {
-    final callable = smartUmcCallable(_functions, 'verifyStaffLoginCaptcha');
-    await callable.call<dynamic>({
-      'challengeToken': challengeToken,
-      'answer': answer.trim().toUpperCase(),
-    });
   }
 }
 
@@ -182,10 +166,14 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     });
   }
 
-  void _recordFailedAttempt(String baseMessage, {bool forceCooldown = false}) {
+  void _recordFailedAttempt(
+    String baseMessage, {
+    bool forceCooldown = false,
+    int? cooldownSeconds,
+  }) {
     _failedAttempts++;
     if (forceCooldown || _failedAttempts >= _maxFailedAttempts) {
-      _startCooldown();
+      _startCooldown(cooldownSeconds);
       return;
     }
     final remaining = _maxFailedAttempts - _failedAttempts;
@@ -223,24 +211,14 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     }
   }
 
-  String _classifyLoginFailure(Object error) {
-    final msg = error.toString().toLowerCase();
-    if (msg.contains('user-disabled') || msg.contains('disabled')) {
-      return 'account_disabled';
+  int? _extractRetryAfterSeconds(FirebaseFunctionsException error) {
+    final details = error.details;
+    if (details is Map) {
+      final raw = details['retryAfterSec'];
+      if (raw is int && raw > 0) return raw;
+      if (raw is num && raw > 0) return raw.ceil();
     }
-    if (msg.contains('too-many-requests') || msg.contains('too many')) {
-      return 'too_many_requests';
-    }
-    if (msg.contains('wrong-password') ||
-        msg.contains('invalid-credential') ||
-        msg.contains('user-not-found') ||
-        msg.contains('invalid-email')) {
-      return 'invalid_credentials';
-    }
-    if (msg.contains('role') || msg.contains('permission')) {
-      return 'role_mismatch';
-    }
-    return 'invalid_credentials';
+    return null;
   }
 
   Future<void> _submit() async {
@@ -264,29 +242,11 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
     final rawIdentifier = _identifierController.text.trim();
 
     try {
-      if (captchaClient != null && _captcha != null) {
-        try {
-          await captchaClient.verifyChallenge(
-            challengeToken: _captcha!.challengeToken,
-            answer: _captchaController.text,
-          );
-        } catch (captchaError) {
-          if (!mounted) return;
-          final isRateLimited = captchaError is FirebaseFunctionsException &&
-              captchaError.code == 'resource-exhausted';
-          final msg = captchaError is FirebaseFunctionsException &&
-                  (captchaError.message?.trim().isNotEmpty ?? false)
-              ? captchaError.message!.trim()
-              : 'Incorrect or expired security code. Please try again.';
-          _recordFailedAttempt(msg, forceCooldown: isRateLimited);
-          unawaited(_loadCaptcha());
-          return;
-        }
-      }
-
       final user = await widget.authService.loginStaff(
         email: rawIdentifier,
         password: _passwordController.text,
+        challengeToken: _captcha?.challengeToken,
+        captchaAnswer: captchaClient != null ? _captchaController.text : null,
       );
       _failedAttempts = 0;
       _cooldownTimer?.cancel();
@@ -297,23 +257,28 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
           ),
         );
       }
-    } catch (error) {
-      final reasonCode = _classifyLoginFailure(error);
-      unawaited(
-        FirebaseAdminRepository.logAdminAuthEventBestEffort(
-          eventType: 'login_failed',
-          identifier: rawIdentifier,
-          reasonCode: reasonCode,
-        ),
-      );
+    } on FirebaseFunctionsException catch (fnError) {
       if (_captchaEnabled) {
         unawaited(_loadCaptcha());
       }
       if (!mounted) return;
+      final isRateLimited = fnError.code == 'resource-exhausted';
+      final isCaptchaError = fnError.code == 'permission-denied';
+      final msg = (isRateLimited || isCaptchaError) &&
+              (fnError.message?.trim().isNotEmpty ?? false)
+          ? fnError.message!.trim()
+          : 'Unable to sign in with those credentials.';
       _recordFailedAttempt(
-        'Unable to sign in with those credentials.',
-        forceCooldown: reasonCode == 'too_many_requests',
+        msg,
+        forceCooldown: isRateLimited,
+        cooldownSeconds: isRateLimited ? _extractRetryAfterSeconds(fnError) : null,
       );
+    } catch (_) {
+      if (_captchaEnabled) {
+        unawaited(_loadCaptcha());
+      }
+      if (!mounted) return;
+      _recordFailedAttempt('Unable to sign in with those credentials.');
     } finally {
       if (mounted) {
         setState(() => _submitting = false);

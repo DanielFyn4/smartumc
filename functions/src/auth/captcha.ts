@@ -3,6 +3,11 @@ import { deflateSync } from 'node:zlib';
 
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
+import {
+  SecurityRateLimitStore,
+  createFirestoreSecurityRateLimitStore,
+} from './rateLimit';
+
 // Unambiguous uppercase alphanumeric set (excludes 0/O, 1/I/L).
 export const CAPTCHA_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CAPTCHA_LENGTH = 5;
@@ -227,8 +232,7 @@ function signCaptcha(nonce: string, expiresAtMs: number, normalizedCode: string,
 }
 
 const usedNonces = new Map<string, number>();
-const createRateMap = new Map<string, number[]>();
-const verifyRateMap = new Map<string, number[]>();
+const defaultRateLimitStore = createFirestoreSecurityRateLimitStore();
 
 function evictExpiredNonces(nowMs: number): void {
   if (usedNonces.size < MAX_USED_NONCES / 2) return;
@@ -390,21 +394,82 @@ export function validateStaffLoginCaptcha(options: {
   return { verified: true };
 }
 
+export async function validateStaffLoginCaptchaAsync(options: {
+  challengeToken: unknown;
+  answer: unknown;
+  store?: SecurityRateLimitStore;
+  nowMs?: number;
+  secret?: string;
+}): Promise<{ verified: true }> {
+  const nowMs = options.nowMs ?? Date.now();
+  const secret = options.secret ?? getSigningSecret();
+  const store = options.store ?? defaultRateLimitStore;
+
+  const tokenStr = typeof options.challengeToken === 'string' ? options.challengeToken.trim() : '';
+  const answerStr = typeof options.answer === 'string' ? options.answer.trim().toUpperCase() : '';
+  if (!tokenStr || tokenStr.length > 512 || answerStr.length !== CAPTCHA_LENGTH) {
+    throw new HttpsError('permission-denied', 'Invalid or expired security verification code.');
+  }
+
+  let parsed: { n?: unknown; e?: unknown; s?: unknown };
+  try {
+    parsed = JSON.parse(Buffer.from(tokenStr, 'base64url').toString('utf8')) as {
+      n?: unknown;
+      e?: unknown;
+      s?: unknown;
+    };
+  } catch {
+    throw new HttpsError('permission-denied', 'Invalid or expired security verification code.');
+  }
+
+  const nonce = typeof parsed.n === 'string' ? parsed.n : '';
+  const expiresAtMs = typeof parsed.e === 'number' ? parsed.e : 0;
+  const sig = typeof parsed.s === 'string' ? parsed.s : '';
+  if (!nonce || !sig || !Number.isFinite(expiresAtMs) || expiresAtMs <= nowMs) {
+    throw new HttpsError('permission-denied', 'Security verification code has expired. Please refresh.');
+  }
+
+  const expectedSig = signCaptcha(nonce, expiresAtMs, answerStr, secret);
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expectedBuf = Buffer.from(expectedSig, 'utf8');
+  if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+    throw new HttpsError('permission-denied', 'Incorrect security verification code.');
+  }
+
+  const consumed = await store.consumeNonce({ nonce, expiresAtMs, nowMs });
+  if (!consumed) {
+    throw new HttpsError('permission-denied', 'Security verification code has already been used.');
+  }
+
+  return { verified: true };
+}
+
 export const createStaffLoginCaptcha = onCall(async (request) => {
   const ip = extractClientIp(request.rawRequest);
-  checkStaffCaptchaRateLimit(createRateMap, ip, MAX_CREATE_PER_MIN, Date.now());
+  await defaultRateLimitStore.consumeRateLimit({
+    bucket: 'captcha_create',
+    key: ip,
+    maxRequests: MAX_CREATE_PER_MIN,
+    windowMs: RATE_WINDOW_MS,
+  });
   return issueStaffLoginCaptcha();
 });
 
 export const verifyStaffLoginCaptcha = onCall(async (request) => {
   const ip = extractClientIp(request.rawRequest);
-  checkStaffCaptchaRateLimit(verifyRateMap, ip, MAX_VERIFY_PER_MIN, Date.now());
+  await defaultRateLimitStore.consumeRateLimit({
+    bucket: 'captcha_verify',
+    key: ip,
+    maxRequests: MAX_VERIFY_PER_MIN,
+    windowMs: RATE_WINDOW_MS,
+  });
   const payload =
     request.data && typeof request.data === 'object'
       ? (request.data as Record<string, unknown>)
       : {};
-  return validateStaffLoginCaptcha({
+  return validateStaffLoginCaptchaAsync({
     challengeToken: payload.challengeToken,
     answer: payload.answer,
+    store: defaultRateLimitStore,
   });
 });

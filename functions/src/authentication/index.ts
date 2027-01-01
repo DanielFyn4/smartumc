@@ -87,8 +87,8 @@ function validateProvisionRequest(request: ProvisionSyntheticUserRequest): {
   const role = requireUserRole(request.role);
   const displayName = typeof request.displayName === 'string' ? request.displayName.trim() : '';
   const password = typeof request.password === 'string' ? request.password : '';
-  if (!displayName || password.length < 6) {
-    throw new Error('A display name and a Firebase-compatible password are required.');
+  if (!displayName || password.length < 8) {
+    throw new Error('A display name and a Firebase-compatible password (min 8 characters) are required.');
   }
 
   let email: string;

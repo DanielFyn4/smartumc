@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (SmartUMC — 14 Flat Collections)
+// Assumed Data Model (SmartUMC — 15 Flat Collections)
 // ===============================================================
 //
 // Authority is derived exclusively from Firebase Auth custom claims:
@@ -87,23 +87,28 @@ rules_version = '2';
 //
 // 13. bulletinAttachments/{bulletinId}
 //     Fields: bulletinId, fileName, mimeType, dataBase64?, chunkCount?,
-//             audience?, status ('draft' | 'scheduled' | 'published' |
+//             audience, status ('draft' | 'scheduled' | 'published' |
 //             'archived'), createdByUid, createdAt, updatedAt
 //     Subcollection: chunks/{chunkId} (stores ~650 KB base64 chunks for
 //                    attachments up to 3 MB)
 //     Access: get for isAdmin() or authenticatedActiveUser() where
-//             status == 'published' and (audience is absent for legacy
-//             records or audience matches role); list for isAdmin() only;
-//             chunks/{chunkId} allows get, list for isAdmin() or
-//             authenticatedActiveUser() when the parent attachment exists,
-//             is published, and matches audience; no client writes
-//             (managed by upsertBulletin callable).
+//             status == 'published' and audience matches role;
+//             list for isAdmin() only; chunks/{chunkId} allows get, list
+//             for isAdmin() or authenticatedActiveUser() when the parent
+//             attachment exists, is published, and matches audience;
+//             no client writes (managed by upsertBulletin callable).
 //
 // 14. dailyQuotes/{quoteId}
 //     Fields: quoteText, author, category, status, dataClassification,
 //             createdAt, updatedAt
 //     Access: strictly denied (callable-only via listDailyQuotes /
 //             upsertDailyQuote).
+//
+// 15. securityRateLimits/{docId}
+//     Fields: server-side rate-limiting, lockout, and single-use CAPTCHA
+//             nonce metadata
+//     Access: strictly denied (API-only; managed exclusively by trusted
+//             backend services).
 // ===============================================================
 
 service cloud.firestore {
@@ -203,14 +208,13 @@ service cloud.firestore {
 
     // Inline bulletin attachments (PDF/image base64) are stored separately from
     // bulletins to keep list queries lightweight. Active users may only get a
-    // single published attachment by ID matching their audience (or legacy
-    // records predating the audience field); collection listing is admin-only.
+    // single published attachment by ID matching their audience; collection
+    // listing is admin-only.
     match /bulletinAttachments/{bulletinId} {
       allow get: if isAdmin()
         || (authenticatedActiveUser()
           && resource.data.status == 'published'
-          && (!('audience' in resource.data)
-            || canReadAudience(resource.data.audience)));
+          && canReadAudience(resource.data.audience));
       allow list: if isAdmin();
       allow create, update, delete: if false;
 
@@ -219,8 +223,7 @@ service cloud.firestore {
           || (authenticatedActiveUser()
             && exists(/databases/$(database)/documents/bulletinAttachments/$(bulletinId))
             && get(/databases/$(database)/documents/bulletinAttachments/$(bulletinId)).data.status == 'published'
-            && (!('audience' in get(/databases/$(database)/documents/bulletinAttachments/$(bulletinId)).data)
-              || canReadAudience(get(/databases/$(database)/documents/bulletinAttachments/$(bulletinId)).data.audience)));
+            && canReadAudience(get(/databases/$(database)/documents/bulletinAttachments/$(bulletinId)).data.audience));
         allow create, update, delete: if false;
       }
     }
@@ -259,6 +262,12 @@ service cloud.firestore {
     // Daily quotes are read and written only through trusted callable
     // functions (listDailyQuotes / upsertDailyQuote).
     match /dailyQuotes/{quoteId} {
+      allow read, write: if false;
+    }
+
+    // API-only server-side rate-limiting, lockout, and single-use CAPTCHA
+    // nonce store. Strictly denied to all direct client access.
+    match /securityRateLimits/{docId} {
       allow read, write: if false;
     }
 

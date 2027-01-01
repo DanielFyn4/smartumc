@@ -41,6 +41,8 @@ class _FakeAuthRepository implements AuthRepository {
   Future<AuthUser> signInWithStaffCredentials({
     required String email,
     required String password,
+    String? challengeToken,
+    String? captchaAnswer,
   }) async {
     return const AuthUser(uid: 'synthetic-lecturer', role: UserRole.lecturer);
   }

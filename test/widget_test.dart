@@ -37,6 +37,8 @@ class _FakeAuthRepository implements AuthRepository {
   Future<AuthUser> signInWithStaffCredentials({
     required String email,
     required String password,
+    String? challengeToken,
+    String? captchaAnswer,
   }) async => user!;
 
   @override

@@ -11,6 +11,8 @@ export {
   verifyStaffLoginCaptcha,
 } from './auth/captcha';
 
+export { staffSignIn } from './auth/staffSignIn';
+
 export {
   closeAttendanceSession,
   createAttendanceSession,

@@ -274,8 +274,8 @@ export function validateCreateStudentInput(raw: unknown) {
     return invalid(err instanceof Error ? err.message : 'Enter a valid matric number.');
   }
   const password = typeof data.password === 'string' ? data.password : '';
-  if (password.length < 6 || password.length > 128) {
-    return invalid('Password must be between 6 and 128 characters.');
+  if (password.length < 8 || password.length > 128) {
+    return invalid('Password must be between 8 and 128 characters.');
   }
   const status = oneOf(data.status, ['active', 'inactive'] as const, 'status', 'active');
   const academicStatus = oneOf(data.academicStatus, ACADEMIC_STATUSES, 'academicStatus', 'enrolled');
@@ -343,8 +343,8 @@ export function validateCreateLecturerInput(raw: unknown) {
     return invalid(err instanceof Error ? err.message : 'Enter a valid staff ID.');
   }
   const password = typeof data.password === 'string' ? data.password : '';
-  if (password.length < 6 || password.length > 128) {
-    return invalid('Password must be between 6 and 128 characters.');
+  if (password.length < 8 || password.length > 128) {
+    return invalid('Password must be between 8 and 128 characters.');
   }
   const employmentStatus = oneOf(data.employmentStatus, EMPLOYMENT_STATUSES, 'employmentStatus', 'active');
   const accountStatus: 'active' | 'inactive' = employmentStatus === 'inactive' ? 'inactive' : 'active';
@@ -742,8 +742,8 @@ export function validateResetUserPasswordInput(raw: unknown): {
   const data = asObject(raw, 'resetUserPassword');
   const targetUid = requiredId(data.targetUid, 'targetUid');
   const newPassword = typeof data.newPassword === 'string' ? data.newPassword : '';
-  if (newPassword.trim().length < 6 || newPassword.length > 128) {
-    return invalid('newPassword must be between 6 and 128 characters.');
+  if (newPassword.trim().length < 8 || newPassword.length > 128) {
+    return invalid('newPassword must be between 8 and 128 characters.');
   }
   return { targetUid, newPassword };
 }

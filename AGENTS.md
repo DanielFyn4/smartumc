@@ -6,7 +6,7 @@ SmartUMC (Smart USAS Mobile Campus) is a Flutter/Dart FYP system using Firebase 
 
 ## Confirmed architecture
 
-- One shared Flutter repository (`lib/`) and trusted Node.js/TypeScript backend (`functions/`), with Cloud Firestore (`smartumc-2cdc4`, 14 flat collections) as the primary database.
+- One shared Flutter repository (`lib/`) and trusted Node.js/TypeScript backend (`functions/`), with Cloud Firestore (`smartumc-2cdc4`, 15 flat collections) as the primary database.
 - **Student experience:** Untethered Android Release APK (`app-release.apk`) pointing to `https://smartumc-api.onrender.com`.
 - **Web Portal (`https://smartumcportal.web.app`):** Unified, role-agnostic Staff ID login (`Staff ID` + `Password` + 5-character server-signed visual CAPTCHA + 5-attempt 60-second cooldown rate limit) that automatically routes authenticated users to their role workspace via Firebase Auth custom claims:
   - **Lecturer Web Portal:** Assigned courses & rosters, attendance session creation/management/early close, 60-second HMAC-SHA256 rotating dynamic QR (or static QR), live attendance tracking with clickable Google Maps GPS links & manual Present/Absent overrides, USAS continuous mark-to-pointer grading (`80–100 = 4.00 A`, `35–79` continuous pointer, `≤ 1.99 Fail`), and support ticket submission.
@@ -42,16 +42,16 @@ Inspect relevant source and configuration before making changes. Never infer imp
 - Never expose credentials, service-account keys, private signing material, or QR/CAPTCHA secrets.
 - Never store passwords in Firestore.
 - Never trust client-provided roles or allow clients to assign privileged roles.
-- Enforce authorization in Cloud Firestore Security Rules (`firestore.rules`, zero client writes across all 14 collections) and trusted backend validation (`verifyIdToken(token, true)` + custom claims + token revocation); UI visibility and client routing are not security boundaries.
-- Enforce server-signed 5-character visual CAPTCHA and 5-attempt cooldown rate limiting on staff portal sign-in.
+- Enforce authorization in Cloud Firestore Security Rules (`firestore.rules`, zero client writes across all 15 collections) and trusted backend validation (`verifyIdToken(token, true)` + custom claims + token revocation); UI visibility and client routing are not security boundaries.
+- Enforce server-signed 5-character visual CAPTCHA, Firestore-backed 5-attempt 60-second lockout (`securityRateLimits`), server-side failed-login audit logging, and custom-token exchange via the `staffSignIn` callable on staff portal sign-in. Minimum password length is 8 characters.
 - Restrict bulletin uploads strictly to PDF and JPEG (verified by both MIME type and binary magic bytes, max 3 MB) with no external URL uploads.
 - Require explicit confirmation dialogs before every destructive action (Delete, Drop, Deactivate, Sign Out).
 - Do not modify Firebase production configuration or deploy Firebase services without explicit project director approval.
 
 ## Database design principles
 
-- Cloud Firestore (`smartumc-2cdc4`) uses 14 flat collections: `users`, `semesters`, `courses`, `courseOfferings`, `enrollments`, `attendanceSessions`, `attendanceRecords`, `bulletins`, `bulletinAttachments` (with `chunks` subcollection for >650 KB up to 3 MB PDF/JPEG attachments), `calendarEvents`, `academicResults`, `supportTickets`, `auditLogs`, and `dailyQuotes`.
-- Attendance, audit logs, and daily quotes are strictly denied to direct client Firestore access (`API-only`). All mutations across all collections execute through trusted backend callables.
+- Cloud Firestore (`smartumc-2cdc4`) uses 15 flat collections: `users`, `semesters`, `courses`, `courseOfferings`, `enrollments`, `attendanceSessions`, `attendanceRecords`, `bulletins`, `bulletinAttachments` (with `chunks` subcollection for >650 KB up to 3 MB PDF/JPEG attachments), `calendarEvents`, `academicResults`, `supportTickets`, `auditLogs`, `dailyQuotes`, and `securityRateLimits`.
+- Attendance, audit logs, daily quotes, and security rate limits are strictly denied to direct client Firestore access (`API-only`). All mutations across all collections execute through trusted backend callables.
 - Account creation and academic enrollment are separate trusted operations; students cannot modify trusted academic records.
 
 ## Testing expectations

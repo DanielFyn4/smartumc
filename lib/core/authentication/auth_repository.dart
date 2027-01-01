@@ -21,11 +21,13 @@ abstract class AuthRepository {
     required String password,
   });
 
-  /// Authenticates lecturers and provisioned Super Admins using their Firebase
-  /// Authentication email and password.
+  /// Authenticates lecturers, Admins, and Super Admins using their Staff ID /
+  /// email, password, and (for web portal sign-in) server-signed CAPTCHA proof.
   Future<AuthUser> signInWithStaffCredentials({
     required String email,
     required String password,
+    String? challengeToken,
+    String? captchaAnswer,
   });
 
   /// Terminates the current session and clears cached authorization state.

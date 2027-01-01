@@ -43,6 +43,8 @@ class _DebugDemoAuthRepository implements AuthRepository {
   Future<AuthUser> signInWithStaffCredentials({
     required String email,
     required String password,
+    String? challengeToken,
+    String? captchaAnswer,
   }) async => debugDemoStudentUser;
 
   @override

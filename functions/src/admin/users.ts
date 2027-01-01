@@ -1,13 +1,11 @@
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { extractClientIp } from '../auth/captcha';
 import { normalizeStaffId, staffEmailAlias } from '../authentication';
 import { requireActiveIdentity } from '../authorization/guard';
 import {
   inferAuditCategory,
   recordAuditLog,
-  recordSystemAuditLog,
 } from './audit';
 import {
   AdminDomainError,
@@ -578,12 +576,12 @@ export const createSyntheticAdmin = onCall(async (request) => {
     if (
       !displayName ||
       displayName.length > 120 ||
-      password.trim().length < 6 ||
+      password.trim().length < 8 ||
       password.length > 128
     ) {
       throw new HttpsError(
         'invalid-argument',
-        'Display name (max 120 chars) and a password (6-128 chars) are required.',
+        'Display name (max 120 chars) and a password (8-128 chars) are required.',
       );
     }
     let normalizedId: string;
@@ -659,8 +657,8 @@ export const resetAdminPassword = onCall(async (request) => {
     if (!targetUid || targetUid.includes('/')) {
       throw new HttpsError('invalid-argument', 'targetUid is required.');
     }
-    if (newPassword.trim().length < 6 || newPassword.length > 128) {
-      throw new HttpsError('invalid-argument', 'newPassword must be between 6 and 128 characters.');
+    if (newPassword.trim().length < 8 || newPassword.length > 128) {
+      throw new HttpsError('invalid-argument', 'newPassword must be between 8 and 128 characters.');
     }
     const snapshot = await firestore.collection('users').doc(targetUid).get();
     if (!snapshot.exists || snapshot.data()?.role !== 'admin') {
@@ -749,61 +747,9 @@ export const deleteAdminAccount = onCall(async (request) => {
   }
 });
 
-const FAILED_LOGIN_WINDOW_MS = 60_000;
-const FAILED_LOGIN_MAX_PER_KEY = 5;
-const FAILED_LOGIN_GLOBAL_MAX = 30;
-const FAILED_LOGIN_MAX_KEYS = 500;
-const failedLoginBuckets = new Map<string, number[]>();
-let globalFailedLogins: number[] = [];
-
-const ALLOWED_LOGIN_FAIL_REASONS: Record<string, string> = {
-  invalid_credentials: 'Invalid credentials',
-  account_disabled: 'Account disabled',
-  role_mismatch: 'Unauthorized role',
-  too_many_requests: 'Too many attempts',
-  unknown: 'Sign-in rejected',
-};
-
-function isFailedLoginRateLimited(key: string): boolean {
-  const now = Date.now();
-  globalFailedLogins = globalFailedLogins.filter((ts) => now - ts < FAILED_LOGIN_WINDOW_MS);
-  if (globalFailedLogins.length >= FAILED_LOGIN_GLOBAL_MAX) {
-    return true;
-  }
-
-  // Bound map memory by evicting expired/oldest entries.
-  if (failedLoginBuckets.size >= FAILED_LOGIN_MAX_KEYS && !failedLoginBuckets.has(key)) {
-    for (const [k, times] of failedLoginBuckets.entries()) {
-      if (times.every((ts) => now - ts >= FAILED_LOGIN_WINDOW_MS)) {
-        failedLoginBuckets.delete(k);
-      }
-      if (failedLoginBuckets.size < FAILED_LOGIN_MAX_KEYS) break;
-    }
-    if (failedLoginBuckets.size >= FAILED_LOGIN_MAX_KEYS) {
-      const oldestKey = failedLoginBuckets.keys().next().value;
-      if (oldestKey !== undefined) failedLoginBuckets.delete(oldestKey);
-    }
-  }
-
-  const recent = (failedLoginBuckets.get(key) ?? []).filter(
-    (ts) => now - ts < FAILED_LOGIN_WINDOW_MS,
-  );
-  if (recent.length >= FAILED_LOGIN_MAX_PER_KEY) {
-    failedLoginBuckets.set(key, recent);
-    return true;
-  }
-  recent.push(now);
-  failedLoginBuckets.set(key, recent);
-  globalFailedLogins.push(now);
-  return false;
-}
-
-function callerIpKey(request: { rawRequest?: unknown }): string {
-  return extractClientIp(request.rawRequest).slice(0, 64);
-}
-
 export const recordAdminAuthEvent = onCall(async (request) => {
   try {
+    const caller = await requireActiveIdentity(request, ADMIN_ROLES);
     const raw =
       request.data && typeof request.data === 'object' && !Array.isArray(request.data)
         ? (request.data as Record<string, unknown>)
@@ -811,7 +757,6 @@ export const recordAdminAuthEvent = onCall(async (request) => {
     const eventType = typeof raw.eventType === 'string' ? raw.eventType.trim() : '';
 
     if (eventType === 'sign_in' || eventType === 'sign_out') {
-      const caller = await requireActiveIdentity(request, ADMIN_ROLES);
       const isSignIn = eventType === 'sign_in';
       const roleLabel = caller.role === 'super_admin' ? 'Super Admin' : 'Admin';
       await recordAuditLog(caller, {
@@ -823,37 +768,6 @@ export const recordAdminAuthEvent = onCall(async (request) => {
         summary: isSignIn
           ? `${roleLabel} signed in to the Administration Portal`
           : `${roleLabel} signed out of the Administration Portal`,
-      });
-      return { recorded: true };
-    }
-
-    if (eventType === 'login_failed') {
-      const rawIdentifier =
-        typeof raw.identifier === 'string' ? raw.identifier.trim().slice(0, 120) : '';
-      const sanitizedIdentifier = rawIdentifier.replace(/[\r\n\t]+/g, ' ').trim() || 'Unknown ID';
-      const ipKey = callerIpKey(request);
-      if (isFailedLoginRateLimited(ipKey)) {
-        return { recorded: false };
-      }
-
-      const reasonKey =
-        typeof raw.reasonCode === 'string' && raw.reasonCode in ALLOWED_LOGIN_FAIL_REASONS
-          ? raw.reasonCode
-          : 'unknown';
-      const reasonLabel = ALLOWED_LOGIN_FAIL_REASONS[reasonKey];
-
-      // Never look up or attribute real staff UIDs on unauthenticated requests
-      // (prevents account-enumeration timing side-channels and log spoofing).
-      await recordSystemAuditLog({
-        actorUid: 'unauthenticated',
-        actorName: sanitizedIdentifier,
-        actorRole: 'unauthenticated',
-        action: 'auth_login_failed',
-        category: 'authentication',
-        outcome: 'failure',
-        targetType: 'session',
-        targetId: sanitizedIdentifier,
-        summary: `Failed admin sign-in attempt for "${sanitizedIdentifier}" (${reasonLabel})`,
       });
       return { recorded: true };
     }

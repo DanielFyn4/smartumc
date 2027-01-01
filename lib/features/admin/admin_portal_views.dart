@@ -233,14 +233,14 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
           child: TextField(
             controller: pwCtrl,
             decoration: adminInputDecoration(
-              hintText: 'Minimum 6 characters',
+              hintText: 'Minimum 8 characters',
             ),
           ),
         ),
       ),
     );
     try {
-      if (ok == true && pwCtrl.text.trim().length >= 6) {
+      if (ok == true && pwCtrl.text.trim().length >= 8) {
         await repository.resetUserPassword(
           targetUid: lecturer.uid,
           newPassword: pwCtrl.text,
@@ -1467,7 +1467,7 @@ class _AdminPortalSectionViewState extends State<AdminPortalSectionView> {
               child: TextField(
                 controller: pwCtrl,
                 decoration: adminInputDecoration(
-                  hintText: 'Minimum 6 characters',
+                  hintText: 'Minimum 8 characters',
                   helperText:
                       'Saved securely for sign-in and never displayed again.',
                 ),

@@ -345,3 +345,253 @@ test('SEC 6 (HTTP Headers, CORS & Error Disclosure): enforces strict CORS allowl
     assert.equal(JSON.stringify(crashJson).includes('SENSITIVE_DB_CONNECTION_STRING_LEAK'), false);
   });
 });
+
+test('SEC 7 (Persistent Rate-Limit & Nonce Store — F02): enforces 5-attempt lockout and single-use nonces across process resets', async () => {
+  const {
+    createSharedBackingMap,
+    createPersistentTestRateLimitStore,
+  } = require('../lib/auth/rateLimit');
+  const { validateStaffLoginCaptchaAsync } = require('../lib/auth/captcha');
+
+  const backing = createSharedBackingMap();
+  const instanceA = createPersistentTestRateLimitStore(backing);
+  const now = 1_800_000_000_000;
+
+  // 1. Rate-limit window allows 5 requests, blocks 6th across instance restart
+  for (let i = 0; i < 5; i++) {
+    await instanceA.consumeRateLimit({
+      bucket: 'captcha_verify',
+      key: '198.51.100.42',
+      maxRequests: 5,
+      windowMs: 60_000,
+      nowMs: now + i * 500,
+    });
+  }
+  const instanceB = createPersistentTestRateLimitStore(backing);
+  await assert.rejects(
+    () =>
+      instanceB.consumeRateLimit({
+        bucket: 'captcha_verify',
+        key: '198.51.100.42',
+        maxRequests: 5,
+        windowMs: 60_000,
+        nowMs: now + 3_000,
+      }),
+    (err) => err instanceof HttpsError && err.code === 'resource-exhausted',
+  );
+
+  // 2. Lockout counter persists across restart and expires after window
+  for (let i = 0; i < 5; i++) {
+    await instanceA.recordLoginFailure({
+      scope: 'identity',
+      key: 'lec001@staff.smartumc.invalid',
+      maxAttempts: 5,
+      windowMs: 60_000,
+      lockoutMs: 60_000,
+      nowMs: now + i * 1_000,
+    });
+  }
+  const lockAfterRestart = await instanceB.getLockoutState({
+    scope: 'identity',
+    key: 'lec001@staff.smartumc.invalid',
+    nowMs: now + 10_000,
+  });
+  assert.equal(lockAfterRestart.locked, true);
+  assert.ok(lockAfterRestart.retryAfterSec >= 50);
+
+  const lockAfterExpiry = await instanceB.getLockoutState({
+    scope: 'identity',
+    key: 'lec001@staff.smartumc.invalid',
+    nowMs: now + 70_000,
+  });
+  assert.equal(lockAfterExpiry.locked, false);
+
+  // 3. Single-use CAPTCHA nonce persists across restart
+  const secret = 'smartumc-security-audit-captcha-secret-32-bytes!';
+  const challenge = issueStaffLoginCaptcha({ secret, nowMs: now, codeOverride: 'K7M3P' });
+  const first = await validateStaffLoginCaptchaAsync({
+    challengeToken: challenge.challengeToken,
+    answer: 'K7M3P',
+    store: instanceA,
+    secret,
+    nowMs: now + 1_000,
+  });
+  assert.deepEqual(first, { verified: true });
+
+  await assert.rejects(
+    () =>
+      validateStaffLoginCaptchaAsync({
+        challengeToken: challenge.challengeToken,
+        answer: 'K7M3P',
+        store: instanceB,
+        secret,
+        nowMs: now + 2_000,
+      }),
+    (err) => err instanceof HttpsError && err.code === 'permission-denied',
+  );
+});
+
+test('SEC 8 (Server-Side staffSignIn — F01 + F02): enforces CAPTCHA, persistent 5-attempt lockout, server-side audit logging, and custom-token minting', async () => {
+  const {
+    createSharedBackingMap,
+    createPersistentTestRateLimitStore,
+  } = require('../lib/auth/rateLimit');
+  const { executeStaffSignIn } = require('../lib/auth/staffSignIn');
+
+  const backing = createSharedBackingMap();
+  const secret = 'smartumc-security-audit-captcha-secret-32-bytes!';
+  const now = 1_800_000_000_000;
+  const auditEvents = [];
+  let verifyPasswordCalls = 0;
+
+  const makeDeps = (store, passwordOk = false, role = 'lecturer', disabled = false) => ({
+    store,
+    captchaSecret: secret,
+    nowMs: now + 1_000,
+    verifyPassword: async () => {
+      verifyPasswordCalls++;
+      return passwordOk ? { localId: 'staff-uid-1' } : null;
+    },
+    getAuthUser: async () => ({
+      uid: 'staff-uid-1',
+      disabled,
+      customClaims: { role, active: !disabled },
+    }),
+    getUserProfile: async () => ({
+      role,
+      status: disabled ? 'inactive' : 'active',
+    }),
+    createCustomToken: async (uid, claims) => `custom-token:${uid}:${claims.role}`,
+    recordFailedAudit: async (entry) => {
+      auditEvents.push(entry);
+    },
+  });
+
+  // 1. Invalid CAPTCHA fails before password check and only counts against IP (never locks out target identity from another IP)
+  const storeA = createPersistentTestRateLimitStore(backing);
+  for (let i = 0; i < 5; i++) {
+    const badChallenge = issueStaffLoginCaptcha({ secret, nowMs: now, codeOverride: 'B4N6Q' });
+    await assert.rejects(
+      () =>
+        executeStaffSignIn(
+          {
+            identifier: 'LEC001',
+            password: 'WrongPassword1!',
+            challengeToken: badChallenge.challengeToken,
+            captchaAnswer: 'ZZZZZ',
+            clientIp: '198.51.100.200',
+          },
+          makeDeps(storeA, true),
+        ),
+      (err) =>
+        err instanceof HttpsError &&
+        (i < 4 ? err.code === 'permission-denied' : err.code === 'resource-exhausted'),
+    );
+  }
+  assert.equal(verifyPasswordCalls, 0);
+  const lecIdLockAfterBadCaptcha = await storeA.getLockoutState({
+    scope: 'identity',
+    key: 'lec001@staff.smartumc.invalid',
+    nowMs: now + 1_000,
+  });
+  assert.equal(lecIdLockAfterBadCaptcha.locked, false);
+
+  // 2. 5 wrong-password attempts from a clean IP trigger 5/5 lockout and log server-side auth_login_failed
+  for (let i = 0; i < 5; i++) {
+    const ch = issueStaffLoginCaptcha({ secret, nowMs: now, codeOverride: 'C5P7R' });
+    await assert.rejects(
+      () =>
+        executeStaffSignIn(
+          {
+            identifier: 'LEC001',
+            password: 'WrongPassword1!',
+            challengeToken: ch.challengeToken,
+            captchaAnswer: 'C5P7R',
+            clientIp: '198.51.100.10',
+          },
+          makeDeps(storeA, false),
+        ),
+      (err) =>
+        err instanceof HttpsError &&
+        (i < 4 ? err.code === 'unauthenticated' : err.code === 'resource-exhausted'),
+    );
+  }
+  assert.equal(verifyPasswordCalls, 5);
+  assert.equal(auditEvents.length, 5);
+  assert.equal(auditEvents[0].action, 'auth_login_failed');
+
+  // 3. Simulated process restart (fresh store over same backing) stays locked out BEFORE password check
+  const storeB = createPersistentTestRateLimitStore(backing);
+  const lockedCh = issueStaffLoginCaptcha({ secret, nowMs: now, codeOverride: 'D6Q8S' });
+  await assert.rejects(
+    () =>
+      executeStaffSignIn(
+        {
+          identifier: 'LEC001',
+          password: 'CorrectPassword1!',
+          challengeToken: lockedCh.challengeToken,
+          captchaAnswer: 'D6Q8S',
+          clientIp: '198.51.100.10',
+        },
+        makeDeps(storeB, true),
+      ),
+    (err) =>
+      err instanceof HttpsError &&
+      err.code === 'resource-exhausted' &&
+      typeof err.details?.retryAfterSec === 'number' &&
+      err.details.retryAfterSec > 0,
+  );
+  assert.equal(verifyPasswordCalls, 5);
+
+  // 4. Valid login on clean IP + identity mints custom token and clears identity failures
+  const cleanCh = issueStaffLoginCaptcha({ secret, nowMs: now, codeOverride: 'F7R9T' });
+  const result = await executeStaffSignIn(
+    {
+      identifier: 'ADMIN01',
+      password: 'ValidPassword123!',
+      challengeToken: cleanCh.challengeToken,
+      captchaAnswer: 'F7R9T',
+      clientIp: '198.51.100.99',
+    },
+    makeDeps(storeB, true, 'admin', false),
+  );
+  assert.deepEqual(result, {
+    customToken: 'custom-token:staff-uid-1:admin',
+    uid: 'staff-uid-1',
+    role: 'admin',
+  });
+
+  // 5. Student account cannot sign into staff portal
+  const studentCh = issueStaffLoginCaptcha({ secret, nowMs: now, codeOverride: 'H8S2W' });
+  await assert.rejects(
+    () =>
+      executeStaffSignIn(
+        {
+          identifier: 'D24316942@students.smartumc.invalid',
+          password: 'ValidPassword123!',
+          challengeToken: studentCh.challengeToken,
+          captchaAnswer: 'H8S2W',
+          clientIp: '198.51.100.88',
+        },
+        makeDeps(storeB, true, 'student', false),
+      ),
+    (err) => err instanceof HttpsError && err.code === 'unauthenticated',
+  );
+});
+
+test('SEC 9 (Authenticated-Only Audit Logging — F03): rejects unauthenticated recordAdminAuthEvent including login_failed', async () => {
+  const { recordAdminAuthEvent } = require('../lib/index');
+  await assert.rejects(
+    () =>
+      recordAdminAuthEvent.run({
+        data: {
+          eventType: 'login_failed',
+          identifier: 'FORGED_ADMIN_ID',
+          reasonCode: 'invalid_credentials',
+        },
+        auth: undefined,
+        rawRequest: { headers: {} },
+      }),
+    (err) => err instanceof HttpsError && err.code === 'unauthenticated',
+  );
+});

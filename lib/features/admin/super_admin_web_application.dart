@@ -1053,7 +1053,7 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
               child: TextField(
                 controller: pwCtrl,
                 decoration: adminInputDecoration(
-                  hintText: 'Minimum 6 characters',
+                  hintText: 'Minimum 8 characters',
                 ),
               ),
             ),
@@ -1099,14 +1099,14 @@ class _SuperAdminWebApplicationState extends State<SuperAdminWebApplication>
           child: TextField(
             controller: pwCtrl,
             decoration: adminInputDecoration(
-              hintText: 'Enter at least 6 characters',
+              hintText: 'Enter at least 8 characters',
             ),
           ),
         ),
       ),
     );
     try {
-      if (ok == true && pwCtrl.text.length >= 6) {
+      if (ok == true && pwCtrl.text.trim().length >= 8) {
         await _repository.resetAdminPassword(
           targetUid: admin.uid,
           newPassword: pwCtrl.text,
